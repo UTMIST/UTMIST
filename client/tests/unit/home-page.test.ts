@@ -96,6 +96,23 @@ it("lists published partners marked for Home and uses their published logos", as
   }]);
 });
 
+it("renders two partners with the same seeded logo and skips unsupported image sources", async () => {
+  const logo = { ...publishedSponsor.logo, source: "src/assets/photos/startups/caid-logo.png" };
+  mockFind.mockResolvedValueOnce({ docs: [cmsHome] }).mockResolvedValueOnce({
+    docs: [
+      { ...publishedSponsor, logo, website: "https://example.com/first" },
+      { ...publishedSponsor, logo, website: "https://example.com/second" },
+      { ...publishedSponsor, logo: { ...logo, source: "src/assets/unbundled.png" } },
+    ],
+  });
+
+  const { sponsors } = await readHomePage();
+  expect(sponsors.items).toMatchObject([
+    { asset: "caid", href: "https://example.com/first" },
+    { asset: "caid", href: "https://example.com/second" },
+  ]);
+});
+
 it.each([
   ["frv-black-logo.png", "front-row-ventures"],
   ["forum-black-purple-logo.png", "forum-ventures"],

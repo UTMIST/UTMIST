@@ -16,6 +16,9 @@ import cgiLogo from "@/assets/logos/cgi.webp";
 import cpsifLogo from "@/assets/logos/cpsif.svg";
 import engsocLogo from "@/assets/logos/engsoc.svg";
 import compsciLogo from "@/assets/logos/compsci.webp";
+import caidLogo from "@/assets/photos/startups/caid-logo.png";
+import buildsafeLogo from "@/assets/photos/startups/buildsafe-logo.png";
+import clearsiteLogo from "@/assets/photos/startups/clearsite-logo.png";
 import modalLogo from "@/assets/logos/modal.png";
 import frontRowVenturesLogo from "@/assets/photos/ventures/frv-black-logo.png";
 import forumVenturesLogo from "@/assets/photos/ventures/forum-black-purple-logo.png";
@@ -28,6 +31,7 @@ export const sponsorAssets = {
   tenstorrent: tenstorrentLogo, "aerocoustics-transparent": aerocousticsLogo, wombo: womboLogo,
   google: googleLogo, "pwc-transparent": pwcLogo, rbc: rbcLogo, edgeai: edgeAILogo,
   cgi: cgiLogo, cpsif: cpsifLogo, engsoc: engsocLogo, compsci: compsciLogo,
+  caid: caidLogo, buildsafe: buildsafeLogo, clearsite: clearsiteLogo,
   "front-row-ventures": frontRowVenturesLogo, "forum-ventures": forumVenturesLogo,
 };
 

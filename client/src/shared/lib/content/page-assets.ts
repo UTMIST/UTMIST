@@ -22,6 +22,9 @@ export const defaultHomeSponsorAssetsBySource = {
 
 export const sponsorAssetsBySource = {
   ...defaultHomeSponsorAssetsBySource,
+  "src/assets/photos/startups/caid-logo.png": "caid",
+  "src/assets/photos/startups/buildsafe-logo.png": "buildsafe",
+  "src/assets/photos/startups/clearsite-logo.png": "clearsite",
   "src/assets/photos/ventures/frv-black-logo.png": "front-row-ventures",
   "src/assets/photos/ventures/forum-black-purple-logo.png": "forum-ventures",
 } as const satisfies Record<string, string>;

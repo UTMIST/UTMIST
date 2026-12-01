@@ -13,7 +13,7 @@ function linkSchema(normalize: (value: string) => string | null) {
   return text.transform((value, ctx) => {
     const normalized = normalize(value);
     if (normalized !== null) return normalized;
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid content link" });
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid content link", fatal: true });
     return z.NEVER;
   });
 }
