@@ -201,7 +201,14 @@ do not run migrations or create databases.
 
 The checked-in initial migration under `client/src/cms/migrations/` creates
 only `payload` objects. The schema and its owning login must already exist.
-Apply reviewed migrations explicitly using the CMS login, before deploying
+
+For Preview, use **Actions → Migrate Preview CMS → Run workflow** from the
+default branch and enter the PR number. This uses the existing Preview testing
+secrets and requires approval of the current PR commit. Runs share one queue
+because all Previews point to the same testing database. The job shows
+migration status before and after applying pending migrations.
+
+For a manual run, apply reviewed migrations using the CMS login before deploying
 code that needs them. With Node 24, from `client/`, using an ignored,
 access-controlled env file containing `PAYLOAD_DATABASE_URI` and `PAYLOAD_SECRET`:
 
