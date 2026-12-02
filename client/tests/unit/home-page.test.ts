@@ -188,14 +188,20 @@ it.each(["off", "production"])("retains static content without querying Pages wh
   expect(mockFind).not.toHaveBeenCalled();
 });
 
-it.each([{ docs: [] }, { docs: [{ sections: [] }] }])("fails explicitly when published content is missing or malformed", async ({ docs }) => {
+it.each([{ docs: [] }, { docs: [{ sections: [] }] }])("uses bundled Home content when published content is missing or malformed", async ({ docs }) => {
   mockFind.mockResolvedValue({ docs });
-  await expect(readHomePage()).rejects.toThrow("CMS content");
+  await expect(readHomePage()).resolves.toBe(homePageContent);
 });
 
-it("redacts database errors without returning static content", async () => {
+it("uses bundled Home content without logging private database errors", async () => {
   mockFind.mockRejectedValue(new Error("postgres://private"));
-  await expect(readHomePage()).rejects.toThrow("CMS content unavailable");
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    await expect(readHomePage()).resolves.toBe(homePageContent);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), { page: "home", reason: "unavailable" });
+  } finally {
+    warn.mockRestore();
+  }
 });
 
 it("rejects unsafe links and unknown assets before rendering", () => {

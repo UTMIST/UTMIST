@@ -3,6 +3,7 @@ import type { CollectionConfig, Condition } from "payload";
 import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
 import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
+import { academicsFields } from "../academics-fields.ts";
 import { homeSections } from "../home-sections.ts";
 
 const pageTemplates = [
@@ -19,7 +20,10 @@ const pageTemplates = [
   "ml-fundamentals",
 ].map((value) => ({ label: value, value }));
 
+const routedPageTemplates = ["home", "ml-fundamentals"] as const;
+
 const otherTemplates: Condition = (_, siblingData) => siblingData.template !== "home";
+const genericCopy: Condition = (_, { template }) => template !== "home" && template !== "ml-fundamentals";
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -40,16 +44,17 @@ export const Pages: CollectionConfig = {
       async ({ data, originalDoc }) => {
         const slug = data?.slug === undefined ? originalDoc?.slug : data.slug;
         const template = data?.template === undefined ? originalDoc?.template : data.template;
-        const isHome = slug === "home" || template === "home"
-          || originalDoc?.slug === "home" || originalDoc?.template === "home";
+        const route = routedPageTemplates.find(value =>
+          [slug, template, originalDoc?.slug, originalDoc?.template].includes(value),
+        );
 
-        if (isHome && (slug !== "home" || template !== "home")) {
+        if (route && (slug !== route || template !== route)) {
           const { ValidationError } = await import("payload");
           throw new ValidationError({
             collection: "pages",
             errors: [{
-              path: slug === "home" ? "template" : "slug",
-              message: 'The homepage must keep "home" as its slug and template.',
+              path: slug === route ? "template" : "slug",
+              message: `The ${route === "home" ? "homepage" : "Academics page"} must keep "${route}" as its slug and template.`,
             }],
           });
         }
@@ -90,8 +95,14 @@ export const Pages: CollectionConfig = {
       },
     },
     {
+      name: "academics",
+      type: "group",
+      fields: academicsFields,
+      admin: { condition: (_, data) => data.template === "ml-fundamentals" },
+    },
+    {
       name: "introduction",
-      admin: { condition: otherTemplates },
+      admin: { condition: genericCopy },
       type: "group",
       fields: [
         { name: "heading", type: "text", required: true },
@@ -100,7 +111,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "faq",
-      admin: { condition: otherTemplates },
+      admin: { condition: genericCopy },
       type: "array",
       fields: [
         { name: "question", type: "text", required: true },
@@ -176,7 +187,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "people",
-      admin: { condition: otherTemplates },
+      admin: { condition: genericCopy },
       type: "array",
       fields: [
         {

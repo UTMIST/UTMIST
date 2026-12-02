@@ -16,7 +16,7 @@ The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
 Posts, People and Startups. **Administration** holds CMS users. The foundation
-collections `proofs` and `content-sections` are hidden from the admin navigation.
+collection `proofs` is hidden from the admin navigation.
 
 Group labels organize the dashboard. Existing `cms-users` access applies
 across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
@@ -78,10 +78,7 @@ definitions cannot become a fallback.
 
 When enabled, Payload's editor authentication and collection permissions still
 apply. `Proofs.access.read` permits anonymous reads, including drafts; it is
-the original foundation smoke-test collection. `content-sections` exposes only
-published records to anonymous/non-editor readers. Only authenticated
-`cms-users` editors may create, update, or delete content sections; they may
-also read drafts. The public reader always uses anonymous access, even when
+the original foundation smoke-test collection. Pages expose published records to anonymous readers. Authenticated CMS editors can edit pages and view drafts and versions. The public reader always uses anonymous access, even when
 the visitor has an editor cookie. See [read and write policy](ContentReader.md#read-and-write-policy).
 The availability flag does not restrict those reads to Angela or other editors.
 Keep Production Off while the foundation is unfinished. Enable Development or

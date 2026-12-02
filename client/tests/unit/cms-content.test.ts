@@ -11,10 +11,6 @@ jest.mock("next/server", () => ({ connection: () => mockConnection() }));
 jest.mock("@/shared/lib/flags/server", () => ({
   evaluateFlag: (...args: unknown[]) => mockEvaluate(...args),
 }));
-jest.mock("@/shared/lib/content/payload", () => ({
-  payloadContentReader: { read: (...args: unknown[]) => mockRead(...args) },
-}));
-
 const definition = {
   key: "test-section",
   schema: z.object({ heading: z.string() }),
@@ -43,7 +39,7 @@ describe("shared CMS content source", () => {
   ] as const)("always uses fallback content in $name", async ({ env }) => {
     process.env = { ...process.env, ...env };
 
-    await expect(readCmsContent({ definition, fallback })).resolves.toBe(fallback);
+    await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } })).resolves.toBe(fallback);
     expect(mockConnection).not.toHaveBeenCalled();
     expect(mockEvaluate).not.toHaveBeenCalled();
     expect(mockRead).not.toHaveBeenCalled();
@@ -56,7 +52,7 @@ describe("shared CMS content source", () => {
     process.env = { ...process.env, ...env };
     mockEvaluate.mockResolvedValue(false);
 
-    await expect(readCmsContent({ definition, fallback })).resolves.toBe(fallback);
+    await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } })).resolves.toBe(fallback);
     expect(mockConnection).toHaveBeenCalledTimes(1);
     expect(mockEvaluate).toHaveBeenCalledWith("CMS-Access");
     expect(mockRead).not.toHaveBeenCalled();
@@ -68,7 +64,7 @@ describe("shared CMS content source", () => {
   ] as const)("returns validated Payload content when access is On in $name", async ({ env }) => {
     process.env = { ...process.env, ...env };
 
-    await expect(readCmsContent({ definition, fallback })).resolves.toBe(edited);
+    await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } })).resolves.toBe(edited);
     expect(mockConnection).toHaveBeenCalledTimes(1);
     expect(mockEvaluate).toHaveBeenCalledWith("CMS-Access");
     expect(mockRead).toHaveBeenCalledWith(definition);
@@ -78,9 +74,17 @@ describe("shared CMS content source", () => {
     { status: "missing" },
     { status: "error", reason: "unavailable" },
     { status: "error", reason: "invalid-content" },
-  ])("surfaces opted-in CMS failure instead of silently using fallback (%j)", async (result) => {
+  ])("logs opted-in CMS failure and uses bundled content (%j)", async (result) => {
     mockRead.mockResolvedValue(result);
 
-    await expect(readCmsContent({ definition, fallback })).rejects.toThrow("CMS content");
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } })).resolves.toBe(fallback);
+      expect(warn).toHaveBeenCalledWith(expect.any(String), {
+        page: definition.key, reason: "reason" in result ? result.reason : "missing",
+      });
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

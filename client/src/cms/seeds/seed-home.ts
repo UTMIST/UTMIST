@@ -3,7 +3,7 @@ import type { Payload } from "payload";
 import document from "../../features/public-site/data/home-page.json" with { type: "json" };
 import { homePagePublishSchema, homePageSchema } from "../../shared/lib/content/home-page.ts";
 
-const homeEventSlugs = {
+export const homeEventSlugs = {
   eigenai: "eigenai",
   cucai: "cucai",
   ai2: "ai-squared",
@@ -24,11 +24,6 @@ export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "u
   const home = existing.docs[0];
   if (home?.sections?.length) return "already-exists" as const;
 
-  const legacy = await payload.find({
-    collection: "content-sections",
-    where: { and: [{ key: { equals: "home-impact" } }, { status: { equals: "published" } }] },
-    overrideAccess: false, depth: 0, limit: 1, pagination: false,
-  });
   const fallback = homePageSchema.parse(document);
   const events = await Promise.all(fallback.events.items.map(async ({ artwork, category, description, href, imageAlt, title }) => {
     const slug = homeEventSlugs[artwork];
@@ -47,12 +42,11 @@ export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "u
     });
     return { artwork, category, imageAlt, event: record.id };
   }));
-  const impact = legacy.docs[0];
   const { sections } = homePagePublishSchema.parse({
     sections: [
       fallback.hero,
       fallback.about,
-      impact ? { ...fallback.impact, heading: impact.heading, description: impact.description, statistics: impact.statistics } : fallback.impact,
+      fallback.impact,
       fallback.mission,
       fallback.sponsors,
       { ...fallback.events, items: events },

@@ -3,14 +3,12 @@ import "server-only";
 import { connection } from "next/server";
 
 import { evaluateFlag } from "../flags/server";
-import { payloadContentReader } from "./payload";
-import { contentOrThrow } from "./reader";
 import type { ContentDefinition, ContentReader } from "./types";
 
 interface CmsContentOptions<T> {
   definition: ContentDefinition<T>;
   fallback: T;
-  reader?: ContentReader;
+  reader: ContentReader;
 }
 
 /**
@@ -24,7 +22,7 @@ interface CmsContentOptions<T> {
 export async function readCmsContent<T>({
   definition,
   fallback,
-  reader = payloadContentReader,
+  reader,
 }: CmsContentOptions<T>): Promise<T> {
   const isLocalDevelopment =
     process.env.NODE_ENV === "development" &&
@@ -37,5 +35,12 @@ export async function readCmsContent<T>({
   await connection();
   if (!(await evaluateFlag("CMS-Access"))) return fallback;
 
-  return contentOrThrow(await reader.read(definition));
+  const result = await reader.read(definition);
+  if (result.status === "found") return result.content;
+
+  console.warn("Using bundled page content after a CMS read failed", {
+    page: definition.key,
+    reason: result.status === "missing" ? "missing" : result.reason,
+  });
+  return fallback;
 }
