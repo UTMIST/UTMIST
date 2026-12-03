@@ -60,7 +60,7 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
           <div className="grid items-start gap-10 pb-20 md:grid-cols-[300px_1fr] md:gap-12 xl:gap-[175px]">
             <div className="md:col-start-2 md:row-start-1">
               <h2 id="workshops-heading" className="mb-7 text-[32px] font-medium leading-tight tracking-tight">{content.workshops.heading}</h2>
-              <p className="text-lg leading-[1.25] lg:text-xl">{content.workshops.description}</p>
+              <p className="text-lg leading-[1.25] whitespace-pre-line lg:text-xl">{content.workshops.description}</p>
               {content.workshops.notice && <p className="mt-5 text-sm leading-relaxed text-[var(--academic-deep)]" role="note">{content.workshops.notice} <Link href={academicsArchivePath} className="underline underline-offset-4">Visit the 2025 archive for published materials.</Link></p>}
             </div>
             <div className="relative mx-auto flex w-full max-w-[360px] flex-col self-stretch md:col-start-1 md:row-start-1 md:max-w-[300px] xl:translate-x-7">
