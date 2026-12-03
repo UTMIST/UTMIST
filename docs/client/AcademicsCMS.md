@@ -2,7 +2,8 @@
 
 The existing `pages` record for `ml-fundamentals` contains the editable Academics fields. The page holds hero and introduction copy,
 ordered workshop topics and sessions, resource links, FAQs, and team profiles.
-Edit the introduction, FAQs, and team in the Academics tabs. The renderer uses the Academics template's section order.
+Edit the introduction, FAQs, and team in the Academics tabs. The renderer uses the Academics template's section order. A workshop resource
+appears only when its Slides, Recording, or Code field has a link.
 
 Payload drafts and version history cover the entire page. Use **Save Draft**
 to keep edits private and **Publish** to update the next public request.

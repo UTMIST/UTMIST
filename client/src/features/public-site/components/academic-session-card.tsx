@@ -8,6 +8,27 @@ const resources: { key: LearningResource; label: string; width: number }[] = [
 ];
 
 export function AcademicSessionCard({ session }: { session: AcademicSession }) {
+  const links = resources.flatMap(({ key, label, width }) => {
+    const href = session.resources[key];
+    if (!href) return [];
+
+    return [
+      <li key={key}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${session.title}: ${label} (opens in a new tab)`}
+          className="relative inline-flex min-h-11 items-center justify-center whitespace-nowrap text-xs"
+          style={{ width }}
+        >
+          <Image src={`/academics-redesign/${key}-pill.svg`} alt="" width={width} height={24.3562} className="absolute inset-x-0 top-1/2 -translate-y-1/2" />
+          <span className="relative">{label} <span aria-hidden="true">↗</span></span>
+        </a>
+      </li>,
+    ];
+  });
+
   return (
     <article aria-labelledby={`${session.id}-title`} className="academic-session overflow-hidden rounded-[10px] border border-black/40 bg-white" data-track={session.track}>
       <div className="academic-session-heading relative px-4 pb-3 pt-10 text-white">
@@ -26,23 +47,11 @@ export function AcademicSessionCard({ session }: { session: AcademicSession }) {
             {session.location}
           </span>
         </div>
-        <ul aria-label={`${session.title} resources`} className="mt-1 flex flex-wrap gap-2">
-          {resources.map(({ key, label, width }) => {
-            const href = session.resources[key];
-            const content = <>
-              <Image src={`/academics-redesign/${key}-pill.svg`} alt="" width={width} height={24.3562} className="absolute inset-x-0 top-1/2 -translate-y-1/2" />
-              <span className="relative">{label} <span aria-hidden="true">↗</span></span>
-            </>;
-            const className = "relative inline-flex min-h-11 items-center justify-center whitespace-nowrap text-xs";
-            return <li key={key}>
-              {href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${session.title}: ${label} (opens in a new tab)`} className={className} style={{ width }}>{content}</a>
-              ) : (
-                <span aria-disabled="true" aria-label={`${label}: coming soon`} title={`${label}: coming soon`} className={`${className} text-black/60`} style={{ width }}>{content}</span>
-              )}
-            </li>;
-          })}
-        </ul>
+        {links.length > 0 && (
+          <ul aria-label={`${session.title} resources`} className="mt-1 flex flex-wrap gap-2">
+            {links}
+          </ul>
+        )}
       </div>
     </article>
   );
