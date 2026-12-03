@@ -14,7 +14,18 @@ run `npm run payload:seed` and `npm run payload:seed:home`, and turn on the
 local `CMS-Access` and `Web-Redesign` fixtures.
 Visit `/ml-fundamentals` to see the page and `/cms` to edit the record.
 The seed uses sample material for design review. Published archive materials remain
-at `/ml-fundamentals/2025`. Hosted builds use static Academics content.
+at `/ml-fundamentals/2025`.
+
+## Preview
+
+Apply pending Payload migrations to the shared testing database. In **Pages**,
+open `ml-fundamentals` and publish the Academics content. An older empty page
+can be initialized with the seed below. Use the Vercel Toolbar to enable
+`Web-Redesign` and `CMS-Access` for the test browser. Edit and publish a field
+in Payload, then reload `/ml-fundamentals` to verify the change. Save a draft
+and confirm the route still shows the published value.
+With the redesign on and CMS access off, the route displays bundled content.
+Production uses bundled content for the redesign.
 
 The consolidation copies published F2F content to Pages. Earlier Content Sections
 drafts and versions remain in the `payload.retired_sections*` and

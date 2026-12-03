@@ -186,8 +186,9 @@ editor walkthrough and source selection are documented in the
 [hosted Preview edit proof](ContentReader.md#hosted-preview-edit-proof).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
-not enable the dashboard. In Preview, enabling the flag also opts the homepage
-into the hosted content reader; Production always keeps static homepage content.
+not enable the dashboard. In Preview, enabling the flag also opts Home and the
+redesigned Academics page into the hosted content reader. Production uses
+bundled content for both routes.
 Keep Production Off until an intended editor is bootstrapped through a
 controlled server-side operation; do not publicly expose an empty CMS's
 first-user form.

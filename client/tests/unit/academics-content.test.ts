@@ -89,26 +89,30 @@ describe("Academics content validation", () => {
 });
 
 describe("Academics public source", () => {
-  it.each(["production", "test"] as const)("keeps static content and avoids Payload in %s", async (env) => {
-    process.env = { ...process.env, NODE_ENV: env };
+  it.each([
+    { name: "standalone production", env: { NODE_ENV: "production" } },
+    { name: "tests", env: { NODE_ENV: "test" } },
+    { name: "Vercel Production", env: { NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "production" } },
+    { name: "Vercel Development", env: { NODE_ENV: "development", VERCEL: "1", VERCEL_ENV: "development" } },
+  ] as const)("keeps bundled content and avoids Payload in $name", async ({ env }) => {
+    process.env = { ...process.env, ...env };
     expect(await readAcademics()).toBe(academicsContent);
     expect(mockGetPayload).not.toHaveBeenCalled();
     expect(mockEvaluate).not.toHaveBeenCalled();
   });
 
-  it.each(["VERCEL", "VERCEL_ENV"])("keeps hosted source selection separate (%s)", async (key) => {
-    process.env[key] = "development";
-    expect(await readAcademics()).toBe(academicsContent);
-    expect(mockGetPayload).not.toHaveBeenCalled();
-  });
-
-  it("does not initialize CMS when access is Off", async () => {
+  it("uses bundled Preview content when CMS access is Off", async () => {
+    process.env = { ...process.env, NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "preview" };
     mockEvaluate.mockResolvedValue(false);
     expect(await readAcademics()).toBe(academicsContent);
     expect(mockGetPayload).not.toHaveBeenCalled();
   });
 
-  it("reads only published content anonymously and queries again after publishing", async () => {
+  it.each([
+    { name: "local development", env: { NODE_ENV: "development" } },
+    { name: "Vercel Preview", env: { NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "preview" } },
+  ] as const)("reads only published content and picks up edits in $name", async ({ env }) => {
+    process.env = { ...process.env, ...env };
     const edited = { ...academicsContent, hero: { ...academicsContent.hero, title: "Edited title" }, topics: [...academicsContent.topics].reverse() };
     mockFind.mockResolvedValueOnce(pageWith(academicsContent)).mockResolvedValueOnce(pageWith(edited));
     expect(await readAcademics()).toEqual(academicsContent);
