@@ -5,6 +5,7 @@ import { up as fixCollections } from "../migrations/20261125_230544_review_fixes
 import { up as addHomeSections } from "../migrations/20261126_202409_home_sections.ts";
 import { up as addAcademicsSections } from "../migrations/20261202_022152_academics_sections.ts";
 import { up as consolidatePageContent } from "../migrations/20261202_035500_consolidate_page_content.ts";
+import { up as archiveSequenceState } from "../migrations/20261203_215433_archive_sequence_state.ts";
 import { seedPublicContent, type SeedPayload } from "../seed-public-content.ts";
 import { homeEventSlugs } from "../seeds/seed-home.ts";
 import { homePageSchema, withHomeRelationships } from "../../shared/lib/content/home-page.ts";
@@ -16,6 +17,7 @@ const canonicalMigrations = [
   ["20261126_202409_home_sections", addHomeSections],
   ["20261202_022152_academics_sections", addAcademicsSections],
   ["20261202_035500_consolidate_page_content", consolidatePageContent],
+  ["20261203_215433_archive_sequence_state", archiveSequenceState],
 ] as const;
 
 const blockTables = [

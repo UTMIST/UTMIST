@@ -30,6 +30,7 @@ Production uses bundled content for the redesign.
 
 The consolidation copies published F2F content to Pages. Earlier Content Sections
 drafts and versions remain in the `payload.retired_sections*` and
-`payload.retired_section_v*` tables for database recovery. If a database
+`payload.retired_section_v*` tables for database recovery. Serial positions
+are saved with the archive so local schema sync leaves those tables alone. If a database
 has an older Academics page with empty fields, the public seed adds a draft.
 Review and publish it to replace the bundled content.

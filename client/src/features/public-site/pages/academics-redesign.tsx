@@ -73,9 +73,7 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
           </div>
         </ContentContainer>
         <div className="academic-timeline relative">
-          <div aria-hidden="true" className="academic-timeline-line absolute top-7 bottom-7 hidden md:block">
-            <Image src="/academics-redesign/timeline-line.svg" alt="" width={1749} height={2} className="absolute left-0 top-0 origin-top-left rotate-90 max-w-none" />
-          </div>
+          <div aria-hidden="true" className="academic-timeline-line absolute top-0 bottom-7 hidden md:block" />
           {content.topics.map((topic, index) => (
             <section key={topic.id} aria-labelledby={`${topic.id}-heading`} className="academic-topic py-7" data-level={Math.min(index, 4)}>
               <ContentContainer className="relative max-w-[1040px]">
@@ -96,13 +94,13 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
           <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
           <div className="space-y-4">
             {content.faqs.map((faq, index) => <details key={faq.id} id={`faq-${faq.id}`} open={index === 0} className="academic-faq group rounded-[10px] border border-black/40">
-              <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] px-5 py-4 text-lg leading-snug font-bold lg:text-xl">
+              <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] group-open:rounded-b-none px-5 py-4 text-lg leading-snug font-medium lg:text-xl">
                 {faq.question}
                 <span aria-hidden="true" className="relative flex size-5 shrink-0 items-center justify-center">
                   <Image src="/academics-redesign/faq-closed.svg" alt="" width={10.431} height={17.0569} className="rotate-90 group-open:hidden" />
                   <Image src="/academics-redesign/faq-open.svg" alt="" width={10.431} height={17.0569} className="hidden -rotate-90 group-open:block" />
                 </span>
-                <Image src="/academics-redesign/faq-divider.svg" alt="" width={976} height={1} className="absolute inset-x-0 bottom-0 hidden max-w-full group-open:block" />
+                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-px bg-black/30 group-open:block" />
               </summary>
               <div className="px-5 pt-4 pb-5 text-lg leading-snug lg:text-xl">
                 <p>{faq.answer}</p>
