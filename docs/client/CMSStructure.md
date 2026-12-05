@@ -163,9 +163,9 @@ readers. The table records open questions, not additional settled requirements.
 | [#514 — Editor access][access] | Agree, implement, and verify permissions |
 | [#515 — Publishing handoff](https://github.com/UTMIST/UTMIST/issues/515) | Verify owner workflows and record the production rollout decision |
 
-Retain original content until its replacement is verified. Move `proofs` and
-superseded `content-sections` out of normal editor navigation after their
-consumers migrate; changing navigation does not imply deleting records.
+Retain original content until its replacement is verified. The `proofs` collection
+is hidden from normal editor navigation. Home Impact and Academics are edited
+on their page records.
 Keep rollout evidence and progress updates in the issues and PRs.
 
 ## Payload references

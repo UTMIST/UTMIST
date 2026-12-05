@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
 // Target identities are public configuration; credentials stay in scoped secrets.
-const targets = { ci: "lrbvknlviodxhhuautfi", production: "gqqgsvhzonratwkmjiji" };
+const testing = "lrbvknlviodxhhuautfi";
+const targets = { ci: testing, testing, production: "gqqgsvhzonratwkmjiji" };
 const placeholders = {
   NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key",
@@ -36,7 +37,7 @@ try {
     assert.ok(options.every(([key, value]) => key === "sslmode" && ["require", "verify-full"].includes(value)));
     assert.equal(database.hash, "");
     assert.ok(process.env.PAYLOAD_SECRET?.length >= 32);
-    console.log(`Database target verified: ${mode === "ci" ? "testing" : "production"}.`);
+    console.log(`Database target verified: ${mode === "production" ? "production" : "testing"}.`);
   }
 } catch {
   // URL/parser/assertion errors can contain credentials. Never print them.

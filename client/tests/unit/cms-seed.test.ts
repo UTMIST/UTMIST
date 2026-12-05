@@ -90,12 +90,7 @@ describe("Payload public content seed", () => {
         ? [index + 1]
         : [],
     );
-    const eventsPage = fake.records.find(
-      ({ collection, data }) =>
-        collection === "pages" && data.slug === "events",
-    );
     expect(featuredEventIds).toHaveLength(4);
-    expect(eventsPage?.data.featuredEvents).toEqual(featuredEventIds);
     const eventResources = fake.records
       .filter(({ collection }) => collection === "events")
       .flatMap(({ data }) =>

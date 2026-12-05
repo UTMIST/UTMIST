@@ -16,7 +16,7 @@ The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
 Posts, People and Startups. **Administration** holds CMS users. The foundation
-collections `proofs` and `content-sections` are hidden from the admin navigation.
+collection `proofs` is hidden from the admin navigation.
 
 Group labels organize the dashboard. Existing `cms-users` access applies
 across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
@@ -78,10 +78,7 @@ definitions cannot become a fallback.
 
 When enabled, Payload's editor authentication and collection permissions still
 apply. `Proofs.access.read` permits anonymous reads, including drafts; it is
-the original foundation smoke-test collection. `content-sections` exposes only
-published records to anonymous/non-editor readers. Only authenticated
-`cms-users` editors may create, update, or delete content sections; they may
-also read drafts. The public reader always uses anonymous access, even when
+the original foundation smoke-test collection. Pages expose published records to anonymous readers. Authenticated CMS editors can edit pages and view drafts and versions. The public reader always uses anonymous access, even when
 the visitor has an editor cookie. See [read and write policy](ContentReader.md#read-and-write-policy).
 The availability flag does not restrict those reads to Angela or other editors.
 Keep Production Off while the foundation is unfinished. Enable Development or
@@ -186,11 +183,12 @@ for eligible same-repository PRs, excluding forks and Dependabot. See the
 [environment guide](Environments.md#ci-guard-and-rollout) for target checks and
 the procedure for refreshing deployments after credential changes. The hosted
 editor walkthrough and source selection are documented in the
-[hosted Preview edit proof](ContentReader.md#hosted-preview-edit-proof).
+[hosted Preview edit proof](ContentReader.md#end-to-end-verification).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
-not enable the dashboard. In Preview, enabling the flag also opts the homepage
-into the hosted content reader; Production always keeps static homepage content.
+not enable the dashboard. In Preview, enabling the flag also opts Home and the
+redesigned Academics page into the hosted content reader. Production uses
+bundled content for both routes.
 Keep Production Off until an intended editor is bootstrapped through a
 controlled server-side operation; do not publicly expose an empty CMS's
 first-user form.
@@ -204,7 +202,14 @@ do not run migrations or create databases.
 
 The checked-in initial migration under `client/src/cms/migrations/` creates
 only `payload` objects. The schema and its owning login must already exist.
-Apply reviewed migrations explicitly using the CMS login, before deploying
+
+For Preview, use **Actions → Migrate Preview CMS → Run workflow** from the
+default branch and enter the PR number. This uses the existing Preview testing
+secrets and requires approval of the current PR commit. Runs share one queue
+because all Previews point to the same testing database. The job shows
+migration status before and after applying pending migrations.
+
+For a manual run, apply reviewed migrations using the CMS login before deploying
 code that needs them. With Node 24, from `client/`, using an ignored,
 access-controlled env file containing `PAYLOAD_DATABASE_URI` and `PAYLOAD_SECRET`:
 

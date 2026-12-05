@@ -29,6 +29,16 @@ describe("homepage identity", () => {
     await expect(validate(args)).rejects.toThrow('The homepage must keep "home" as its slug and template.');
   });
 
+  it.each([
+    { slug: "academics" },
+    { template: "events" },
+    { slug: "academics", template: "events" },
+  ])("rejects changes to the Academics route identity in %j", async (data) => {
+    const originalDoc = { slug: "ml-fundamentals", template: "ml-fundamentals" };
+    const args = { data, originalDoc } as unknown as Parameters<typeof validate>[0];
+    await expect(validate(args)).rejects.toThrow('The Academics page must keep "ml-fundamentals" as its slug and template.');
+  });
+
   it("allows partial content updates to Home", async () => {
     const data = { title: "Home title" };
     const args = { data, originalDoc: home } as unknown as Parameters<typeof validate>[0];
@@ -53,7 +63,7 @@ describe("page content permissions", () => {
   });
 });
 
-it.each(["introduction", "faq", "featuredEvents", "partners", "metadata"])(
+it.each(["introduction", "faq", "people", "metadata"])(
   "shows the generic %s field on other templates and uses the Home sections on Home",
   (name) => {
     const field = Pages.fields.find(field => "name" in field && field.name === name);
@@ -61,6 +71,9 @@ it.each(["introduction", "faq", "featuredEvents", "partners", "metadata"])(
     const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
     expect(condition?.({}, { template: "home" }, context)).toBe(false);
     expect(condition?.({}, { template: "events" }, context)).toBe(true);
+    expect(condition?.({}, { template: "ml-fundamentals" }, context)).toBe(
+      !["introduction", "faq", "people"].includes(name),
+    );
   },
 );
 
@@ -123,28 +136,29 @@ describe("homepage seed", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("carries forward published impact edits when creating the page", async () => {
-    const find = jest.fn().mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [{
-      heading: "Existing CMS heading", description: "Existing CMS description",
-      statistics: [{ number: "12+", description: "Existing statistic" }],
-    }] }).mockResolvedValue({ docs: [{ id: 1 }] });
+  it("seeds Impact directly on the Home page", async () => {
+    const find = jest.fn().mockImplementation(async ({ collection }) => ({ docs: collection === "events" ? [{ id: 1 }] : [] }));
     const create = jest.fn();
     await seedHomePage({ find, create } as unknown as Payload);
     expect(create.mock.calls[0][0].data.sections).toContainEqual(expect.objectContaining({
-      blockType: "impact", heading: "Existing CMS heading", description: "Existing CMS description",
-      statistics: [{ number: "12+", description: "Existing statistic" }],
+      blockType: "impact", heading: expect.any(String), statistics: expect.any(Array),
     }));
   });
 
   it("adds sections as a draft to a pre-existing Home while preserving its other fields", async () => {
     const find = jest.fn().mockResolvedValueOnce({ docs: [{ id: 9, sections: [], title: "Edited" }] })
-      .mockResolvedValueOnce({ docs: [] }).mockResolvedValue({ docs: [{ id: 1 }] });
+      .mockResolvedValue({ docs: [{ id: 1 }] });
     const create = jest.fn();
     const update = jest.fn();
-    await expect(seedHomePage({ find, create, update } as unknown as Payload)).resolves.toBe("added-to-existing");
+    const impact = {
+      heading: "Preserved editorial heading",
+      description: "Preserved editorial copy",
+      statistics: [{ number: "123", description: "Preserved statistic" }],
+    };
+    await expect(seedHomePage({ find, create, update } as unknown as Payload, async () => impact)).resolves.toBe("added-to-existing");
     expect(update).toHaveBeenCalledWith({
       collection: "pages", id: 9, draft: true, overrideAccess: true,
-      data: { sections: expect.any(Array) },
+      data: { sections: expect.arrayContaining([{ blockType: "impact", ...impact }]) },
     });
     expect(create).not.toHaveBeenCalled();
   });
