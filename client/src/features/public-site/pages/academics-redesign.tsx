@@ -92,7 +92,7 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-faq-heading" className="py-24 lg:py-32">
         <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
         <div className="space-y-4">
-          {content.faqs.map((faq, index) => <details key={faq.id} id={`faq-${faq.id}`} open={index === 0} className="academic-faq group rounded-[10px] border border-black/40">
+          {content.faqs.map((faq) => <details key={faq.id} id={`faq-${faq.id}`} className="academic-faq group rounded-[10px] border border-black/40">
             <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] group-open:rounded-b-none px-5 py-4 text-lg leading-snug font-medium lg:text-xl">
               {faq.question}
               <span aria-hidden="true" className="relative flex size-5 shrink-0 items-center justify-center">

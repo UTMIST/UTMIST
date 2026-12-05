@@ -248,9 +248,8 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
     );
   }
 
-  const featuredEventIds: Array<number | string> = [];
   for (const event of featuredEventSeedData) {
-    const id = await createIfMissing(
+    await createIfMissing(
       payload,
       "events",
       "slug",
@@ -263,7 +262,6 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       },
       result,
     );
-    featuredEventIds.push(id);
   }
 
   for (const page of pageSeedData) {
@@ -274,7 +272,6 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       {
         ...page,
         ...(page.slug === "ml-fundamentals" ? { academics: academicsContent } : {}),
-        ...(page.slug === "events" ? { featuredEvents: featuredEventIds } : {}),
       },
       result,
     );

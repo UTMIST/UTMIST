@@ -10,8 +10,9 @@ export type LearningResource = "slides" | "recording" | "code";
 const sampleSession = {
   description: "What is ML, types of ML, applications, linear regression basics, PyTorch introduction",
   date: "October 13, 2026",
-  dateTime: "2026-10-13",
   time: "6:30 – 8:00 PM",
+  startAt: "2026-10-13T22:30:00.000Z",
+  endAt: "2026-10-14T00:00:00.000Z",
   location: "BA3200",
   resources: {},
 } satisfies Omit<AcademicSession, "id" | "title" | "track">;

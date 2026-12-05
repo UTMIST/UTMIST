@@ -52,6 +52,23 @@
 }
 .academic-faq summary::-webkit-details-marker { display: none; }
 .academic-faq[open] summary { background: color-mix(in srgb, var(--academic-mint) 20%, white); }
+@media (prefers-reduced-motion: no-preference) {
+  .academic-faq summary svg { transition: transform 250ms ease; }
+  .academic-faq[open] > div { animation: academic-faq-reveal 250ms ease both; }
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .academic-faq { interpolate-size: allow-keywords; }
+    .academic-faq::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 250ms ease, content-visibility 250ms allow-discrete;
+    }
+    .academic-faq[open]::details-content { block-size: auto; }
+  }
+}
+@keyframes academic-faq-reveal {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .academic-person-photo { background: linear-gradient(-55.34deg, rgb(82 221 172 / 30%), rgb(0 33 33 / 30%) 118.62%); }
 
 @media (min-width: 768px) and (max-width: 1279px) {

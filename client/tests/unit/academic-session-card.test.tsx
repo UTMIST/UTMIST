@@ -13,6 +13,12 @@ it("hides the resources row when no links are published", () => {
   expect(screen.queryByRole("list", { name: "Synthetic session resources" })).not.toBeInTheDocument();
 });
 
+it("formats workshop dates and times in Toronto", () => {
+  render(<AcademicSessionCard session={{ ...session, startAt: "2026-10-13T22:30:00.000Z", endAt: "2026-10-14T00:00:00.000Z" }} />);
+  expect(screen.getByText("October 13, 2026")).toBeInTheDocument();
+  expect(screen.getByText("6:30 PM – 8:00 PM")).toBeInTheDocument();
+});
+
 it("uses the published destination independently for each available resource", () => {
   const resources = { slides: "https://example.org/slides.pdf", recording: "https://example.org/recording", code: "https://example.org/code" };
   const { rerender } = render(<AcademicSessionCard session={{ ...session, resources }} />);

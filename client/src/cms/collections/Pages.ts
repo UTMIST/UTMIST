@@ -119,59 +119,6 @@ export const Pages: CollectionConfig = {
       ],
     },
     {
-      name: "featuredEvents",
-      admin: { condition: otherTemplates },
-      type: "relationship",
-      relationTo: "events",
-      hasMany: true,
-    },
-    {
-      name: "featuredProjects",
-      admin: { condition: otherTemplates },
-      type: "relationship",
-      relationTo: "projects",
-      hasMany: true,
-    },
-    {
-      name: "featuredPosts",
-      admin: { condition: otherTemplates },
-      type: "relationship",
-      relationTo: "posts",
-      hasMany: true,
-    },
-    {
-      name: "careerListings",
-      admin: { condition: otherTemplates },
-      type: "relationship",
-      relationTo: "careers",
-      hasMany: true,
-    },
-    {
-      name: "startupListings",
-      admin: { condition: otherTemplates },
-      type: "relationship",
-      relationTo: "startups",
-      hasMany: true,
-    },
-    {
-      name: "partners",
-      admin: { condition: otherTemplates },
-      type: "array",
-      fields: [
-        {
-          name: "partner",
-          type: "relationship",
-          relationTo: "partners",
-          required: true,
-        },
-        {
-          name: "context",
-          type: "text",
-          admin: { description: "For example, sponsorship package or tier." },
-        },
-      ],
-    },
-    {
       name: "sponsorshipPackages",
       type: "array",
       admin: { condition: (_, siblingData) => siblingData.template === "sponsors" },
@@ -201,6 +148,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "metadata",
+      label: "Metadata (SEO)",
       admin: { condition: otherTemplates },
       type: "group",
       fields: [

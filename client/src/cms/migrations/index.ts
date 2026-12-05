@@ -5,6 +5,7 @@ import * as migration_20261126_202409_home_sections from './20261126_202409_home
 import * as migration_20261202_022152_academics_sections from './20261202_022152_academics_sections';
 import * as migration_20261202_035500_consolidate_page_content from './20261202_035500_consolidate_page_content';
 import * as migration_20261203_215433_archive_sequence_state from './20261203_215433_archive_sequence_state';
+import * as migration_20261205_150000_academics_dates from './20261205_150000_academics_dates';
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261203_215433_archive_sequence_state.up,
     down: migration_20261203_215433_archive_sequence_state.down,
     name: '20261203_215433_archive_sequence_state',
+  },
+  {
+    up: migration_20261205_150000_academics_dates.up,
+    down: migration_20261205_150000_academics_dates.down,
+    name: '20261205_150000_academics_dates',
   },
 ];

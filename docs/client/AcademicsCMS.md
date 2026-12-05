@@ -10,6 +10,10 @@ to keep edits private and **Publish** to update the next public request.
 The public reader loads the published page without editor credentials.
 CMS editors share the existing permissions.
 
+Workshop start and end fields accept dates and times; the site displays them
+in Toronto time. Older workshops keep their existing date and time text until
+an editor sets the new fields.
+
 Follow [Payload local setup](Payload.md#local-setup) and run `npm run payload:seed`.
 Enable `CMS-Access` and `Web-Redesign` for local testing. The seed uses sample
 material for design review and adds a draft to an older empty Academics page.

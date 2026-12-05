@@ -63,7 +63,7 @@ describe("page content permissions", () => {
   });
 });
 
-it.each(["introduction", "faq", "people", "featuredEvents", "partners", "metadata"])(
+it.each(["introduction", "faq", "people", "metadata"])(
   "shows the generic %s field on other templates and uses the Home sections on Home",
   (name) => {
     const field = Pages.fields.find(field => "name" in field && field.name === name);

@@ -8,6 +8,10 @@ const resources: { key: LearningResource; label: string }[] = [
 ];
 
 export function AcademicSessionCard({ session }: { session: AcademicSession }) {
+  const format = (value: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", ...options }).format(new Date(value));
+  const date = session.startAt ? format(session.startAt, { month: "long", day: "numeric", year: "numeric" }) : session.date;
+  const time = session.startAt ? [session.startAt, session.endAt].filter((value): value is string => !!value).map(value => format(value, { hour: "numeric", minute: "2-digit" })).join(" – ") : session.time;
   const links = resources.flatMap(({ key, label }) => {
     const href = session.resources[key];
     if (!href) return [];
@@ -37,9 +41,9 @@ export function AcademicSessionCard({ session }: { session: AcademicSession }) {
         <p className="text-xs italic leading-none">{session.description}</p>
       </div>
       <div className="px-4 pb-2 pt-3 text-base leading-snug">
-        <p className="font-semibold"><time dateTime={session.dateTime}>{session.date}</time></p>
+        <p className="font-semibold">{date}</p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-          <span>{session.time}</span>
+          <span>{time}</span>
           <span className="flex items-center gap-1">
             <MapPin size={14} aria-hidden="true" />
             {session.location}

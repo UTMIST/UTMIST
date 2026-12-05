@@ -49,13 +49,12 @@ describe("Academics content validation", () => {
   it("normalizes cleared optional fields and strips CMS metadata", () => {
     const result = academicsContentSchema.parse({
       ...academicsContent, _status: "published", updatedAt: "private",
-      kickoff: { ...academicsContent.kickoff, dateTime: null, resources: { slides: "", code: null } },
+      kickoff: { ...academicsContent.kickoff, resources: { slides: "", code: null } },
       teamNotice: " ", team: [{ ...academicsContent.team[0], image: null, isDirector: null }],
     });
     expect(result).not.toHaveProperty("_status");
     expect(result.kickoff.resources.slides).toBeUndefined();
     expect(result.kickoff.resources.code).toBeUndefined();
-    expect(result.kickoff.dateTime).toBeUndefined();
     expect(result.teamNotice).toBeUndefined();
     expect(result.team[0].image).toBeUndefined();
     expect(result.team[0].isDirector).toBe(false);
@@ -80,9 +79,8 @@ describe("Academics content validation", () => {
     expect(academicsImageSchema.safeParse(url).success).toBe(valid);
   });
 
-  it("rejects unlabeled FAQ links, impossible dates and empty published content", () => {
+  it("rejects unlabeled FAQ links and empty published content", () => {
     expect(academicsContentSchema.safeParse({ ...academicsContent, faqs: [{ ...academicsContent.faqs[0], href: "/archive" }] }).success).toBe(false);
-    expect(academicsContentSchema.safeParse({ ...academicsContent, kickoff: { ...academicsContent.kickoff, dateTime: "2026-02-30" } }).success).toBe(false);
     expect(academicsContentSchema.safeParse({ ...academicsContent, topics: [] }).success).toBe(false);
     expect(academicsContentSchema.safeParse({ ...academicsContent, hero: { ...academicsContent.hero, title: " " } }).success).toBe(false);
   });

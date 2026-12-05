@@ -2,7 +2,7 @@ import type { Field, TextField, TextareaField, TextFieldSingleValidation } from 
 import type { z } from "zod";
 import {
   academicsTextSchema, academicsOptionalTextSchema, academicsOptionalLinkSchema,
-  academicsImageSchema, academicsOptionalImageSchema, academicsDateSchema,
+  academicsImageSchema, academicsOptionalImageSchema,
 } from "../shared/lib/content/academics.ts";
 
 const validateWith = (schema: z.ZodTypeAny) => (value: unknown) => {
@@ -28,15 +28,21 @@ const sessionFields = (): Field[] => [
   text("title"),
   { name: "track", dbName: ({ tableName }) => tableName?.includes("kickoff") ? "f2f_kickoff_track" : "f2f_session_track", type: "select", required: true, options: ["Foundations", "Frontiers"] },
   text("description", true),
-  { ...text("date"), label: "Date display", admin: { description: "For example: October 13, 2026, or Date to be announced." } },
-  { name: "dateTime", label: "Machine-readable date", type: "text", validate: validateWith(academicsDateSchema), admin: { description: "Optional YYYY-MM-DD; clear this when the date is unconfirmed." } },
-  text("time"), text("location"),
+  { name: "startAt", label: "Start date and time", type: "date", admin: { date: { pickerAppearance: "dayAndTime" }, description: "Displayed in Toronto time." } },
+  { name: "endAt", label: "End date and time", type: "date", admin: { date: { pickerAppearance: "dayAndTime" }, description: "Displayed in Toronto time." }, validate: (value, { siblingData }) => {
+    if (!value) return true;
+    const start = siblingData && "startAt" in siblingData ? siblingData.startAt : undefined;
+    return (typeof start === "string" && new Date(value).getTime() > new Date(start).getTime()) || "End must be after the start.";
+  } },
+  { name: "date", type: "text", admin: { hidden: true } },
+  { name: "time", type: "text", admin: { hidden: true } },
+  text("location"),
   { name: "resources", type: "group", fields: [link("slides"), link("recording"), link("code")] },
 ];
 
 export const academicsFields: Field[] = [
     { type: "tabs", tabs: [
-      { label: "Page copy", fields: [
+      { label: "Page Text", fields: [
         { name: "hero", type: "group", fields: [text("eyebrow"), text("title"), text("titleContinuation"), text("exploreLabel"), text("archiveLabel")] },
         { name: "introduction", type: "group", fields: [
           text("heading"), text("description", true), text("foundationsDescription", true), text("frontiersDescription", true),
