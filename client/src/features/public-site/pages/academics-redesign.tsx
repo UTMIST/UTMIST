@@ -1,14 +1,15 @@
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { AcademicsContent } from "@/shared/lib";
-import { ContentContainer, PillLink } from "@/shared/ui";
+import { ContentContainer, PillLink, Section } from "@/shared/ui";
 import { AcademicSessionCard } from "@/features/public-site/components/academic-session-card";
 import PublicSiteHero from "@/features/public-site/components/public-site-hero";
 import { academicsArchivePath } from "@/features/public-site/data/academics";
 import "@/styles/academics.css";
 
 function Divider() {
-  return <Image src="/academics-redesign/divider.svg" alt="" width={633} height={1} className="mx-auto max-w-[70%]" />;
+  return <div aria-hidden="true" className="mx-auto h-px w-[633px] max-w-[70%] bg-black/30" />;
 }
 
 export default function AcademicsRedesign({ content }: { content: AcademicsContent }) {
@@ -27,7 +28,6 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
         <ContentContainer className="max-w-[1100px]">
           <div className="grid items-center gap-16 md:grid-cols-2 md:gap-14">
             <div className="relative">
-              <Image src="/academics-redesign/intro-decoration.svg" alt="" width={32} height={32} className="absolute -top-14 -left-3" />
               <h2 id="program-heading" className="mb-7 text-[32px] font-medium leading-tight tracking-tight">{content.introduction.heading}</h2>
               <div className="max-w-[459px] space-y-6 text-lg leading-[1.25] lg:text-xl">
                 <p>{content.introduction.description}</p>
@@ -89,50 +89,45 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
         </div>
       </section>
 
-      <section aria-labelledby="academics-faq-heading" className="py-24 lg:py-32">
-        <ContentContainer className="max-w-[1100px]">
-          <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
-          <div className="space-y-4">
-            {content.faqs.map((faq, index) => <details key={faq.id} id={`faq-${faq.id}`} open={index === 0} className="academic-faq group rounded-[10px] border border-black/40">
-              <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] group-open:rounded-b-none px-5 py-4 text-lg leading-snug font-medium lg:text-xl">
-                {faq.question}
-                <span aria-hidden="true" className="relative flex size-5 shrink-0 items-center justify-center">
-                  <Image src="/academics-redesign/faq-closed.svg" alt="" width={10.431} height={17.0569} className="rotate-90 group-open:hidden" />
-                  <Image src="/academics-redesign/faq-open.svg" alt="" width={10.431} height={17.0569} className="hidden -rotate-90 group-open:block" />
-                </span>
-                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-px bg-black/30 group-open:block" />
-              </summary>
-              <div className="px-5 pt-4 pb-5 text-lg leading-snug lg:text-xl">
-                <p>{faq.answer}</p>
-                {faq.href && <Link href={faq.href} className="mt-3 inline-block underline underline-offset-4">{faq.linkLabel}</Link>}
-              </div>
-            </details>)}
-          </div>
-        </ContentContainer>
-      </section>
+      <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-faq-heading" className="py-24 lg:py-32">
+        <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
+        <div className="space-y-4">
+          {content.faqs.map((faq, index) => <details key={faq.id} id={`faq-${faq.id}`} open={index === 0} className="academic-faq group rounded-[10px] border border-black/40">
+            <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] group-open:rounded-b-none px-5 py-4 text-lg leading-snug font-medium lg:text-xl">
+              {faq.question}
+              <span aria-hidden="true" className="relative flex size-5 shrink-0 items-center justify-center">
+                <ChevronDown size={17} className="group-open:rotate-180" />
+              </span>
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-px bg-black/30 group-open:block" />
+            </summary>
+            <div className="px-5 pt-4 pb-5 text-lg leading-snug lg:text-xl">
+              <p>{faq.answer}</p>
+              {faq.href && <Link href={faq.href} className="mt-3 inline-block underline underline-offset-4">{faq.linkLabel}</Link>}
+            </div>
+          </details>)}
+        </div>
+      </Section>
 
       <Divider />
 
-      <section aria-labelledby="academics-team-heading" className="pt-20 pb-28 lg:pt-24 lg:pb-36">
-        <ContentContainer className="max-w-[1100px]">
-          <h2 id="academics-team-heading" className="mb-4 text-[32px] font-medium tracking-tight">{content.teamHeading}</h2>
-          {content.teamNotice && <p className="mb-12 text-sm text-[var(--academic-deep)]">{content.teamNotice}</p>}
-          <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 lg:grid-cols-4">
-            {content.team.map((person) => <li key={person.id} className="relative rounded-[10px] border border-black/40 bg-white">
-              <div className="academic-person-photo relative h-[171px] rounded-t-[9px]">
-                <Image src={person.image ?? "/academics-redesign/team-placeholder.png"} alt="" width={179} height={196} sizes="179px" className={`absolute bottom-0 left-1/2 w-[179px] max-w-full -translate-x-1/2 ${person.image ? "h-[196px] object-cover object-top" : "h-auto"}`} />
-                {person.isDirector && <span className="absolute right-2 top-2 flex size-10 items-center justify-center rounded border border-black/40 bg-[var(--academic-mint)]/80" aria-hidden="true">
-                  <Image src="/academics-redesign/director-star.svg" alt="" width={24.7275} height={23.5172} />
-                </span>}
-              </div>
-              <div className="min-h-[83px] border-t border-black/40 px-4 py-3">
-                <h3 className="text-lg font-semibold leading-snug lg:text-xl">{person.name}</h3>
-                <p className="mt-1 text-sm leading-snug text-[var(--academic-deep)] sm:text-base">{person.role}</p>
-              </div>
-            </li>)}
-          </ul>
-        </ContentContainer>
-      </section>
+      <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-team-heading" className="pt-20 pb-28 lg:pt-24 lg:pb-36">
+        <h2 id="academics-team-heading" className="mb-4 text-[32px] font-medium tracking-tight">{content.teamHeading}</h2>
+        {content.teamNotice && <p className="mb-12 text-sm text-[var(--academic-deep)]">{content.teamNotice}</p>}
+        <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 lg:grid-cols-4">
+          {content.team.map((person) => <li key={person.id} className="relative rounded-[10px] border border-black/40 bg-white">
+            <div className="academic-person-photo relative h-[171px] rounded-t-[9px]">
+              <Image src={person.image ?? "/academics-redesign/team-placeholder.png"} alt="" width={179} height={196} sizes="179px" className={`absolute bottom-0 left-1/2 w-[179px] max-w-full -translate-x-1/2 ${person.image ? "h-[196px] object-cover object-top" : "h-auto"}`} />
+              {person.isDirector && <span className="absolute right-2 top-2 flex size-10 items-center justify-center rounded border border-black/40 bg-[var(--academic-mint)]/80" aria-hidden="true">
+                <Image src="/academics-redesign/director-star.svg" alt="" width={24.7275} height={23.5172} />
+              </span>}
+            </div>
+            <div className="min-h-[83px] border-t border-black/40 px-4 py-3">
+              <h3 className="text-lg font-semibold leading-snug lg:text-xl">{person.name}</h3>
+              <p className="mt-1 text-sm leading-snug text-[var(--academic-deep)] sm:text-base">{person.role}</p>
+            </div>
+          </li>)}
+        </ul>
+      </Section>
     </main>
   );
 }

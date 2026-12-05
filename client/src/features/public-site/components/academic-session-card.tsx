@@ -1,14 +1,14 @@
-import Image from "next/image";
+import { MapPin } from "lucide-react";
 import type { AcademicSession, LearningResource } from "@/features/public-site/data/academics";
 
-const resources: { key: LearningResource; label: string; width: number }[] = [
-  { key: "slides", label: "Slides", width: 63.1579 },
-  { key: "recording", label: "Recording", width: 86.4266 },
-  { key: "code", label: "Code", width: 59.8338 },
+const resources: { key: LearningResource; label: string }[] = [
+  { key: "slides", label: "Slides" },
+  { key: "recording", label: "Recording" },
+  { key: "code", label: "Code" },
 ];
 
 export function AcademicSessionCard({ session }: { session: AcademicSession }) {
-  const links = resources.flatMap(({ key, label, width }) => {
+  const links = resources.flatMap(({ key, label }) => {
     const href = session.resources[key];
     if (!href) return [];
 
@@ -19,11 +19,9 @@ export function AcademicSessionCard({ session }: { session: AcademicSession }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${session.title}: ${label} (opens in a new tab)`}
-          className="relative inline-flex min-h-11 items-center justify-center whitespace-nowrap text-xs"
-          style={{ width }}
+          className="inline-flex min-h-11 items-center text-xs"
         >
-          <Image src={`/academics-redesign/${key}-pill.svg`} alt="" width={width} height={24.3562} className="absolute inset-x-0 top-1/2 -translate-y-1/2" />
-          <span className="relative">{label} <span aria-hidden="true">↗</span></span>
+          <span className="rounded-full border border-black/40 px-2 py-1">{label} <span aria-hidden="true">↗</span></span>
         </a>
       </li>,
     ];
@@ -43,7 +41,7 @@ export function AcademicSessionCard({ session }: { session: AcademicSession }) {
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
           <span>{session.time}</span>
           <span className="flex items-center gap-1">
-            <Image src="/academics-redesign/location.png" alt="" width={14} height={14} />
+            <MapPin size={14} aria-hidden="true" />
             {session.location}
           </span>
         </div>

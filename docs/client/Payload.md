@@ -183,7 +183,7 @@ for eligible same-repository PRs, excluding forks and Dependabot. See the
 [environment guide](Environments.md#ci-guard-and-rollout) for target checks and
 the procedure for refreshing deployments after credential changes. The hosted
 editor walkthrough and source selection are documented in the
-[hosted Preview edit proof](ContentReader.md#hosted-preview-edit-proof).
+[hosted Preview edit proof](ContentReader.md#end-to-end-verification).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
 not enable the dashboard. In Preview, enabling the flag also opts Home and the

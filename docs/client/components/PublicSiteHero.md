@@ -10,7 +10,7 @@ are `description`, `aside`, `contentId`, `theme` (`home` or `f2f`), and `classNa
 for color context. Do not use per-page geometry overrides: change this component
 when adjusting hero alignment so both pages stay consistent.
 
-The hero fills at least `100dvh`, grows with its content, and uses the shared
+The hero fills at least `100svh` on Home and `100dvh` on Academics, grows with its content, and uses the shared
 `ContentContainer`. Its central column is capped at 760px; desktop side columns
 remain equal even when only the homepage supplies statistics in `aside`. On
 smaller screens, the aside follows the content. Both pages use the same heading

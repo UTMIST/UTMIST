@@ -1,7 +1,7 @@
 import type { Payload } from "payload";
 
 import document from "../../features/public-site/data/home-page.json" with { type: "json" };
-import { homePagePublishSchema, homePageSchema } from "../../shared/lib/content/home-page.ts";
+import { homePagePublishSchema, homePageSchema, type HomePageContent } from "../../shared/lib/content/home-page.ts";
 
 export const homeEventSlugs = {
   eigenai: "eigenai",
@@ -11,17 +11,20 @@ export const homeEventSlugs = {
 } as const;
 
 /** Operator-only Local API helper; callers must validate the database target. */
-export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "update">) {
-  const existing = await payload.find({
+export async function seedHomePage(
+  payload: Pick<Payload, "find" | "create" | "update">,
+  readArchivedImpact?: () => Promise<Partial<Omit<HomePageContent["impact"], "blockType">> | undefined>,
+) {
+  const homeQuery = {
     collection: "pages",
     where: { slug: { equals: document.slug } },
     limit: 1,
     depth: 0,
-    draft: true,
     pagination: false,
     overrideAccess: true,
-  });
-  const home = existing.docs[0];
+  } as const;
+  const { docs: [latest] } = await payload.find({ ...homeQuery, draft: true });
+  const home = latest ?? (await payload.find({ ...homeQuery, draft: false })).docs[0];
   if (home?.sections?.length) return "already-exists" as const;
 
   const fallback = homePageSchema.parse(document);
@@ -46,7 +49,7 @@ export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "u
     sections: [
       fallback.hero,
       fallback.about,
-      fallback.impact,
+      { ...fallback.impact, ...await readArchivedImpact?.() },
       fallback.mission,
       fallback.sponsors,
       { ...fallback.events, items: events },

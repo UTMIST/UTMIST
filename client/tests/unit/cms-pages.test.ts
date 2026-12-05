@@ -150,10 +150,15 @@ describe("homepage seed", () => {
       .mockResolvedValue({ docs: [{ id: 1 }] });
     const create = jest.fn();
     const update = jest.fn();
-    await expect(seedHomePage({ find, create, update } as unknown as Payload)).resolves.toBe("added-to-existing");
+    const impact = {
+      heading: "Preserved editorial heading",
+      description: "Preserved editorial copy",
+      statistics: [{ number: "123", description: "Preserved statistic" }],
+    };
+    await expect(seedHomePage({ find, create, update } as unknown as Payload, async () => impact)).resolves.toBe("added-to-existing");
     expect(update).toHaveBeenCalledWith({
       collection: "pages", id: 9, draft: true, overrideAccess: true,
-      data: { sections: expect.any(Array) },
+      data: { sections: expect.arrayContaining([{ blockType: "impact", ...impact }]) },
     });
     expect(create).not.toHaveBeenCalled();
   });

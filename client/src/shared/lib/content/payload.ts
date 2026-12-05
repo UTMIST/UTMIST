@@ -3,22 +3,10 @@ import "server-only";
 import { withHomeRelationships } from "./home-page";
 import { createContentReader } from "./reader";
 
-/** Page drafts never inherit the visitor's editor session or replace published content. */
+import { findPublishedPage } from "./published-page";
+
 export const payloadPageReader = createContentReader(async (slug) => {
-  const [{ getPayload }, { default: config }] = await Promise.all([
-    import("payload"), import("@payload-config"),
-  ]);
-  const payload = await getPayload({ config });
-  const result = await payload.find({
-    collection: "pages",
-    where: { and: [{ slug: { equals: slug } }, { _status: { equals: "published" } }] },
-    draft: false,
-    overrideAccess: false,
-    depth: 1,
-    limit: 1,
-    pagination: false,
-  });
-  const page = result.docs[0];
+  const { payload, page } = await findPublishedPage(slug, 1);
   if (!page) return null;
 
   const partners = await payload.find({

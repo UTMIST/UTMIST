@@ -15,6 +15,7 @@ rebuild. Flag Off never opens a Payload connection.
 
 If the selected CMS record is missing, invalid, or unavailable, the public page
 uses its bundled content and the server logs the page and failure reason.
+Home surfaces the failure explicitly when CMS access is enabled in Preview.
 Provider failures still fail the availability flag closed.
 
 ```ts
@@ -25,6 +26,7 @@ return readCmsContent({
   definition: homePageDefinition,
   fallback: homePageContent,
   reader: payloadPageReader,
+  requirePublishedInPreview: true,
 });
 ```
 

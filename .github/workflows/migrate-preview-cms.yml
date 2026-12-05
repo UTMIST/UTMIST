@@ -38,13 +38,23 @@ jobs:
             select(.state == "open" and .head.repo.full_name == $repo and .base.ref == $base)
             | .head.sha | select(test("^[a-f0-9]{40}$"))
           ' <<< "$pr")
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" | jq -es --arg sha "$sha" '
-            add
-            | map(select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR"))
-            | map(select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))
-            | group_by(.user.login) | map(max_by(.id))
-            | any(.state == "APPROVED" and .commit_id == $sha) and all(.state != "CHANGES_REQUESTED")
-          ' > /dev/null || { echo "::error::The current PR commit needs approval and no outstanding change requests."; exit 1; }
+          gh api graphql --paginate \
+            -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -F pr="$PR_NUMBER" \
+            -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $pr) {
+                  reviews(first: 100, after: $endCursor, states: [APPROVED, CHANGES_REQUESTED, DISMISSED]) {
+                    nodes { author { login } authorCanPushToRepository state submittedAt commit { oid } }
+                    pageInfo { hasNextPage endCursor }
+                  }
+                }
+              }
+            }' | jq -es --arg sha "$sha" '
+            map(.data.repository.pullRequest.reviews.nodes) | add
+            | map(select(.author != null and .authorCanPushToRepository))
+            | group_by(.author.login) | map(max_by(.submittedAt))
+            | any(.state == "APPROVED" and .commit.oid == $sha) and all(.state != "CHANGES_REQUESTED")
+          ' > /dev/null || { echo "::error::The current PR commit needs approval from a reviewer with write access and no outstanding change requests."; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

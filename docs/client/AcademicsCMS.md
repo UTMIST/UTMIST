@@ -10,18 +10,15 @@ to keep edits private and **Publish** to update the next public request.
 The public reader loads the published page without editor credentials.
 CMS editors share the existing permissions.
 
-Use Node 24 and a disposable local Postgres database. Apply the Payload migrations,
-run `npm run payload:seed` and `npm run payload:seed:home`, and turn on the
-local `CMS-Access` and `Web-Redesign` fixtures.
-Visit `/ml-fundamentals` to see the page and `/cms` to edit the record.
-The seed uses sample material for design review. Published archive materials remain
-at `/ml-fundamentals/2025`.
+Follow [Payload local setup](Payload.md#local-setup) and run `npm run payload:seed`.
+Enable `CMS-Access` and `Web-Redesign` for local testing. The seed uses sample
+material for design review and adds a draft to an older empty Academics page.
 
 ## Preview
 
-Apply pending Payload migrations to the shared testing database. In **Pages**,
+Apply [pending Payload migrations](Payload.md#hosted-migrations) to the shared testing database. In **Pages**,
 open `ml-fundamentals` and publish the Academics content. An older empty page
-can be initialized with the seed below. Use the Vercel Toolbar to enable
+can be initialized with the same seed. Use the Vercel Toolbar to enable
 `Web-Redesign` and `CMS-Access` for the test browser. Edit and publish a field
 in Payload, then reload `/ml-fundamentals` to verify the change. Save a draft
 and confirm the route still shows the published value.

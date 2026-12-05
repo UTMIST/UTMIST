@@ -16,7 +16,7 @@ all eight page sections. The legacy layout consumes the same page’s impact
 section; its remaining sections retain their existing static sources.
 Edit the Impact block on **Pages → Home**. The Home seed creates its sections as a draft. Existing Home sections and other page fields are preserved.
 
-Home uses bundled content when its CMS read is missing, invalid, or unavailable.
+Home surfaces CMS read failures in Preview when CMS access is enabled. Local development logs failures and serves bundled content.
 The server logs the reason. Eligible requests are dynamic, so published edits
 appear after a reload. Production stays static under the shared policy.
 
@@ -85,10 +85,7 @@ server actions. Supabase membership is not CMS editor authorization.
 
 Use Node 24 and a disposable database. The Home sections migration extends
 the Pages schema from #521. It also marks the original homepage sponsors on
-databases seeded before **Show on Home** was added. If the testing database
-already ran the superseded #518 page migrations, use the
-[prototype upgrade](#upgrade-a-testing-database-from-518). Both migration
-histories create `pages`.
+databases seeded before **Show on Home** was added.
 
 Follow [local setup](Payload.md#local-setup), including
 [creating the Payload schema](Payload.md#initialize-the-migration-schema).
@@ -110,34 +107,6 @@ The Home command defaults to standalone loopback Postgres. On an approved
 testing database with the canonical schema and shared records already in place,
 its `--testing` option accepts the scoped CMS login documented in
 [Payload](Payload.md#hosted-migrations).
-
-### Upgrade a testing database from #518
-
-Use this path when the migration history contains
-`20261109_200647_page_collections` and
-`20261110_201709_page_drafts` and the database has one published Home.
-Take a database backup, pause editors during the cutover, and run from
-`client/` with a file containing the scoped testing connection and secret.
-
-```bash
-NODE_ENV=production node --env-file=.env.payload-testing.local src/cms/upgrades/run-prototype-upgrade.ts --testing
-```
-
-The upgrade archives the original tables under `payload.pr518_*`, applies the
-canonical migrations, seeds the shared collections, and copies Home and its
-versions in one transaction. It keeps the published Home live and preserves
-the draft and original version timestamps. Published prototype sponsor
-selection, URLs, logo alt text, and event copy are imported into the shared
-records. Home versions retain their page copy and event placements. Older
-inline sponsor and event fields remain in the archive because restoring
-a Home version uses current related records under the shared model.
-
-The upgrade records the applied migrations and checks that all published
-sponsor and event cards survived the transfer. A second invocation skips an
-already completed upgrade. Open the Preview built against the migrated schema. Check the public Home
-and **Pages → Home → Versions** before resuming editing. Restore the backup
-to roll back a completed upgrade. The #518 Preview expects the prototype
-schema and should stay off after cutover.
 
 ## Verification
 

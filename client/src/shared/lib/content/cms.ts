@@ -9,6 +9,7 @@ interface CmsContentOptions<T> {
   definition: ContentDefinition<T>;
   fallback: T;
   reader: ContentReader;
+  requirePublishedInPreview?: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export async function readCmsContent<T>({
   definition,
   fallback,
   reader,
+  requirePublishedInPreview = false,
 }: CmsContentOptions<T>): Promise<T> {
   const isLocalDevelopment =
     process.env.NODE_ENV === "development" &&
@@ -37,6 +39,10 @@ export async function readCmsContent<T>({
 
   const result = await reader.read(definition);
   if (result.status === "found") return result.content;
+
+  if (isHostedPreview && requirePublishedInPreview) {
+    throw new Error(`Published CMS content for ${definition.key} failed: ${result.status === "missing" ? "missing" : result.reason}`);
+  }
 
   console.warn("Using bundled page content after a CMS read failed", {
     page: definition.key,

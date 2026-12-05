@@ -189,11 +189,23 @@ it.each(["off", "production"])("retains static content without querying Pages wh
 });
 
 it.each([{ docs: [] }, { docs: [{ sections: [] }] }])("uses bundled Home content when published content is missing or malformed", async ({ docs }) => {
+  process.env = { ...process.env, NODE_ENV: "development" };
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
   mockFind.mockResolvedValue({ docs });
   await expect(readHomePage()).resolves.toBe(homePageContent);
 });
 
+it("surfaces a missing published Home page in enabled Preview", async () => {
+  process.env.VERCEL_ENV = "preview";
+  mockFind.mockResolvedValue({ docs: [] });
+  await expect(readHomePage()).rejects.toThrow("Published CMS content for home failed: missing");
+});
+
 it("uses bundled Home content without logging private database errors", async () => {
+  process.env = { ...process.env, NODE_ENV: "development" };
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
   mockFind.mockRejectedValue(new Error("postgres://private"));
   const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
   try {
