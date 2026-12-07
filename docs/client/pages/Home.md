@@ -47,7 +47,7 @@ Import primitives through `@/shared/ui` and interactive shell components through
 - [ContentContainer](../components/ContentContainer.md) aligns the navbar and
   section content within a centered 80rem outer width and responsive gutters.
   Section backgrounds remain full width.
-- The hero pause, mobile menu and scroll-to-top controls use
+- The hero pause control and mobile menu toggle use
   [IconButton](../components/IconButton.md). The discipline network uses `Button`.
 - [Section](../components/Section.md) owns standard vertical spacing with plain/tinted
   variants; [SectionIntro](../components/SectionIntro.md) owns heading and action rhythm.
@@ -123,11 +123,10 @@ Pointer movement is captured on the document and checked against the hero's
 bounds, so the navbar, dropdowns and other overlays do not block the light's
 response or lose their own interactions. Leaving the hero or viewport, scrolling,
 or switching windows releases the light back to its ambient path.
-The 44px pause control lines up with the 44px scroll-to-top control at the hero's
-initial viewport position: both sit 16px from the bottom with a 20px gap.
-Rendering
-stops when paused, offscreen, or in a hidden tab. Reduced motion uses a still
-frame. A local background image covers unavailable or lost WebGL contexts.
+The 44px pause control sits 16px from the hero's bottom and right edges and
+scrolls with the hero. Rendering stops when paused, offscreen, or in a hidden tab.
+Reduced motion uses a still frame. A local background image covers unavailable
+or lost WebGL contexts.
 The blue hero ends at a straight edge above the white About section. Its
 canvas and fallback are clipped to the hero, with no extended backdrop, colour
 interpolation, or fade mask. The renderer sizes the canvas to the hero itself;

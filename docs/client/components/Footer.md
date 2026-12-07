@@ -24,9 +24,9 @@ variant only when that flag is enabled and otherwise preserves the legacy
 footer. The layout wraps it in `HideOnEigenAI` because EigenAI supplies its own
 event navigation and footer.
 
-`ScrollToTop` uses the same flag/path decision for its standard `IconButton` and
-retains the legacy appearance elsewhere. Both versions support keyboard
-activation and request instant scrolling when reduced motion is enabled.
+The frontend layout renders `ScrollToTop` only when `Web-Redesign` is off.
+The button supports keyboard activation and scrolls instantly when the visitor
+prefers reduced motion.
 
 Tests cover flag selection, the EigenAI chrome boundary and scroll behavior.
 Visual layout and focus outlines are verified in the browser.

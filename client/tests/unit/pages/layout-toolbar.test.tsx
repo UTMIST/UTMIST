@@ -15,7 +15,7 @@ jest.mock("@/shared/ui", () => ({ Footer: () => null }));
 jest.mock("@/shared/ui/client", () => ({
   Navbar: () => null,
   SiteFooter: (props: unknown) => { mockSiteFooter(props); return null; },
-  ScrollToTop: () => null,
+  ScrollToTop: () => <button>Scroll to top</button>,
   HideOnEigenAI: (props: { children: ReactNode }) => mockHideOnEigenAI(props),
 }));
 jest.mock("react-hot-toast", () => ({ Toaster: () => null }));
@@ -59,14 +59,15 @@ describe("frontend toolbar visibility", () => {
     expect(markup.includes('data-testid="vercel-toolbar"')).toBe(visible);
   });
 
-  it("passes the enabled Web-Redesign decision to the site footer", async () => {
-    mockRedesignEnabled.mockResolvedValue(true);
+  it.each([false, true])("selects the footer and scroll control with Web-Redesign set to %s", async (enabled) => {
+    mockRedesignEnabled.mockResolvedValue(enabled);
 
-    renderToStaticMarkup(
+    const markup = renderToStaticMarkup(
       await RootLayout({ children: <main>Page content</main> }),
     );
 
-    expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: true });
+    expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: enabled });
+    expect(markup.includes("Scroll to top")).toBe(!enabled);
     expect(mockHideOnEigenAI).toHaveBeenCalledTimes(2);
   });
 });
