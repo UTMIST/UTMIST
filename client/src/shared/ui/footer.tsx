@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { FaDiscord, FaGithub, FaInstagram, FaLinkedinIn, FaMedium, FaYoutube } from "react-icons/fa";
 
 import smallLogo from "@/assets/logos/utmist-logo-small.svg";
 import wordmark from "@/assets/logos/utmist-wordmark-white.png";
@@ -13,25 +14,24 @@ import youtube from "@/assets/logos/youtube.svg";
 import { FlutedGlassBackground } from "./fluted-glass-background";
 import "@/styles/footer.css";
 
+// Crop the brand glyphs to their artwork so a shared height also sizes the visible marks.
 const socials = [
-  { name: "Discord", href: "https://discord.com/invite/88mSPw8", icon: discord },
-  { name: "LinkedIn", href: "https://www.linkedin.com/company/utmist/", icon: linkedin },
-  { name: "Instagram", href: "https://www.instagram.com/uoft_utmist/", icon: instagram },
-  { name: "YouTube", href: "https://www.youtube.com/@UTMIST", icon: youtube },
-  { name: "GitHub", href: "https://github.com/UTMIST", icon: github },
-  { name: "Medium", href: "https://medium.com/demistify", icon: medium },
+  { name: "Discord", href: "https://discord.com/invite/88mSPw8", icon: discord, Mark: FaDiscord, viewBox: "26 32 588 448" },
+  { name: "LinkedIn", href: "https://www.linkedin.com/company/utmist/", icon: linkedin, Mark: FaLinkedinIn, viewBox: "0 0 448 448" },
+  { name: "Instagram", href: "https://www.instagram.com/uoft_utmist/", icon: instagram, Mark: FaInstagram, viewBox: "0 32 448 448" },
+  { name: "YouTube", href: "https://www.youtube.com/@UTMIST", icon: youtube, Mark: FaYoutube, viewBox: "15 64 546 384" },
+  { name: "GitHub", href: "https://github.com/UTMIST", icon: github, Mark: FaGithub, viewBox: "0 8 496 484" },
+  { name: "Medium", href: "https://medium.com/demistify", icon: medium, Mark: FaMedium, viewBox: "0 32 448 448" },
 ];
-
-type FooterStyle = CSSProperties & { "--footer-accent": string };
 
 export default function Footer({
   variant = "legacy",
-  accentColor = "#1e19b1",
+  accentColor,
 }: {
   variant?: "legacy" | "redesign";
   accentColor?: string;
 }) {
-  const style: FooterStyle = { "--footer-accent": accentColor };
+  const tintId = useId();
 
   if (variant === "legacy") {
     return (
@@ -77,11 +77,19 @@ export default function Footer({
       className="footer-container"
       data-appearance="redesign"
       data-ui-tone="dark"
-      style={style}
+      style={{ "--footer-tint-filter": `url(#${tintId})` } as CSSProperties}
     >
+      <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+        <filter id={tintId} colorInterpolationFilters="sRGB">
+          {/* The blue channel carries the glass light in both the shader and the WebP. */}
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="light" />
+          <feFlood floodColor="var(--footer-accent)" />
+          <feComposite in2="light" operator="in" />
+        </filter>
+      </svg>
       <FlutedGlassBackground
         accentColor={accentColor}
-        className="footer-backdrop"
+        className={accentColor ? "footer-backdrop" : "footer-backdrop footer-hero-tint"}
         geometryScale="viewport"
       />
       <div className="footer-content">
@@ -101,7 +109,7 @@ export default function Footer({
         </div>
 
         <ul className="footer-redesign-socials" aria-label="UTMIST social media">
-          {socials.map(({ name, href, icon }) => (
+          {socials.map(({ name, href, Mark, viewBox }) => (
             <li key={name}>
               <a
                 href={href}
@@ -110,7 +118,7 @@ export default function Footer({
                 aria-label={`UTMIST on ${name}`}
                 className="footer-redesign-social-link"
               >
-                <Image src={icon} alt="" width={20} height={20} />
+                <Mark viewBox={viewBox} className="h-5 w-full" aria-hidden="true" focusable="false" />
               </a>
             </li>
           ))}

@@ -5,7 +5,9 @@
 ### Container (`.footer-container`)
 - 329px minimum desktop height matching the Figma frame
 - Shared `FlutedGlassBackground` WebGL renderer used by the homepage header
-- Optional colour supplied through `--footer-accent` and passed into the shader
+- The rendered hero's `data-hero-theme` selects `--footer-accent`. The SVG
+  filter uses the blue backdrop's light intensity to tint both the canvas and
+  its fallback as pages change.
 - The header's existing WebP is the common no-WebGL/context-loss fallback
 - Dark surface with white text and Instrument Sans
 
@@ -21,9 +23,10 @@
 - 332px desktop wordmark width
 - 20px tagline type with a 362px maximum width
 
-### Social links (`.footer-socials`, `.footer-social-link`)
+### Social links (`.footer-redesign-socials`, `.footer-redesign-social-link`)
 - Six 44px targets with 15px gaps, matching the Figma placement
-- Existing platform-specific repository icons remain 20px and are rendered white
+- White SVG marks use view boxes cropped to the artwork. Each mark is 20px
+  tall and its width follows its aspect ratio.
 - Visible white focus outline and restrained hover feedback
 - Three columns below 360px so targets never overflow
 

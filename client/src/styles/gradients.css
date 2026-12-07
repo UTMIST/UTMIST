@@ -10,7 +10,7 @@
     #1e19b1 10%,
     #d9d9d9 0%
   );
-  --gradient-bl1: linear-gradient(180deg, #000000 0%, #5c5c5c 100%);
+  --gradient-bl1: linear-gradient(180deg, #000000 0%, var(--gray4) 100%);
   --gradient-b1: linear-gradient(180deg, #4a3d92 0%, #547bc5 47%, #99b4f9 100%);
   --gradient-action: linear-gradient(
     180deg,
@@ -18,7 +18,7 @@
     #547bc5 50%,
     #99b4f9 100%
   );
-  --gradient-b2: linear-gradient(-99deg, #6b66e3 0%, #1e19b1 100%);
+  --gradient-b2: linear-gradient(-99deg, var(--brand-soft) 0%, var(--secondary) 100%);
   --gradient-b3: linear-gradient(180deg, #1e19b1 0%, #a1a1a1 100%);
   --gradient-line-1: linear-gradient(90deg, #3d87f5 0%, #9c32e3 100%);
   --gradient-line-2: linear-gradient(90deg, #98cdf9 0%, #1e19b1 100%);

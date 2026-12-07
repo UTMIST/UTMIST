@@ -8,8 +8,8 @@ lifecycle, reduced-motion behavior and the optional pause control.
 The renderer lives under `shared/lib` and draws the same fixed fluted-glass ribs,
 three ambient light bands, grain and pointer response for every surface. Its
 optional `accentColor` becomes the shader's primary light colour and also tints
-the WebP fallback. The shared footer and homepage omit the prop to retain the
-original blue shader values.
+the WebP fallback. The homepage uses the original blue shader values. The
+site footer uses the same backdrop and tints it with the page's hero colour.
 
 `showMotionToggle` adds the accessible pause/resume `IconButton`. The homepage
 enables it; the shorter footer does not add another control. Both surfaces stop
