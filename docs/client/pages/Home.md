@@ -47,15 +47,16 @@ Import primitives through `@/shared/ui` and interactive shell components through
 - [ContentContainer](../components/ContentContainer.md) aligns the navbar and
   section content within a centered 80rem outer width and responsive gutters.
   Section backgrounds remain full width.
-- The hero pause, mobile menu, scroll-to-top and footer social controls use
+- The hero pause, mobile menu and scroll-to-top controls use
   [IconButton](../components/IconButton.md). The discipline network uses `Button`.
 - [Section](../components/Section.md) owns standard vertical spacing with plain/tinted
   variants; [SectionIntro](../components/SectionIntro.md) owns heading and action rhythm.
 - [CardLink](../components/CardLink.md) has flat event/impact and raised sponsor
   variants. Both share border, corner radius and keyboard/pointer feedback.
 - [Badge](../components/Badge.md) has light/dark tones for categories and photo captions.
-- [Footer](../components/Footer.md) owns its legacy/standard variants. The client
-  shell selects the standard footer only on the flagged homepage.
+- [Footer](../components/Footer.md) owns the shared site-wide redesign and
+  uses the default blue fluted-glass treatment when `Web-Redesign` is enabled;
+  flag-off traffic retains the legacy footer.
 - Use each primitive's documented variant or tone props. Keep layout classes
   at call sites and visual treatments in the library.
 - `EigenAIEventArtwork` is shared with the Events page.
@@ -69,7 +70,7 @@ Import primitives through `@/shared/ui` and interactive shell components through
 `shared/ui/primitives.css` owns section typography; `styles/home-redesign.css`
 defines the remaining homepage type roles. Use these
 classes instead of giving each section its own size, weight, tracking or colour.
-Instrument Sans is the interface and content font, including the scoped footer.
+Instrument Sans is the interface and content font, including the shared footer.
 Sponsor logos and event wordmarks retain their own brand artwork.
 
 | Role | Class | Phone / tablet / desktop |
@@ -102,7 +103,7 @@ MISTic R&D retains its separate tinted treatment.
 Section content is separated by `--ui-section-gap`: 56px on phones, 80px from
 640px, and 96px from 1024px. `Section` contributes half on each edge, avoiding
 doubled padding between neighbours. About's mission and impact blocks, both
-sides of the community statement, and the standard footer use the same scale.
+sides of the community statement use the same scale.
 The full-height hero keeps its own internal composition.
 
 Sections appear in this order: hero, About (white introduction, white impact
@@ -112,8 +113,9 @@ uses `ContentContainer` to maintain the shared horizontal alignment.
 The blue hero fills at least `100svh`. The full University of Toronto Machine
 Intelligence Student Team name is the primary heading, with the club's scale
 claim above it. Statistics sit beside the centered copy on desktop and below it
-on smaller screens. `home-hero-background.tsx` owns the
-pause control and canvas; `hero-light-renderer.ts` owns WebGL resources. Three
+on smaller screens. `home-hero-background.tsx` configures the shared
+`FlutedGlassBackground`; `shared/lib/fluted-glass-renderer.ts` owns WebGL
+resources for both the hero and redesigned footer. Three
 parallel diagonal light bands span the viewport and follow mouse/pen movement
 gently, retaining their spacing while the vertical ribs remain fixed. A dark
 overlay keeps the reading area calm; the canvas retains native pixel density.

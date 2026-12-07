@@ -5,8 +5,8 @@ import HomeHeroBackground from "@/features/public-site/components/home-hero-back
 
 const mockSetPaused = jest.fn();
 const mockDispose = jest.fn();
-jest.mock("@/features/public-site/lib/hero-light-renderer", () => ({
-  createHeroLightRenderer: () => ({ setPaused: mockSetPaused, dispose: mockDispose }),
+jest.mock("@/shared/lib/client", () => ({
+  createFlutedGlassRenderer: () => ({ setPaused: mockSetPaused, dispose: mockDispose }),
 }));
 
 beforeEach(() => jest.clearAllMocks());

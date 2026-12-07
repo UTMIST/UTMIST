@@ -1,7 +1,10 @@
-import { createHeroLightRenderer, type HeroLightRenderer } from "@/features/public-site/lib/hero-light-renderer";
+import {
+  createFlutedGlassRenderer,
+  type FlutedGlassRenderer,
+} from "@/shared/lib/client";
 
 let hero: HTMLElement;
-let renderer: HeroLightRenderer | null;
+let renderer: FlutedGlassRenderer | null;
 let nextFrame: FrameRequestCallback | undefined;
 let uniforms: Map<string, number[]>;
 
@@ -41,7 +44,9 @@ beforeEach(() => {
   document.body.append(hero);
   jest.spyOn(hero, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50, width: 1000, height: 800 } as DOMRect);
   jest.spyOn(hero.firstElementChild!, "getBoundingClientRect").mockReturnValue({ width: 1000, height: 980 } as DOMRect);
-  renderer = createHeroLightRenderer(hero.querySelector("canvas")!, hero);
+  renderer = createFlutedGlassRenderer(hero.querySelector("canvas")!, hero, {
+    accentColor: "#52ddac",
+  });
 });
 
 afterEach(() => { renderer?.dispose(); hero.remove(); jest.restoreAllMocks(); });
@@ -68,6 +73,30 @@ it.each([60, 10])("follows the cursor with a gentle two-second ease at %i fps", 
   expect(uniforms.get("u_pointer")![1]).toBeGreaterThan(0.65);
   expect(uniforms.get("u_pointerStrength")![0]).toBeGreaterThan(0.8);
   expect(uniforms.get("u_time")![0]).toBeCloseTo(2);
+});
+
+it("uses the surface accent as the shader light colour", () => {
+  expect(uniforms.get("u_accent")![0]).toBeCloseTo(0x52 / 255);
+  expect(uniforms.get("u_accent")![1]).toBeCloseTo(0xdd / 255);
+  expect(uniforms.get("u_accent")![2]).toBeCloseTo(0xac / 255);
+});
+
+it("keeps a short viewport-scaled surface in the header coordinate space", () => {
+  renderer?.dispose();
+  jest.replaceProperty(window, "innerHeight", 800);
+  jest.spyOn(hero, "getBoundingClientRect").mockReturnValue({
+    left: 100,
+    top: 50,
+    width: 1000,
+    height: 320,
+  } as DOMRect);
+
+  renderer = createFlutedGlassRenderer(hero.querySelector("canvas")!, hero, {
+    geometryScale: "viewport",
+  });
+
+  expect(uniforms.get("u_sceneSize")![0]).toBeCloseTo(1.25);
+  expect(uniforms.get("u_sceneSize")![1]).toBeCloseTo(0.4);
 });
 
 it("tracks through a sibling overlay even when it stops pointer-event bubbling", () => {

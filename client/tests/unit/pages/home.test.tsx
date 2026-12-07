@@ -7,8 +7,8 @@ const syntheticImpact = {
 };
 
 const mockRedesignEnabled = jest.fn();
-jest.mock('@/features/public-site/lib/hero-light-renderer', () => ({
-  createHeroLightRenderer: () => null,
+jest.mock('@/shared/lib/client', () => ({
+  createFlutedGlassRenderer: () => null,
 }));
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockRedesignEnabled(),

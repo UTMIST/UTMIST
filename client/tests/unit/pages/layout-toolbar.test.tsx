@@ -3,6 +3,10 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+const mockSiteFooter = jest.fn();
+const mockHideOnEigenAI = jest.fn(({ children }: { children: ReactNode }) => children);
+const mockRedesignEnabled = jest.fn();
+
 jest.mock("@vercel/toolbar/next", () => ({
   VercelToolbar: () => <div data-testid="vercel-toolbar" />,
 }));
@@ -10,14 +14,14 @@ jest.mock("next/script", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/shared/ui", () => ({ Footer: () => null }));
 jest.mock("@/shared/ui/client", () => ({
   Navbar: () => null,
-  SiteFooter: () => null,
+  SiteFooter: (props: unknown) => { mockSiteFooter(props); return null; },
   ScrollToTop: () => null,
-  HideOnEigenAI: ({ children }: { children: ReactNode }) => children,
+  HideOnEigenAI: (props: { children: ReactNode }) => mockHideOnEigenAI(props),
 }));
 jest.mock("react-hot-toast", () => ({ Toaster: () => null }));
 
 jest.mock("@/shared/lib/server", () => ({
-  isWebRedesignEnabled: async () => false,
+  isWebRedesignEnabled: () => mockRedesignEnabled(),
 }));
 
 import RootLayout from "@/app/(frontend)/layout";
@@ -25,6 +29,11 @@ import RootLayout from "@/app/(frontend)/layout";
 const originalEnv = process.env;
 
 describe("frontend toolbar visibility", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRedesignEnabled.mockResolvedValue(false);
+  });
+
   afterEach(() => {
     process.env = originalEnv;
   });
@@ -48,5 +57,16 @@ describe("frontend toolbar visibility", () => {
 
     expect(markup).toContain("Page content");
     expect(markup.includes('data-testid="vercel-toolbar"')).toBe(visible);
+  });
+
+  it("passes the enabled Web-Redesign decision to the site footer", async () => {
+    mockRedesignEnabled.mockResolvedValue(true);
+
+    renderToStaticMarkup(
+      await RootLayout({ children: <main>Page content</main> }),
+    );
+
+    expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: true });
+    expect(mockHideOnEigenAI).toHaveBeenCalledTimes(2);
   });
 });

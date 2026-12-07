@@ -1,27 +1,28 @@
 # Footer
 
-`Footer` is a server-safe primitive exported from `@/shared/ui`. Its two
-appearances are `variant="legacy"` (default) and `variant="standard"`.
+`Footer` is a server-safe primitive exported from `@/shared/ui`. Its
+`variant="redesign"` renders the same Figma-derived composition across the
+shared public-site shell: the white UTMIST wordmark
+and club tagline on the left, six social destinations on the right, and the
+shared animated fluted-glass backdrop. The desktop frame is 329px tall and the content is
+bounded to the Figma frame's 1440px width. Below 768px the same content stacks;
+below 360px the social links use two rows.
 
-The standard variant uses the shared `IconButton` in link mode for its six
-social destinations, circular focus outlines, 44px targets, Instrument Sans
-and a responsive social grid. Its vertical padding is half the shared section
-gap, keeping the distance from FAQ content consistent with other sections. The
-legacy variant retains its palette and icons. Both variants use 44px social
-links and a bug-report link at least 44px high. Their social grid has six columns,
-or three below 359px, so the larger targets fit narrow phones without overflow.
-Both preserve external URLs, accessible labels and `noopener noreferrer`.
-All footer styles are owned by the component and `styles/footer.css`.
+The optional `accentColor` prop sets `--footer-accent` and the shared WebGL
+shader's primary light colour. Its WebP fallback uses the same tint. Social links retain
+44px targets, visible keyboard focus, external URLs, accessible labels and
+`noopener noreferrer`.
 
-`SiteFooter`, exported from `@/shared/ui/client`, selects the standard appearance
-only when the frontend layout's `redesignEnabled` decision is true **and** the
-current pathname is `/`. It re-evaluates on client navigation. `HideOnEigenAI`
-still controls visibility on the EigenAI route family. No homepage sibling CSS
-reaches into the footer.
+`SiteFooter`, exported from `@/shared/ui/client`, receives the existing
+`Web-Redesign` decision from the frontend layout. It selects the redesigned
+variant only when that flag is enabled and otherwise preserves the legacy
+footer. The layout wraps it in `HideOnEigenAI`, because EigenAI retains its own
+matching event navigation and footer. Shared routes use the same default blue
+fluted-glass treatment; page components do not fork the footer markup.
 
 `ScrollToTop` uses the same flag/path decision for its standard `IconButton` and
 retains the legacy appearance elsewhere. Both versions support keyboard
 activation and request instant scrolling when reduced motion is enabled.
 
-Tests cover flag/path selection, route changes and scroll behavior. Appearance
-and circular focus outlines are verified in the browser.
+Tests cover flag selection, the EigenAI chrome boundary and scroll behavior.
+Visual layout and focus outlines are verified in the browser.
