@@ -26,7 +26,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
-| `proofs` and the transitional `content-sections` collection | CMS foundation/Home reader proof | Existing transitional collections; no new public surface | Infrastructure |
+| `proofs` | CMS foundation smoke test | Existing collection | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
 seeded. Wishlist papers, podcasts, hosted article bodies, and individual
@@ -40,19 +40,18 @@ write. See the [admin groups](Payload.md) and [access issue #514](https://github
 
 | Slug | Stable identity | Fields and relationships |
 | --- | --- | --- |
-| `pages` | `slug`, one record per fixed `template` | Title, introduction, FAQ, SEO metadata, sponsorship packages, and ordered selections of events, projects, posts, careers, startups, partners, and people |
+| `pages` | `slug`, one record per fixed `template` | Title, page-specific content, SEO metadata, sponsorship packages, and people selections |
 | `events` | `slug` | Kind, summary, machine dates or a legacy display date, venue, registration and card destination links, instructor, tags, learning goals, resources, schedule; speaker role and sponsor tier stay on the relationship |
 | `projects` | `slug` | Name, description, category, image, repository URL, destination URL |
 | `posts` | external URL and `slug` | External article title, author byline, publication date, image; no hosted body |
-| `partners` | `slug` | Organization name, website, logo, **Show on Home**; tiers and placement stay on page/event relationships |
+| `partners` | `slug` | Organization name, website, logo, **Show on Home**; event sponsorship tiers stay on event relationships |
 | `people` | `slug` | Public name, bio, photo, profile URL; team/event roles stay on relationships |
 | `careers` | `slug` | Title, department, division, description, application URL, open/close dates; no applicant fields |
 | `startups` | `slug` | Name, description, logo, website; no individual route |
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-The older `proofs` and `content-sections` slugs remain registered so existing
-foundation data remains available for review. They are hidden from editor navigation.
+The foundation `proofs` collection is hidden from editor navigation.
 
 ## Media and document rules
 
@@ -92,7 +91,7 @@ changes. It does not delete records and never reads `applicants.json`.
 
 The seed currently transfers the structured collection sources, page
 introductions, Home FAQ/impact content, startup/partner/person identities, the
-four Events page featured cards and their ordered page relationship, and site
+four Events page featured-card records, and site
 settings. Page-specific long-form sections remain in code and stay the public
 source of truth until the content-transfer work connects and verifies each
 template.

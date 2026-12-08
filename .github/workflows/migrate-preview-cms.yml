@@ -1,0 +1,94 @@
+name: Migrate Preview CMS
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Approved pull request number
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: preview-cms-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment: Preview
+    timeout-minutes: 15
+
+    steps:
+      - name: Verify approval for the current PR head
+        id: approved
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" '
+            select(.state == "open" and .head.repo.full_name == $repo and .base.ref == $base)
+            | .head.sha | select(test("^[a-f0-9]{40}$"))
+          ' <<< "$pr")
+          gh api graphql --paginate \
+            -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -F pr="$PR_NUMBER" \
+            -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $pr) {
+                  reviews(first: 100, after: $endCursor, states: [APPROVED, CHANGES_REQUESTED, DISMISSED]) {
+                    nodes { author { login } authorCanPushToRepository state submittedAt commit { oid } }
+                    pageInfo { hasNextPage endCursor }
+                  }
+                }
+              }
+            }' | jq -es --arg sha "$sha" '
+            map(.data.repository.pullRequest.reviews.nodes) | add
+            | map(select(.author != null and .authorCanPushToRepository))
+            | group_by(.author.login) | map(max_by(.submittedAt))
+            | any(.state == "APPROVED" and .commit.oid == $sha) and all(.state != "CHANGES_REQUESTED")
+          ' > /dev/null || { echo "::error::The current PR commit needs approval from a reviewer with write access and no outstanding change requests."; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.approved.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - run: npm ci
+        working-directory: client
+
+      - name: Apply pending Payload migrations
+        shell: bash
+        working-directory: client
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          PAYLOAD_DATABASE_URI: ${{ secrets.PAYLOAD_DATABASE_URI }}
+          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
+        run: |
+          node ../scripts/verify-database-target.mjs testing
+          npm run payload:migrate:status
+          npm run payload:migrate < /dev/null
+          status=$(npm run payload:migrate:status)
+          printf '%s\n' "$status"
+          plain_status=$(sed -E $'s/\x1b\[[0-9;]*m//g' <<< "$status")
+          if ! grep -Eq '│[[:space:]]*Ran[[:space:]]*│' <<< "$plain_status" ||
+            grep -Eq '│[[:space:]]*No[[:space:]]*│' <<< "$plain_status"; then
+            echo "::error::Could not verify that all Payload migrations are applied."
+            exit 1
+          fi

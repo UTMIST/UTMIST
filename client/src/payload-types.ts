@@ -77,7 +77,6 @@ export interface Config {
     people: Person;
     startups: Startup;
     'cms-users': CmsUser;
-    'content-sections': ContentSection;
     proofs: Proof;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -96,7 +95,6 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     startups: StartupsSelect<false> | StartupsSelect<true>;
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
-    'content-sections': ContentSectionsSelect<false> | ContentSectionsSelect<true>;
     proofs: ProofsSelect<false> | ProofsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -287,6 +285,123 @@ export interface Page {
           }
       )[]
     | null;
+  academics?: {
+    hero: {
+      eyebrow: string;
+      title: string;
+      titleContinuation: string;
+      exploreLabel: string;
+      archiveLabel: string;
+    };
+    introduction: {
+      heading: string;
+      description: string;
+      foundationsDescription: string;
+      frontiersDescription: string;
+      /**
+       * Local image path or public Supabase Storage URL; this CMS does not upload files.
+       */
+      image: string;
+      imageAlt: string;
+    };
+    workshops: {
+      heading: string;
+      description: string;
+      notice?: string | null;
+    };
+    kickoff: {
+      title: string;
+      track: 'Foundations' | 'Frontiers';
+      description: string;
+      /**
+       * Displayed in Toronto time.
+       */
+      startAt?: string | null;
+      /**
+       * Displayed in Toronto time.
+       */
+      endAt?: string | null;
+      date?: string | null;
+      time?: string | null;
+      location: string;
+      resources?: {
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        slides?: string | null;
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        recording?: string | null;
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        code?: string | null;
+      };
+    };
+    /**
+     * Drag topics and sessions into their display order.
+     */
+    topics: {
+      label: string;
+      title: string;
+      sessions: {
+        title: string;
+        track: 'Foundations' | 'Frontiers';
+        description: string;
+        /**
+         * Displayed in Toronto time.
+         */
+        startAt?: string | null;
+        /**
+         * Displayed in Toronto time.
+         */
+        endAt?: string | null;
+        date?: string | null;
+        time?: string | null;
+        location: string;
+        resources?: {
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          slides?: string | null;
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          recording?: string | null;
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          code?: string | null;
+        };
+        id?: string | null;
+      }[];
+      id?: string | null;
+    }[];
+    faqHeading: string;
+    faqs: {
+      question: string;
+      answer: string;
+      /**
+       * Site path or HTTPS URL. Leave empty when unavailable.
+       */
+      href?: string | null;
+      linkLabel?: string | null;
+      id?: string | null;
+    }[];
+    teamHeading: string;
+    teamNotice?: string | null;
+    team: {
+      name: string;
+      role: string;
+      /**
+       * Local image path or public Supabase Storage URL. Empty uses the placeholder portrait.
+       */
+      image?: string | null;
+      isDirector?: boolean | null;
+      id?: string | null;
+    }[];
+  };
   introduction?: {
     heading: string;
     description: string;
@@ -295,21 +410,6 @@ export interface Page {
     | {
         question: string;
         answer: string;
-        id?: string | null;
-      }[]
-    | null;
-  featuredEvents?: (number | Event)[] | null;
-  featuredProjects?: (number | Project)[] | null;
-  featuredPosts?: (number | Post)[] | null;
-  careerListings?: (number | Career)[] | null;
-  startupListings?: (number | Startup)[] | null;
-  partners?:
-    | {
-        partner: number | Partner;
-        /**
-         * For example, sponsorship package or tier.
-         */
-        context?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -459,6 +559,24 @@ export interface Partner {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "careers".
+ */
+export interface Career {
+  id: number;
+  title: string;
+  slug: string;
+  department: string;
+  division?: string | null;
+  description?: string | null;
+  applicationUrl: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "projects".
  */
 export interface Project {
@@ -487,24 +605,6 @@ export interface Post {
   publishedAt: string;
   externalUrl: string;
   image?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "careers".
- */
-export interface Career {
-  id: number;
-  title: string;
-  slug: string;
-  department: string;
-  division?: string | null;
-  description?: string | null;
-  applicationUrl: string;
-  opensAt?: string | null;
-  closesAt?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -549,32 +649,6 @@ export interface CmsUser {
     | null;
   password?: string | null;
   collection: 'cms-users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-sections".
- */
-export interface ContentSection {
-  id: number;
-  /**
-   * Stable identifier used by code, e.g. home-impact. Do not rename a connected section.
-   */
-  key: string;
-  heading: string;
-  description?: string | null;
-  /**
-   * Required for home-impact; rows display in this order.
-   */
-  statistics?:
-    | {
-        number: string;
-        description: string;
-        id?: string | null;
-      }[]
-    | null;
-  status: 'draft' | 'published';
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -651,10 +725,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'cms-users';
         value: number | CmsUser;
-      } | null)
-    | ({
-        relationTo: 'content-sections';
-        value: number | ContentSection;
       } | null)
     | ({
         relationTo: 'proofs';
@@ -853,6 +923,103 @@ export interface PagesSelect<T extends boolean = true> {
               blockName?: T;
             };
       };
+  academics?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              eyebrow?: T;
+              title?: T;
+              titleContinuation?: T;
+              exploreLabel?: T;
+              archiveLabel?: T;
+            };
+        introduction?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              foundationsDescription?: T;
+              frontiersDescription?: T;
+              image?: T;
+              imageAlt?: T;
+            };
+        workshops?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              notice?: T;
+            };
+        kickoff?:
+          | T
+          | {
+              title?: T;
+              track?: T;
+              description?: T;
+              startAt?: T;
+              endAt?: T;
+              date?: T;
+              time?: T;
+              location?: T;
+              resources?:
+                | T
+                | {
+                    slides?: T;
+                    recording?: T;
+                    code?: T;
+                  };
+            };
+        topics?:
+          | T
+          | {
+              label?: T;
+              title?: T;
+              sessions?:
+                | T
+                | {
+                    title?: T;
+                    track?: T;
+                    description?: T;
+                    startAt?: T;
+                    endAt?: T;
+                    date?: T;
+                    time?: T;
+                    location?: T;
+                    resources?:
+                      | T
+                      | {
+                          slides?: T;
+                          recording?: T;
+                          code?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+            };
+        faqHeading?: T;
+        faqs?:
+          | T
+          | {
+              question?: T;
+              answer?: T;
+              href?: T;
+              linkLabel?: T;
+              id?: T;
+            };
+        teamHeading?: T;
+        teamNotice?: T;
+        team?:
+          | T
+          | {
+              name?: T;
+              role?: T;
+              image?: T;
+              isDirector?: T;
+              id?: T;
+            };
+      };
   introduction?:
     | T
     | {
@@ -864,18 +1031,6 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         question?: T;
         answer?: T;
-        id?: T;
-      };
-  featuredEvents?: T;
-  featuredProjects?: T;
-  featuredPosts?: T;
-  careerListings?: T;
-  startupListings?: T;
-  partners?:
-    | T
-    | {
-        partner?: T;
-        context?: T;
         id?: T;
       };
   sponsorshipPackages?:
@@ -1095,25 +1250,6 @@ export interface CmsUsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-sections_select".
- */
-export interface ContentSectionsSelect<T extends boolean = true> {
-  key?: T;
-  heading?: T;
-  description?: T;
-  statistics?:
-    | T
-    | {
-        number?: T;
-        description?: T;
-        id?: T;
-      };
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

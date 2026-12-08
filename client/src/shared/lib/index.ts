@@ -6,3 +6,5 @@ export { cn } from "./utils";
 export * from "./content/types";
 export { createFixtureContentReader } from "./content/reader";
 export { homePageSchema, type HomePageContent } from "./content/home-page";
+export * from "./content/academics";
+export * from "./content/academics-fixture";
