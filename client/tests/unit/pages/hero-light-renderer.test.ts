@@ -33,9 +33,6 @@ beforeEach(() => {
   );
   jest.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { nextFrame = callback; return 1; });
   jest.spyOn(window, "cancelAnimationFrame").mockImplementation(() => { nextFrame = undefined; });
-  Object.defineProperty(window, "matchMedia", { configurable: true, value: () => ({
-    matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn(),
-  }) });
   for (const name of ["ResizeObserver", "IntersectionObserver"]) {
     Object.defineProperty(window, name, { configurable: true, value: jest.fn(() => ({ observe() {}, disconnect() {} })) });
   }
@@ -147,4 +144,16 @@ it("ignores touch and keeps the frame frozen while paused", () => {
   advance(10000, 2, 60);
   expect(uniforms.get("u_time")![0]).toBeCloseTo(3);
   expect(uniforms.get("u_pointerStrength")![0]).toBeGreaterThan(0.8);
+});
+
+it("draws a still frame when initialized paused and animates after playback starts", () => {
+  renderer?.dispose();
+  renderer = createFlutedGlassRenderer(hero.querySelector("canvas")!, hero, { initiallyPaused: true });
+
+  expect(uniforms.get("u_time")).toEqual([0]);
+  expect(nextFrame).toBeUndefined();
+
+  renderer!.setPaused(false);
+  advance(1000, 1, 60);
+  expect(uniforms.get("u_time")![0]).toBeCloseTo(1);
 });

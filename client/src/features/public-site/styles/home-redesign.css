@@ -141,10 +141,8 @@ html:has(.home-redesign) { position: relative; }
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home-hero-backdrop:has(canvas[data-ready="true"]) + .home-hero-motion-toggle {
-    display: inline-flex;
-  }
+.home-hero-backdrop:has(canvas[data-ready="true"]) + .home-hero-motion-toggle {
+  display: inline-flex;
 }
 
 .home-stat-number {

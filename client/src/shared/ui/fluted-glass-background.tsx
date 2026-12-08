@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import {
   createFlutedGlassRenderer,
@@ -11,6 +11,35 @@ import {
 } from "@/shared/lib/client";
 import { IconButton } from "./icon-button";
 import "./fluted-glass-background.css";
+
+// Both controls share any explicit playback choice in the current tab.
+let playbackOverride: boolean | null = null;
+const motionListeners = new Set<() => void>();
+
+function reducedMotionPreference() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)");
+}
+
+function getPaused() {
+  return playbackOverride ?? reducedMotionPreference()?.matches ?? false;
+}
+
+function subscribeToMotion(listener: () => void) {
+  const preference = reducedMotionPreference();
+  motionListeners.add(listener);
+  preference?.addEventListener("change", listener);
+  return () => {
+    motionListeners.delete(listener);
+    preference?.removeEventListener("change", listener);
+  };
+}
+
+function togglePaused() {
+  const defaultPaused = reducedMotionPreference()?.matches ?? false;
+  const nextPaused = !(playbackOverride ?? defaultPaused);
+  playbackOverride = nextPaused === defaultPaused ? null : nextPaused;
+  motionListeners.forEach((listener) => listener());
+}
 
 export function FlutedGlassBackground({
   accentColor,
@@ -29,7 +58,7 @@ export function FlutedGlassBackground({
   priority?: boolean;
   showMotionToggle?: boolean;
 }) {
-  const [paused, setPaused] = useState(false);
+  const paused = useSyncExternalStore(subscribeToMotion, getPaused, () => true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<FlutedGlassRenderer | null>(null);
 
@@ -40,6 +69,7 @@ export function FlutedGlassBackground({
     rendererRef.current = createFlutedGlassRenderer(canvas, surface, {
       accentColor,
       geometryScale,
+      initiallyPaused: getPaused(),
     });
     return () => {
       rendererRef.current?.dispose();
@@ -47,11 +77,9 @@ export function FlutedGlassBackground({
     };
   }, [accentColor, geometryScale]);
 
-  function togglePaused() {
-    const next = !paused;
-    rendererRef.current?.setPaused(next);
-    setPaused(next);
-  }
+  useEffect(() => {
+    rendererRef.current?.setPaused(paused);
+  }, [accentColor, geometryScale, paused]);
 
   return (
     <>

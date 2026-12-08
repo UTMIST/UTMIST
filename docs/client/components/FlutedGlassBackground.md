@@ -11,9 +11,12 @@ optional `accentColor` becomes the shader's primary light colour and also tints
 the WebP fallback. The homepage uses the original blue shader values. The
 site footer uses the same backdrop and tints it with the page's hero colour.
 
-`showMotionToggle` adds the accessible pause/resume `IconButton`. The homepage
-enables it; the shorter footer does not add another control. Both surfaces stop
-rendering when offscreen or hidden and draw a still frame for reduced motion.
+`showMotionToggle` adds the accessible pause/resume `IconButton` to the homepage
+hero and redesigned footer. Either button changes playback for both backgrounds,
+and the setting persists during navigation. Each button is visible when its canvas
+is ready. The browser's `prefers-reduced-motion` preference makes both surfaces
+start paused. Visitors can choose to play them. Both surfaces stop animating when
+offscreen or hidden.
 GPU resources, observers and document listeners are released on unmount or
 when an accent change recreates the renderer.
 

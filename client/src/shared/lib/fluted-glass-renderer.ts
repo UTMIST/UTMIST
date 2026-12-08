@@ -13,6 +13,7 @@ export type FlutedGlassGeometryScale = "surface" | "viewport";
 export type FlutedGlassRendererOptions = {
   accentColor?: string;
   geometryScale?: FlutedGlassGeometryScale;
+  initiallyPaused?: boolean;
 };
 
 const DEFAULT_ACCENT = [0.012, 0.065, 0.95] as const;
@@ -34,6 +35,7 @@ export function createFlutedGlassRenderer(
   {
     accentColor,
     geometryScale = "surface",
+    initiallyPaused = false,
   }: FlutedGlassRendererOptions = {},
 ): FlutedGlassRenderer | null {
   const gl = canvas.getContext("webgl", {
@@ -99,12 +101,10 @@ export function createFlutedGlassRenderer(
   const maxViewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
   const maxRenderSize = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let motionReduced = reducedMotion.matches;
   let frame = 0;
   let previousTime = 0;
   let elapsed = 0;
-  let paused = false;
+  let paused = initiallyPaused;
   let visible = true;
   let lost = false;
   let disposed = false;
@@ -118,7 +118,7 @@ export function createFlutedGlassRenderer(
   let sceneHeight = 1;
 
   const canAnimate = () =>
-    !paused && !motionReduced && visible && !document.hidden && !lost && !disposed;
+    !paused && visible && !document.hidden && !lost && !disposed;
 
   function draw() {
     if (lost || disposed) return;
@@ -175,7 +175,7 @@ export function createFlutedGlassRenderer(
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerType === "touch" || motionReduced || paused) return;
+    if (event.pointerType === "touch" || paused) return;
     const rect = surface.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
@@ -192,15 +192,6 @@ export function createFlutedGlassRenderer(
   }
   function onPointerOut(event: PointerEvent) {
     if (!event.relatedTarget) onPointerLeave();
-  }
-  function onMotionChange(event: MediaQueryListEvent) {
-    motionReduced = event.matches;
-    targetStrength = 0;
-    if (motionReduced) {
-      currentStrength = 0;
-      draw();
-    }
-    syncAnimation();
   }
   function onContextLost() {
     lost = true;
@@ -220,7 +211,6 @@ export function createFlutedGlassRenderer(
   window.addEventListener("blur", onPointerLeave);
   window.addEventListener("scroll", onPointerLeave, { passive: true });
   canvas.addEventListener("webglcontextlost", onContextLost);
-  reducedMotion.addEventListener("change", onMotionChange);
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", syncAnimation);
   resize();
@@ -241,7 +231,6 @@ export function createFlutedGlassRenderer(
       window.removeEventListener("blur", onPointerLeave);
       window.removeEventListener("scroll", onPointerLeave);
       canvas.removeEventListener("webglcontextlost", onContextLost);
-      reducedMotion.removeEventListener("change", onMotionChange);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", syncAnimation);
       canvas.dataset.ready = "false";

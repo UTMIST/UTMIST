@@ -91,6 +91,8 @@ export default function Footer({
         accentColor={accentColor}
         className={accentColor ? "footer-backdrop" : "footer-backdrop footer-hero-tint"}
         geometryScale="viewport"
+        motionToggleClassName="footer-motion-toggle absolute bottom-4 right-4 z-10"
+        showMotionToggle
       />
       <div className="footer-content">
         <div className="footer-brand">

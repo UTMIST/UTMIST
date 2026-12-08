@@ -34,6 +34,10 @@ body:has([data-hero-theme="neutral"], [data-hero-theme="ai2"], [data-hero-theme=
     filter: var(--footer-tint-filter);
 }
 
+.footer-backdrop:not(:has(canvas[data-ready="true"])) + .footer-motion-toggle {
+    display: none;
+}
+
 .footer-content {
     position: relative;
     z-index: 1;
@@ -110,7 +114,7 @@ body:has([data-hero-theme="neutral"], [data-hero-theme="ai2"], [data-hero-theme=
     .footer-content {
         flex-direction: column;
         justify-content: center;
-        padding-block: 48px;
+        padding-block: 48px 68px;
         text-align: center;
     }
 

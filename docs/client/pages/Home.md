@@ -125,8 +125,8 @@ response or lose their own interactions. Leaving the hero or viewport, scrolling
 or switching windows releases the light back to its ambient path.
 The 44px pause control sits 16px from the hero's bottom and right edges and
 scrolls with the hero. Rendering stops when paused, offscreen, or in a hidden tab.
-Reduced motion uses a still frame. A local background image covers unavailable
-or lost WebGL contexts.
+Reduced motion starts with a still frame and visitors can choose to play the
+animation. A local background image covers unavailable or lost WebGL contexts.
 The blue hero ends at a straight edge above the white About section. Its
 canvas and fallback are clipped to the hero, with no extended backdrop, colour
 interpolation, or fade mask. The renderer sizes the canvas to the hero itself;
