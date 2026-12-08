@@ -38,6 +38,10 @@ body:has([data-hero-theme="neutral"], [data-hero-theme="ai2"], [data-hero-theme=
     display: none;
 }
 
+.footer-backdrop .fluted-glass-fallback {
+    filter: brightness(0.8);
+}
+
 .footer-content {
     position: relative;
     z-index: 1;
