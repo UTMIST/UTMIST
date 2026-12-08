@@ -175,7 +175,7 @@ export function createFlutedGlassRenderer(
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerType === "touch" || paused) return;
+    if (event.pointerType === "touch" || paused || !visible) return;
     const rect = surface.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;

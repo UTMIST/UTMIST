@@ -7,6 +7,7 @@ let hero: HTMLElement;
 let renderer: FlutedGlassRenderer | null;
 let nextFrame: FrameRequestCallback | undefined;
 let uniforms: Map<string, number[]>;
+let reportIntersection: (entries: Pick<IntersectionObserverEntry, "isIntersecting">[]) => void;
 
 beforeEach(() => {
   uniforms = new Map();
@@ -33,9 +34,17 @@ beforeEach(() => {
   );
   jest.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { nextFrame = callback; return 1; });
   jest.spyOn(window, "cancelAnimationFrame").mockImplementation(() => { nextFrame = undefined; });
-  for (const name of ["ResizeObserver", "IntersectionObserver"]) {
-    Object.defineProperty(window, name, { configurable: true, value: jest.fn(() => ({ observe() {}, disconnect() {} })) });
-  }
+  Object.defineProperty(window, "ResizeObserver", {
+    configurable: true,
+    value: jest.fn(() => ({ observe() {}, disconnect() {} })),
+  });
+  Object.defineProperty(window, "IntersectionObserver", {
+    configurable: true,
+    value: jest.fn((callback: typeof reportIntersection) => {
+      reportIntersection = callback;
+      return { observe() {}, disconnect() {} };
+    }),
+  });
   hero = document.createElement("section");
   hero.innerHTML = "<div><canvas></canvas></div>";
   document.body.append(hero);
@@ -119,6 +128,18 @@ it("returns to ambient motion when the pointer moves outside the hero bounds", (
   movePointer("mouse", document.body, 950, 900);
   advance(3000, 4, 60);
   expect(uniforms.get("u_pointerStrength")![0]).toBeLessThan(activeStrength * 0.1);
+});
+
+it("reads pointer bounds only while the surface is onscreen", () => {
+  const readBounds = jest.spyOn(hero, "getBoundingClientRect").mockClear();
+
+  reportIntersection([{ isIntersecting: false }]);
+  movePointer();
+  expect(readBounds).not.toHaveBeenCalled();
+
+  reportIntersection([{ isIntersecting: true }]);
+  movePointer();
+  expect(readBounds).toHaveBeenCalledTimes(1);
 });
 
 it("returns to ambient motion when the pointer leaves the browser viewport", () => {
