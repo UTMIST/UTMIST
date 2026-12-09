@@ -1,0 +1,254 @@
+/** @jest-environment node */
+
+import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
+import { createClient } from "@/shared/lib/supabase/server";
+
+jest.mock("server-only", () => ({}), { virtual: true });
+jest.mock("@/shared/lib/supabase/server");
+jest.mock("@/shared/lib/server", () => ({
+  ...jest.requireActual("@/shared/lib/auth/misty-membership"),
+  ...jest.requireActual("@/shared/lib/auth/misty-gateway"),
+}));
+
+const origin = "https://preview.example.test";
+const userId = "35942e21-b040-4865-b392-7837fdf4dd37";
+const otherUserId = "7ed190b8-7537-4a48-adaf-33318bce371c";
+const sessionId = "1e85d31a-286e-40fb-95b1-9069ee9d16ee";
+const personId = "58cbeb30-c17f-4391-b7f0-86ee030629ae";
+const challengeId = "6333d52d-d1bd-4730-86ad-428e31437477";
+const validCode = "004321";
+const issuer = "misty:staging";
+
+const auth = { getUser: jest.fn(), getClaims: jest.fn() };
+const gateway = jest.fn<Promise<Response>, [Request]>();
+const rows = new Map<string, Record<string, unknown>>();
+const originalEnv = process.env;
+
+function signIn(id: string | null = userId, session = sessionId) {
+  auth.getUser.mockResolvedValue({ data: { user: id ? { id } : null }, error: null });
+  auth.getClaims.mockResolvedValue({ data: { claims: { sub: id, session_id: session } }, error: null });
+}
+
+async function handleSupabase(request: Request) {
+  const url = new URL(request.url);
+  expect(url.pathname).toBe("/rest/v1/website_misty_links");
+  expect(request.headers.get("apikey")).toBe("test-db-secret");
+  if (request.method === "POST") {
+    const { user_id } = await request.json();
+    expect(request.headers.get("prefer")).toContain("resolution=ignore-duplicates");
+    if (!rows.has(user_id)) rows.set(user_id, { user_id, revision: "initial", person_id: null });
+    return new Response(null, { status: 201 });
+  }
+
+  const id = url.searchParams.get("user_id")?.replace(/^eq\./, "");
+  const row = id ? rows.get(id) : undefined;
+  if (request.method === "GET") return Response.json(row ? [row] : []);
+
+  const values = await request.json();
+  const revision = url.searchParams.get("revision");
+  if (!row || (revision && revision !== `eq.${row.revision}`)) return Response.json([]);
+  if (values.person_id && [...rows.values()].some((other) => other !== row && other.person_id === values.person_id)) {
+    return Response.json({ code: "23505", message: "internal duplicate details" }, { status: 409 });
+  }
+  Object.assign(row, values);
+  return Response.json([{ user_id: id }]);
+}
+
+function post(body: object, headers: Record<string, string> = {}) {
+  return POST(new Request("http://next-internal.example.test/api/auth/misty", {
+    method: "POST",
+    headers: {
+      Host: new URL(origin).host,
+      Origin: origin,
+      "Content-Type": "application/json",
+      "x-vercel-forwarded-for": "192.0.2.23",
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  }));
+}
+
+const start = () => post({ action: "start", email: " Member@Example.com " });
+const confirm = (code = validCode) => post({ action: "confirm", challengeId, code });
+
+beforeEach(() => {
+  process.env = {
+    ...originalEnv,
+    VERCEL: "1",
+    VERCEL_ENV: "preview",
+    NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example.test",
+    SUPABASE_MISTY_SECRET_KEY: "test-db-secret",
+    MISTY_GATEWAY_URL: "https://misty.example.test",
+    MISTY_EXPECTED_ISSUER: issuer,
+    MISTY_GATEWAY_API_KEY: "gw_test",
+  };
+  rows.clear();
+  jest.clearAllMocks();
+  gateway.mockReset();
+  signIn();
+  jest.mocked(createClient).mockResolvedValue({ auth } as unknown as Awaited<ReturnType<typeof createClient>>);
+  let redeemed = false;
+  gateway.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname;
+    expect(request.headers.get("X-API-Key")).toBe("gw_test");
+    expect(request.redirect).toBe("error");
+    if (path === "/v1/auth/issuer") return Response.json({ issuer });
+    if (path.endsWith("/start")) {
+      expect(await request.json()).toEqual({ email: "member@example.com", client_ip: "192.0.2.23" });
+      redeemed = false;
+      return Response.json({ issuer, challenge_id: challengeId, expires_in: 600 }, { status: 202 });
+    }
+    if (path.endsWith("/confirm")) {
+      const body = await request.json();
+      expect(body).toEqual({ challenge_id: challengeId, client_ip: "192.0.2.23", code: expect.any(String) });
+      if (redeemed || body.code !== validCode) return Response.json({}, { status: 400 });
+      redeemed = true;
+      return Response.json({ issuer, person_id: personId, email: "member@example.com" });
+    }
+    expect(path).toBe(`/v1/auth/people/${personId}/status`);
+    return Response.json({ issuer, active: true });
+  });
+  jest.spyOn(global, "fetch").mockImplementation((input, init) => {
+    const request = new Request(input, init);
+    expect(request.cache).toBe("no-store");
+    return request.url.startsWith("https://misty.example.test/") ? gateway(request) : handleSupabase(request);
+  });
+});
+
+afterEach(() => {
+  process.env = originalEnv;
+  jest.restoreAllMocks();
+});
+
+it("links the current website user using a code and serves only the verified status", async () => {
+  const started = await start();
+  expect(started.status).toBe(202);
+  expect(await started.json()).toEqual({ challengeId });
+  expect(await (await GET()).json()).toEqual({ linked: false, status: "unlinked" });
+
+  const confirmed = await confirm();
+  expect(confirmed.status).toBe(200);
+  expect(confirmed.headers.get("Cache-Control")).toBe("no-store");
+  expect(await confirmed.json()).toEqual({ linked: true, status: "active" });
+  expect(await (await GET()).json()).toEqual({ linked: true, status: "active" });
+  expect(rows.get(userId)).toMatchObject({ user_id: userId, person_id: personId, issuer, challenge_id: null });
+  expect(JSON.stringify(rows.get(userId))).not.toMatch(/004321|member@example\.com|gw_test|admin/);
+  expect((await confirm()).status).toBe(400);
+  expect(gateway).toHaveBeenCalledTimes(5);
+});
+
+it("rejects signed-out access and requests from another origin", async () => {
+  signIn(null);
+  expect((await GET()).status).toBe(401);
+  expect((await start()).status).toBe(401);
+  expect((await confirm()).status).toBe(401);
+  expect((await post({ action: "unlink" })).status).toBe(401);
+  signIn();
+  expect((await post({ action: "unlink" }, { Origin: "https://other.example.test" })).status).toBe(403);
+  expect((await post({ action: "unlink" }, { Origin: "http://preview.example.test" })).status).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("binds a confirmation to the original user and Supabase session across sign-ins", async () => {
+  await start();
+  signIn(userId, "c549efa5-fe6b-4dc0-adfe-3306177472d1");
+  expect((await confirm()).status).toBe(400);
+  signIn(otherUserId);
+  expect((await confirm()).status).toBe(400);
+  expect(gateway).toHaveBeenCalledTimes(2);
+  signIn();
+  expect((await confirm()).status).toBe(200);
+});
+
+it("uses Vercel's client address and rejects a browser-supplied address", async () => {
+  const input = { action: "start", email: "member@example.com" };
+  expect((await post({ ...input, client_ip: "203.0.113.2" })).status).toBe(400);
+  expect((await post(input, { "x-vercel-forwarded-for": "", "x-forwarded-for": "203.0.113.2" })).status).toBe(503);
+  expect((await post(input, { "x-forwarded-for": "203.0.113.2" })).status).toBe(202);
+  expect(gateway).toHaveBeenCalledTimes(2);
+});
+
+it("rejects incorrect and expired codes and keeps the API error generic", async () => {
+  await start();
+  const wrong = await confirm("000000");
+  expect(wrong.status).toBe(400);
+  expect(await wrong.text()).not.toContain("000000");
+  const row = rows.get(userId)!;
+  row.challenge_expires_at = new Date(0).toISOString();
+  expect((await confirm()).status).toBe(400);
+  expect(row.person_id).toBeNull();
+  expect(gateway).toHaveBeenCalledTimes(3);
+});
+
+it.each(["preflight", "start", "confirm", "status"])("denies an unexpected gateway issuer at %s", async (step) => {
+  const mismatch = { issuer: "misty:production", challenge_id: challengeId, expires_in: 600, person_id: personId, active: true };
+  if (step === "preflight" || step === "start") {
+    if (step === "start") gateway.mockResolvedValueOnce(Response.json({ issuer }));
+    gateway.mockResolvedValueOnce(Response.json(mismatch, { status: step === "start" ? 202 : 200 }));
+    expect((await start()).status).toBe(503);
+    expect(gateway).toHaveBeenCalledTimes(step === "start" ? 2 : 1);
+  } else {
+    await start();
+    if (step === "status") gateway.mockResolvedValueOnce(Response.json({ issuer, person_id: personId }));
+    gateway.mockResolvedValueOnce(Response.json(mismatch));
+    expect((await confirm()).status).toBe(503);
+  }
+  expect(rows.get(userId)?.person_id).toBeNull();
+});
+
+it("denies inactive membership during confirmation and on subsequent checks", async () => {
+  await start();
+  gateway.mockResolvedValueOnce(Response.json({ issuer, person_id: personId }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false }));
+  expect((await confirm()).status).toBe(403);
+  expect(rows.get(userId)?.person_id).toBeNull();
+
+  await start();
+  expect((await confirm()).status).toBe(200);
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false }));
+  expect(await (await GET()).json()).toEqual({ linked: true, status: "inactive" });
+  expect(await (await GET()).json()).toEqual({ linked: true, status: "active" });
+});
+
+it("fails closed during gateway errors and lets the same website user unlink", async () => {
+  gateway.mockRejectedValueOnce(new Error("secret details"));
+  const failed = await start();
+  expect(failed.status).toBe(503);
+  expect(await failed.text()).not.toContain("secret details");
+  await start();
+  expect((await confirm()).status).toBe(200);
+
+  gateway.mockResolvedValueOnce(Response.json({}, { status: 429 }));
+  expect(await (await GET()).json()).toEqual({ linked: true, status: "unavailable" });
+  delete process.env.MISTY_GATEWAY_API_KEY;
+  expect((await post({ action: "unlink" })).status).toBe(204);
+  expect(rows.get(userId)).toMatchObject({ user_id: userId, person_id: null, challenge_id: null });
+  expect(await (await GET()).json()).toEqual({ linked: false, status: "unavailable" });
+});
+
+it("refuses conflicting links and requires fresh verification after unlinking", async () => {
+  await start();
+  await confirm();
+  expect((await start()).status).toBe(409);
+  signIn(otherUserId);
+  await start();
+  expect((await confirm()).status).toBe(409);
+  expect(rows.get(userId)?.person_id).toBe(personId);
+
+  signIn();
+  await post({ action: "unlink" });
+  signIn(otherUserId);
+  expect((await confirm()).status).toBe(400);
+  await start();
+  expect((await confirm()).status).toBe(200);
+});
+
+it("blocks an in-flight confirmation from restoring an unlinked identity", async () => {
+  await start();
+  gateway.mockImplementationOnce(async () => {
+    expect((await post({ action: "unlink" })).status).toBe(204);
+    return Response.json({ issuer, person_id: personId });
+  });
+  expect((await confirm()).status).toBe(409);
+  expect(await (await GET()).json()).toEqual({ linked: false, status: "unlinked" });
+});

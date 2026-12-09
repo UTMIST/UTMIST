@@ -10,6 +10,7 @@ import SocialCard from "@/features/members/components/profile/SocialCard";
 import QRCodeCard from "@/features/members/components/profile/QRCodeCard";
 import ResumeCard from "@/features/members/components/profile/ResumeCard";
 import AdminCard from "@/features/members/components/profile/AdminCard";
+import MistyAccountCard from "@/features/members/components/profile/MistyAccountCard";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -153,6 +154,8 @@ export default function ProfilePage() {
               isEditing={isEditing}
             />
           )}
+
+          <MistyAccountCard key={user.id} />
 
           <SocialCard
             linkedin={profile.linkedin}

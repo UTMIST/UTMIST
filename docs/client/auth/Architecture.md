@@ -24,6 +24,8 @@ in `middleware.ts` or in a route handler / server component.
    USER_PATHS = ["/dashboard", "/api", "/admin", "/applicants"]
    ```
 
+   `/api/auth/misty` handles signed-out requests in its route and returns a JSON 401.
+
    Middleware only knows signed-in vs. signed-out. It cannot tell an admin
    from an ordinary member — the file says so in its own comment.
 
@@ -60,14 +62,19 @@ against. As implemented today:
 | `/applicants` | server component | `requireAdmin()` |
 | `/applicants/[profile]` | server component | `requireAdmin()` |
 | `GET /api/applications` | route handler | `getAdminUser()` (403 if absent) |
-| `POST /api/apply` | route handler | none — public intake, writes the submitter's own data only |
+| `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields and returns a response. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
+| `/api/auth/misty` | route handler | Supabase Auth user, plus a verified session ID for code requests and confirmations |
 
 A page or route calling a guard becomes dynamically rendered. `npm run build`
 output shows `ƒ` (Dynamic) rather than `○` (Static) next to a gated route —
 that's the quick way to confirm a surface is actually gated.
 
 ## Flows
+
+### Misty account linking
+
+The **Misty account** card on `/profile` lets a signed-in user verify UTMIST membership with a code sent to their Misty email. Supabase owns website registration, sign-in, password recovery, and application identity. See [Misty verification](Misty.md) for the link lifecycle and rollout.
 
 ### Sign-in
 
@@ -150,6 +157,6 @@ server-only code. Auth-relevant exports:
 | --- | --- | --- |
 | Universal | `@/shared/lib` | `AuthErrorCode`, `UserProfile`, `AuthUser` types |
 | Client-only | `@/shared/lib/client` | Everything in `auth/client.ts` and `auth/user.ts`, `useUser()` |
-| Server-only | `@/shared/lib/server` | `createClient`, `updateSession`, all of `auth/guards.ts` |
+| Server-only | `@/shared/lib/server` | `createClient`, `updateSession`, all of `auth/guards.ts`, `getMistyMembership()` and the Misty linking operations |
 
 Full rules: [`docs/FileStructure.md`](../../FileStructure.md#the-four-platform-barrels).
