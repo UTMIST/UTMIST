@@ -22,5 +22,5 @@ Each section contributes half the shared gap as top and bottom padding, so
 adjacent content blocks are separated by exactly one gap (plus any border).
 Do not add per-section padding overrides. Nested About blocks and the event
 community composition use the same token for their full vertical margins.
-The standard footer contributes half the gap as well, matching the FAQ boundary.
+The shared footer owns its Figma-derived height and padding independently.
 Token values and breakpoints live in `app/globals.css`.

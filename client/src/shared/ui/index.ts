@@ -16,6 +16,7 @@ export * from "./eigenai-wordmark";
 export * from "./eigenai-concentric-rings";
 export * from "./eigenai-lambda-symbol";
 export * from "./eigenai-event-artwork";
+export * from "./fluted-glass-background";
 
 export { default as Footer } from "./footer";
 export { default as HeroSection } from "./heroSection";

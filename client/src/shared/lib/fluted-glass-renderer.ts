@@ -1,15 +1,49 @@
-import { heroFragmentShader, heroVertexShader } from "@/features/public-site/lib/hero-light-shaders";
+import {
+  flutedGlassFragmentShader,
+  flutedGlassVertexShader,
+} from "./fluted-glass-shaders";
 
-export type HeroLightRenderer = {
+export type FlutedGlassRenderer = {
   setPaused: (paused: boolean) => void;
   dispose: () => void;
 };
 
+export type FlutedGlassGeometryScale = "surface" | "viewport";
+
+export type FlutedGlassRendererOptions = {
+  accentColor?: string;
+  geometryScale?: FlutedGlassGeometryScale;
+  initiallyPaused?: boolean;
+};
+
+const DEFAULT_ACCENT = [0.012, 0.065, 0.95] as const;
+
+function parseAccentColor(value?: string): readonly [number, number, number] {
+  const match = value?.match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i);
+  if (!match) return DEFAULT_ACCENT;
+  return [
+    Number.parseInt(match[1], 16) / 255,
+    Number.parseInt(match[2], 16) / 255,
+    Number.parseInt(match[3], 16) / 255,
+  ];
+}
+
 /** Owns GPU resources and pointer/animation work, without rerendering React. */
-export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLElement): HeroLightRenderer | null {
+export function createFlutedGlassRenderer(
+  canvas: HTMLCanvasElement,
+  surface: HTMLElement,
+  {
+    accentColor,
+    geometryScale = "surface",
+    initiallyPaused = false,
+  }: FlutedGlassRendererOptions = {},
+): FlutedGlassRenderer | null {
   const gl = canvas.getContext("webgl", {
     alpha: false,
-    antialias: false, depth: false, stencil: false, powerPreference: "low-power",
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: "low-power",
   });
   if (!gl) return null;
 
@@ -25,8 +59,8 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
     return shader;
   }
 
-  const vertex = compile(gl.VERTEX_SHADER, heroVertexShader);
-  const fragment = compile(gl.FRAGMENT_SHADER, heroFragmentShader);
+  const vertex = compile(gl.VERTEX_SHADER, flutedGlassVertexShader);
+  const fragment = compile(gl.FRAGMENT_SHADER, flutedGlassFragmentShader);
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   const releaseResources = () => {
@@ -48,7 +82,11 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
   }
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
   const position = gl.getAttribLocation(program, "a_position");
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
@@ -56,16 +94,17 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
   const time = gl.getUniformLocation(program, "u_time");
   const pointer = gl.getUniformLocation(program, "u_pointer");
   const strength = gl.getUniformLocation(program, "u_pointerStrength");
-  const backdrop = canvas.parentElement!;
+  const accent = gl.getUniformLocation(program, "u_accent");
+  const sceneSize = gl.getUniformLocation(program, "u_sceneSize");
+  const [red, green, blue] = parseAccentColor(accentColor);
+  gl.uniform3f(accent, red, green, blue);
   const maxViewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
   const maxRenderSize = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let motionReduced = reducedMotion.matches;
   let frame = 0;
   let previousTime = 0;
   let elapsed = 0;
-  let paused = false;
+  let paused = initiallyPaused;
   let visible = true;
   let lost = false;
   let disposed = false;
@@ -75,8 +114,11 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
   let currentY = 0.5;
   let targetStrength = 0;
   let currentStrength = 0;
+  let sceneWidth = 1;
+  let sceneHeight = 1;
 
-  const canAnimate = () => !paused && !motionReduced && visible && !document.hidden && !lost && !disposed;
+  const canAnimate = () =>
+    !paused && visible && !document.hidden && !lost && !disposed;
 
   function draw() {
     if (lost || disposed) return;
@@ -84,6 +126,7 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
     gl!.uniform1f(time, elapsed);
     gl!.uniform2f(pointer, currentX, currentY);
     gl!.uniform1f(strength, currentStrength);
+    gl!.uniform2f(sceneSize, sceneWidth, sceneHeight);
     gl!.drawArrays(gl!.TRIANGLES, 0, 6);
     canvas.dataset.ready = "true";
   }
@@ -93,15 +136,14 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
     if (!canAnimate()) return;
     const elapsedDelta = previousTime ? (now - previousTime) / 1000 : 0;
     previousTime = now;
-    // Keep ambient motion in real time even when the browser delivers fewer frames.
     elapsed += elapsedDelta;
     const delta = Math.min(elapsedDelta, 0.25);
-    // Exponential easing keeps cursor tracking responsive across frame rates.
     const ease = 1 - Math.exp(-delta * 1.2);
     currentX += (targetX - currentX) * ease;
     currentY += (targetY - currentY) * ease;
     const strengthRate = targetStrength ? 1.5 : 1.25;
-    currentStrength += (targetStrength - currentStrength) * (1 - Math.exp(-delta * strengthRate));
+    currentStrength +=
+      (targetStrength - currentStrength) * (1 - Math.exp(-delta * strengthRate));
     draw();
     frame = requestAnimationFrame(animate);
   }
@@ -115,8 +157,12 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
 
   function resize() {
     if (lost || disposed) return;
-    const { width, height } = hero.getBoundingClientRect();
-    // Match the display's native resolution; only GPU dimension limits can reduce it.
+    const { width, height } = surface.getBoundingClientRect();
+    const referenceHeight = geometryScale === "viewport"
+      ? Math.max(window.innerHeight, 1)
+      : Math.max(height, 1);
+    sceneWidth = width / referenceHeight;
+    sceneHeight = height / referenceHeight;
     const scale = Math.min(
       window.devicePixelRatio || 1,
       Math.min(maxViewport[0], maxRenderSize) / Math.max(width, 1),
@@ -129,11 +175,10 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
   }
 
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerType === "touch" || motionReduced || paused) return;
-    const rect = hero.getBoundingClientRect();
+    if (event.pointerType === "touch" || paused || !visible) return;
+    const rect = surface.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
-    // Hit-test geometry, not the event target: the navbar sits outside the hero.
     if (rect.width <= 0 || rect.height <= 0 || x < 0 || x > 1 || y < 0 || y > 1) {
       targetStrength = 0;
       return;
@@ -148,17 +193,7 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
   function onPointerOut(event: PointerEvent) {
     if (!event.relatedTarget) onPointerLeave();
   }
-  function onMotionChange(event: MediaQueryListEvent) {
-    motionReduced = event.matches;
-    targetStrength = 0;
-    if (motionReduced) {
-      currentStrength = 0;
-      draw();
-    }
-    syncAnimation();
-  }
   function onContextLost() {
-    // The local Figma still remains underneath if the browser releases the GPU.
     lost = true;
     canvas.dataset.ready = "false";
     syncAnimation();
@@ -169,16 +204,13 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
     visible = entry.isIntersecting;
     syncAnimation();
   });
-  resizeObserver.observe(hero);
-  resizeObserver.observe(backdrop);
-  intersectionObserver.observe(backdrop);
-  // Capture observes overlay input without intercepting clicks or menu behavior.
+  resizeObserver.observe(surface);
+  intersectionObserver.observe(surface);
   document.addEventListener("pointermove", onPointerMove, { passive: true, capture: true });
   document.addEventListener("pointerout", onPointerOut, { passive: true, capture: true });
   window.addEventListener("blur", onPointerLeave);
   window.addEventListener("scroll", onPointerLeave, { passive: true });
   canvas.addEventListener("webglcontextlost", onContextLost);
-  reducedMotion.addEventListener("change", onMotionChange);
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", syncAnimation);
   resize();
@@ -199,7 +231,6 @@ export function createHeroLightRenderer(canvas: HTMLCanvasElement, hero: HTMLEle
       window.removeEventListener("blur", onPointerLeave);
       window.removeEventListener("scroll", onPointerLeave);
       canvas.removeEventListener("webglcontextlost", onContextLost);
-      reducedMotion.removeEventListener("change", onMotionChange);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", syncAnimation);
       canvas.dataset.ready = "false";

@@ -48,7 +48,7 @@ export default async function RootLayout({
         <HideOnEigenAI>
           <SiteFooter redesignEnabled={redesignEnabled} />
         </HideOnEigenAI>
-        <ScrollToTop redesignEnabled={redesignEnabled} />
+        {!redesignEnabled && <ScrollToTop />}
         <Toaster />
         {showLocalToolbar && <VercelToolbar />}
       </body>

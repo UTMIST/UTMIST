@@ -72,7 +72,7 @@ export default function AI2Page() {
     <main>
       <div className="bg">
         {/* Hero Section */}
-        <div className="hero-section">
+        <div className="hero-section" data-hero-theme="ai2">
           <h1 className="hero-title">AI Squared</h1>
           <p className="hero-subtitle">
             (Brought to you by the Academics Department)
