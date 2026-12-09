@@ -21,6 +21,7 @@ export default function MistyAccountCard() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const codeInput = useRef<HTMLInputElement>(null);
+  const unlinkDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,7 +46,6 @@ export default function MistyAccountCard() {
     event.preventDefault();
     if (pending) return;
     const action = membership?.linked ? "unlink" : challengeId ? "confirm" : "start";
-    if (action === "unlink" && !window.confirm("Unlink Misty and remove membership verification from this account?")) return;
 
     const body = action === "start" ? { action, email: new FormData(event.currentTarget).get("email") }
       : action === "confirm" ? { action, challengeId, code }
@@ -66,7 +66,10 @@ export default function MistyAccountCard() {
       } else {
         setChallengeId(undefined);
         if (action === "confirm") setMembership(await response.json());
-        else setMembership({ linked: false, status: membership?.status === "unavailable" ? "unavailable" : "unlinked" });
+        else {
+          unlinkDialog.current?.close();
+          setMembership({ linked: false, status: membership?.status === "unavailable" ? "unavailable" : "unlinked" });
+        }
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : unavailable);
@@ -83,14 +86,40 @@ export default function MistyAccountCard() {
       {membership?.status === "unavailable" && <p className="text-gray-600">{unavailable}</p>}
       {membership?.status === "active" && <p role="status" className="text-gray-800">UTMIST membership verified.</p>}
       {membership?.status === "inactive" && <p className="text-gray-800">Your linked Misty account is inactive.</p>}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && !membership?.linked && <p role="alert" className="text-red-700">{error}</p>}
 
       {membership?.linked ? (
-        <form onSubmit={submit}>
-          <Button type="submit" variant="destructive" disabled={pending} className="my-0">
-            {pending ? "Unlinking…" : "Unlink Misty account"}
+        <>
+          <Button type="button" variant="destructive" className="my-0" onClick={() => {
+            setError("");
+            unlinkDialog.current?.showModal();
+          }}>
+            Unlink Misty account
           </Button>
-        </form>
+          <dialog
+            ref={unlinkDialog}
+            aria-labelledby="misty-unlink-title"
+            aria-describedby="misty-unlink-description"
+            onCancel={(event) => { if (pending) event.preventDefault(); }}
+            className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md rounded-[15px] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--card-foreground)] shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-8"
+          >
+            <form onSubmit={submit} className="space-y-4">
+              <h3 id="misty-unlink-title" className="text-2xl font-semibold">Unlink Misty account?</h3>
+              <p id="misty-unlink-description" className="text-sm text-[var(--muted-foreground)]">
+                This removes UTMIST membership verification from your website account. You can link Misty again from your profile.
+              </p>
+              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="button" variant="outline" disabled={pending} className="my-0" onClick={() => unlinkDialog.current?.close()}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="destructive" disabled={pending} className="my-0">
+                  {pending ? "Unlinking…" : "Unlink account"}
+                </Button>
+              </div>
+            </form>
+          </dialog>
+        </>
       ) : membership?.status === "unlinked" && (
         <form key={challengeId ?? "email"} onSubmit={submit} className="max-w-sm space-y-3">
           {challengeId ? (
