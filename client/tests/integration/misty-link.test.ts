@@ -176,6 +176,28 @@ it("binds a confirmation to the original user and Supabase session across sign-i
   expect((await confirm()).status).toBe(200);
 });
 
+it("accepts the original code after a cooldown resend returns a different, nonredeemable challenge", async () => {
+  const throttledId = "0ac70bd0-8159-49ce-a628-c2d05d4956ff";
+  expect(await (await start()).json()).toEqual({ challengeId });
+  gateway.mockResolvedValueOnce(Response.json({ issuer }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer, challenge_id: throttledId, expires_in: 600 }, { status: 202 }));
+  const resent = await start();
+  expect(resent.status).toBe(202);
+  expect(await resent.json()).toEqual({ challengeId: throttledId });
+
+  gateway.mockImplementationOnce(async (request) => {
+    expect(await request.json()).toMatchObject({ challenge_id: throttledId, code: validCode });
+    return Response.json({}, { status: 400 });
+  });
+  expect((await post({ action: "confirm", challengeId: throttledId, code: validCode })).status).toBe(400);
+  signIn(userId, "c549efa5-fe6b-4dc0-adfe-3306177472d1");
+  expect((await confirm()).status).toBe(400);
+
+  signIn();
+  expect((await confirm()).status).toBe(200);
+  expect(rows.get(userId)).toMatchObject({ challenge_id: null, previous_challenges: [] });
+});
+
 it("uses Vercel's client address and rejects a browser-supplied address", async () => {
   const input = { action: "start", email: "member@example.com" };
   expect((await post({ ...input, client_ip: "203.0.113.2" })).status).toBe(400);

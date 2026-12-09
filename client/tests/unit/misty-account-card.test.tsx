@@ -37,6 +37,31 @@ it("submits the correct challenge and lets the user retry a code", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("UTMIST membership verified.");
 }, 15_000);
 
+it("can submit the first code after requesting a second one", async () => {
+  const browser = userEvent.setup();
+  const request = jest.mocked(fetch);
+  request
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ linked: false, status: "unlinked" }) } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ challengeId: "original" }) } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ challengeId: "resend" }) } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ linked: true, status: "active" }) } as Response);
+  render(<MistyAccountCard />);
+
+  await browser.type(await screen.findByLabelText("Misty email address"), "member@example.com");
+  await browser.click(screen.getByRole("button", { name: "Link Misty account" }));
+  await browser.click(await screen.findByRole("button", { name: "Request a new code" }));
+  expect(screen.getByLabelText("Misty email address")).toHaveValue("member@example.com");
+  await browser.click(screen.getByRole("button", { name: "Send a new code" }));
+  await browser.selectOptions(await screen.findByRole("combobox", { name: "Code request" }), "original");
+  await browser.type(screen.getByLabelText("Six-digit code"), "004321");
+  await browser.click(screen.getByRole("button", { name: "Verify and link" }));
+
+  expect(request).toHaveBeenNthCalledWith(4, "/api/auth/misty", expect.objectContaining({
+    body: JSON.stringify({ action: "confirm", challengeId: "original", code: "004321" }),
+  }));
+  expect(await screen.findByRole("status")).toHaveTextContent("UTMIST membership verified.");
+}, 15_000);
+
 it("only unlinks after dialog confirmation and allows a retry if the request fails", async () => {
   const browser = userEvent.setup();
   const request = jest.mocked(fetch);

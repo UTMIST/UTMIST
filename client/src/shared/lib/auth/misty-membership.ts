@@ -7,6 +7,8 @@ import { createClient } from "../supabase/server";
 import { getMistyClientIp, getMistyGateway, invalidMistyChallenge, MistyLinkError, mistyUnavailable } from "./misty-gateway";
 import type { MistyMembership } from "./types";
 
+type PendingChallenge = { id: string; sessionId: string; expiresAt: string };
+
 type LinkRow = {
   user_id: string;
   person_id: string | null;
@@ -15,6 +17,7 @@ type LinkRow = {
   challenge_id: string | null;
   challenge_session_id: string | null;
   challenge_expires_at: string | null;
+  previous_challenges: PendingChallenge[];
   revision: string;
 };
 
@@ -34,7 +37,19 @@ type MistyDatabase = {
   };
 };
 
-const clearedChallenge = { challenge_id: null, challenge_session_id: null, challenge_expires_at: null };
+const clearedChallenges = {
+  challenge_id: null,
+  challenge_session_id: null,
+  challenge_expires_at: null,
+  previous_challenges: [],
+} satisfies LinkUpdate;
+
+function pendingChallenges(link: LinkRow, now: number): PendingChallenge[] {
+  const { challenge_id: id, challenge_session_id: sessionId, challenge_expires_at: expiresAt } = link;
+  const previous = link.previous_challenges ?? [];
+  const challenges = id && sessionId && expiresAt ? [...previous, { id, sessionId, expiresAt }] : previous;
+  return challenges.filter((challenge) => Date.parse(challenge.expiresAt) > now);
+}
 
 async function getWebsiteSession() {
   const supabase = await createClient();
@@ -122,6 +137,8 @@ export async function startMistyLink(email: string, request: Request) {
     challenge_id,
     challenge_session_id: sessionId,
     challenge_expires_at: new Date(startedAt + expires_in * 1000).toISOString(),
+    // A 202 can represent a throttled resend. Keep earlier codes usable.
+    previous_challenges: pendingChallenges(link, Date.now()).filter(({ id }) => id !== challenge_id),
   });
   return { challengeId: challenge_id };
 }
@@ -130,8 +147,9 @@ export async function confirmMistyLink(challengeId: string, code: string, reques
   const { userId, sessionId } = await getChallengeSession();
   const table = getLinkTable();
   const link = await readLink(table, userId);
-  if (!link || link.person_id || link.challenge_id !== challengeId || link.challenge_session_id !== sessionId ||
-    !link.challenge_expires_at || Date.parse(link.challenge_expires_at) <= Date.now()) {
+  if (!link || link.person_id || !pendingChallenges(link, Date.now()).some(
+    (challenge) => challenge.id === challengeId && challenge.sessionId === sessionId,
+  )) {
     throw invalidMistyChallenge();
   }
 
@@ -142,7 +160,7 @@ export async function confirmMistyLink(challengeId: string, code: string, reques
   }
 
   await updateLink(table, link, {
-    ...clearedChallenge,
+    ...clearedChallenges,
     person_id: person.person_id,
     issuer: gateway.issuer,
     linked_at: new Date().toISOString(),
@@ -153,7 +171,7 @@ export async function confirmMistyLink(challengeId: string, code: string, reques
 export async function unlinkMistyAccount() {
   const { userId } = await getWebsiteSession();
   const { error } = await getLinkTable().update({
-    ...clearedChallenge,
+    ...clearedChallenges,
     person_id: null,
     issuer: null,
     linked_at: null,

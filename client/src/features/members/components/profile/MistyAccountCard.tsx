@@ -17,11 +17,15 @@ async function checkResponse(response: Response) {
 export default function MistyAccountCard() {
   const [membership, setMembership] = useState<MistyMembership>();
   const [challengeId, setChallengeId] = useState<string>();
+  const [requestedCodes, setRequestedCodes] = useState<string[]>([]);
+  const [requestingNewCode, setRequestingNewCode] = useState(false);
+  const [lastEmail, setLastEmail] = useState("");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const codeInput = useRef<HTMLInputElement>(null);
   const unlinkDialog = useRef<HTMLDialogElement>(null);
+  const enteringCode = Boolean(challengeId) && !requestingNewCode;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,13 +43,13 @@ export default function MistyAccountCard() {
   }, []);
 
   useEffect(() => {
-    if (challengeId) codeInput.current?.focus();
-  }, [challengeId]);
+    if (enteringCode) codeInput.current?.focus();
+  }, [enteringCode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const action = membership?.linked ? "unlink" : challengeId ? "confirm" : "start";
+    const action = membership?.linked ? "unlink" : enteringCode ? "confirm" : "start";
 
     const body = action === "start" ? { action, email: new FormData(event.currentTarget).get("email") }
       : action === "confirm" ? { action, challengeId, code }
@@ -61,10 +65,16 @@ export default function MistyAccountCard() {
       });
       await checkResponse(response);
       if (action === "start") {
-        const result = await response.json();
+        const result: { challengeId: string } = await response.json();
+        setRequestedCodes((requests) => [...requests, result.challengeId]);
         setChallengeId(result.challengeId);
+        if (typeof body.email === "string") setLastEmail(body.email);
+        setCode("");
+        setRequestingNewCode(false);
       } else {
         setChallengeId(undefined);
+        setRequestedCodes([]);
+        setLastEmail("");
         if (action === "confirm") setMembership(await response.json());
         else {
           unlinkDialog.current?.close();
@@ -121,10 +131,29 @@ export default function MistyAccountCard() {
           </dialog>
         </>
       ) : membership?.status === "unlinked" && (
-        <form key={challengeId ?? "email"} onSubmit={submit} className="max-w-sm space-y-3">
-          {challengeId ? (
+        <form key={enteringCode ? "code" : "email"} onSubmit={submit} className="max-w-sm space-y-3">
+          {enteringCode ? (
             <>
               <p role="status" className="text-gray-600">If the email matches an active Misty account, a code will arrive shortly.</p>
+              {requestedCodes.length > 1 && (
+                <>
+                  <label htmlFor="misty-code-request" className="block font-medium text-gray-800">Code request</label>
+                  <select
+                    id="misty-code-request"
+                    className={inputClass}
+                    value={challengeId}
+                    disabled={pending}
+                    onChange={(event) => {
+                      setChallengeId(event.target.value);
+                      setCode("");
+                      setError("");
+                    }}
+                  >
+                    {requestedCodes.map((id, index) => <option key={id} value={id}>Request {index + 1}</option>)}
+                  </select>
+                  <p className="text-sm text-gray-600">If you only received the first email, select Request 1.</p>
+                </>
+              )}
               <label htmlFor="misty-code" className="block font-medium text-gray-800">Six-digit code</label>
               <input ref={codeInput} id="misty-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
                 value={code} onChange={(event) => setCode(event.target.value)} pattern="[0-9]{6}" maxLength={6} required className={inputClass} />
@@ -132,17 +161,17 @@ export default function MistyAccountCard() {
           ) : (
             <>
               <label htmlFor="misty-email" className="block font-medium text-gray-800">Misty email address</label>
-              <input id="misty-email" name="email" type="email" autoComplete="email" maxLength={254} required className={inputClass} />
+              <input id="misty-email" name="email" type="email" autoComplete="email" maxLength={254} defaultValue={lastEmail} required className={inputClass} />
             </>
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={pending} className="my-0">
-              {challengeId ? (pending ? "Verifying…" : "Verify and link") : (pending ? "Requesting…" : "Link Misty account")}
+              {enteringCode ? (pending ? "Verifying…" : "Verify and link") : (pending ? "Requesting…" : requestingNewCode ? "Send a new code" : "Link Misty account")}
             </Button>
             {challengeId && (
               <Button type="button" variant="outline" disabled={pending} className="my-0"
-                onClick={() => { setChallengeId(undefined); setCode(""); setError(""); }}>
-                Request a new code
+                onClick={() => { setRequestingNewCode(enteringCode); setError(""); }}>
+                {enteringCode ? "Request a new code" : "Use an existing code"}
               </Button>
             )}
           </div>
