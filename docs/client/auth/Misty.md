@@ -16,6 +16,8 @@ The **Misty account** card on `/profile` lets someone link their Misty membershi
 
 Platform and Misty maintainers review the model, recovery, unlinking, and offboarding behavior before enabling the integration. Use synthetic website accounts and a controlled active Misty test identity for the first isolated Preview.
 
+`MISTMatch` is Off by default. It hides the profile card and returns 404 from `/api/auth/misty` while Off. After configuring the Preview, turn it On for the test browser through Vercel Toolbar and reload `/profile`. Turning it Off again disables the integration for requests that follow the dashboard. [Flag configuration](../flags.md#mistmatch-availability)
+
 | Setting | Value |
 | --- | --- |
 | `MISTY_GATEWAY_URL` | Environment-specific gateway origin. Hosted origins use HTTPS. |

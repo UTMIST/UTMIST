@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   confirmMistyLink,
+  evaluateFlag,
   getMistyMembership,
   MistyLinkError,
   startMistyLink,
@@ -32,6 +33,7 @@ function errorResponse(error: unknown) {
 }
 
 export async function GET() {
+  if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
   try {
     return json(await getMistyMembership());
   } catch (error) {
@@ -40,6 +42,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
   if (!isWebsiteOrigin(request)) {
     return json({ error: "This request must come from the website." }, 403);
   }

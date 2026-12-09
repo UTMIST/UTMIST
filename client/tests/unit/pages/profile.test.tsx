@@ -4,6 +4,17 @@ const mockPush = jest.fn();
 const mockGetCurrentUser = jest.fn();
 const mockGetCurrentUserProfile = jest.fn();
 const mockLogout = jest.fn();
+const mockEvaluateFlag = jest.fn();
+
+jest.mock('next/server', () => ({ connection: jest.fn() }));
+jest.mock('@/shared/lib/server', () => ({
+  evaluateFlag: (key: string) => mockEvaluateFlag(key),
+}));
+
+jest.mock('@/features/members/components/profile/MistyAccountCard', () => ({
+  __esModule: true,
+  default: () => <section aria-label="Misty account" />,
+}));
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -52,11 +63,12 @@ import ProfilePage from '@/app/(frontend)/profile/page';
 describe('Profile Page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockEvaluateFlag.mockResolvedValue(false);
   });
 
   it('redirects to /auth if no user is authenticated', async () => {
     mockGetCurrentUser.mockResolvedValue(null);
-    render(<ProfilePage />);
+    render(await ProfilePage());
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/auth'));
   });
 
@@ -71,20 +83,31 @@ describe('Profile Page', () => {
       twitter: 'jd',
       year: 2026,
     });
-    render(<ProfilePage />);
+    render(await ProfilePage());
 
     expect(await screen.findByTestId('profile-card')).toBeInTheDocument();
     expect(screen.getByTestId('social-card')).toBeInTheDocument();
     expect(screen.getByTestId('resume-card')).toBeInTheDocument();
     expect(screen.getByTestId('qr-card')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Misty account' })).not.toBeInTheDocument();
   });
 
   it('renders the AdminCard when the profile has admin privileges', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: '1' });
     mockGetCurrentUserProfile.mockResolvedValue({ id: '1', name: 'Admin', admin: true });
-    render(<ProfilePage />);
+    render(await ProfilePage());
     expect(await screen.findByTestId('admin-card')).toBeInTheDocument();
+  });
+
+  it('shows the Misty card when MISTMatch is enabled', async () => {
+    mockEvaluateFlag.mockResolvedValue(true);
+    mockGetCurrentUser.mockResolvedValue({ id: '1' });
+    mockGetCurrentUserProfile.mockResolvedValue({ id: '1', name: 'Jane' });
+    render(await ProfilePage());
+
+    expect(mockEvaluateFlag).toHaveBeenCalledWith('MISTMatch');
+    expect(await screen.findByRole('region', { name: 'Misty account' })).toBeInTheDocument();
   });
 
 });

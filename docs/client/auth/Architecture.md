@@ -64,7 +64,7 @@ against. As implemented today:
 | `GET /api/applications` | route handler | `getAdminUser()` (403 if absent) |
 | `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields and returns a response. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
-| `/api/auth/misty` | route handler | Supabase Auth user, plus a verified session ID for code requests and confirmations |
+| `/api/auth/misty` | route handler | `MISTMatch` availability flag. Supabase Auth user, plus a verified session ID for code requests and confirmations. |
 
 A page or route calling a guard becomes dynamically rendered. `npm run build`
 output shows `ƒ` (Dynamic) rather than `○` (Static) next to a gated route —

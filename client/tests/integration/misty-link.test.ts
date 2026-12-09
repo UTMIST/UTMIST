@@ -1,11 +1,13 @@
 /** @jest-environment node */
 
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
+import { evaluateFlag } from "@/shared/lib/server";
 import { createClient } from "@/shared/lib/supabase/server";
 
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/lib/supabase/server");
 jest.mock("@/shared/lib/server", () => ({
+  evaluateFlag: jest.fn(),
   ...jest.requireActual("@/shared/lib/auth/misty-membership"),
   ...jest.requireActual("@/shared/lib/auth/misty-gateway"),
 }));
@@ -84,6 +86,7 @@ beforeEach(() => {
   };
   rows.clear();
   jest.clearAllMocks();
+  jest.mocked(evaluateFlag).mockResolvedValue(true);
   gateway.mockReset();
   signIn();
   jest.mocked(createClient).mockResolvedValue({ auth } as unknown as Awaited<ReturnType<typeof createClient>>);
@@ -118,6 +121,19 @@ beforeEach(() => {
 afterEach(() => {
   process.env = originalEnv;
   jest.restoreAllMocks();
+});
+
+it("returns uncached 404s without touching auth, storage or Misty when MISTMatch is off", async () => {
+  jest.mocked(evaluateFlag).mockResolvedValue(false);
+
+  const responses = await Promise.all([GET(), start(), confirm(), post({ action: "unlink" })]);
+  for (const response of responses) {
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  }
+  expect(evaluateFlag).toHaveBeenCalledWith("MISTMatch");
+  expect(createClient).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it("links the current website user using a code and serves only the verified status", async () => {
