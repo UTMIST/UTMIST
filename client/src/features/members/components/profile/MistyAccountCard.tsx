@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MistyMembership } from "@/shared/lib";
+import { Button } from "@/shared/ui";
 
 const endpoint = "/api/auth/misty";
 const unavailable = "Misty verification is temporarily unavailable.";
 const inputClass = "w-full rounded-lg border border-gray-300 px-3 py-2";
-const buttonClass = "rounded-lg bg-[var(--secondary)] px-4 py-2 font-medium text-white disabled:opacity-50";
 
 async function checkResponse(response: Response) {
   if (response.ok) return;
@@ -87,9 +87,9 @@ export default function MistyAccountCard() {
 
       {membership?.linked ? (
         <form onSubmit={submit}>
-          <button type="submit" disabled={pending} className="font-medium text-gray-800 underline disabled:opacity-50">
+          <Button type="submit" variant="destructive" disabled={pending} className="my-0">
             {pending ? "Unlinking…" : "Unlink Misty account"}
-          </button>
+          </Button>
         </form>
       ) : membership?.status === "unlinked" && (
         <form key={challengeId ?? "email"} onSubmit={submit} className="max-w-sm space-y-3">
@@ -107,14 +107,14 @@ export default function MistyAccountCard() {
             </>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={pending} className={buttonClass}>
+            <Button type="submit" disabled={pending} className="my-0">
               {challengeId ? (pending ? "Verifying…" : "Verify and link") : (pending ? "Requesting…" : "Link Misty account")}
-            </button>
+            </Button>
             {challengeId && (
-              <button type="button" disabled={pending} className="text-sm text-gray-800 underline disabled:opacity-50"
+              <Button type="button" variant="outline" disabled={pending} className="my-0"
                 onClick={() => { setChallengeId(undefined); setCode(""); setError(""); }}>
                 Request a new code
-              </button>
+              </Button>
             )}
           </div>
         </form>
