@@ -235,12 +235,15 @@ Set `mockGetCurrentUser.mockResolvedValue(null)` in `beforeEach` so unauthentica
 
 ### JSON data fixtures
 
-Pages frequently `import data from '@/assets/something.json'`. Mock the import to a small, predictable fixture:
+For a page with a feature-owned content reader, mock the reader at the component
+boundary and supply a small, predictable fixture:
 
 ```tsx
-jest.mock('@/assets/careers.json', () => [
-  { title: 'SWE', department: 'Eng', division: 'AI', applicationLink: 'https://x.com' },
-]);
+const mockReadCareersPage = jest.fn();
+jest.mock('@/features/careers/lib/careers-page', () => ({
+  readCareersPage: () => mockReadCareersPage(),
+  partitionCareerListings: (listings: unknown[]) => ({ open: listings, closed: [] }),
+}));
 ```
 
 ### Server (async) components

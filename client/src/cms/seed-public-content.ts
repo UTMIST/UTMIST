@@ -30,10 +30,26 @@ export interface SeedPayload {
   }): Promise<{ id: number | string }>;
   find(args: {
     collection: SeedCollection;
+    draft?: boolean;
     limit: 1;
     overrideAccess: true;
     where: Record<string, { equals: unknown }>;
-  }): Promise<{ docs: Array<{ id: number | string }> }>;
+  }): Promise<{
+    docs: Array<{
+      id: number | string;
+      _status?: string | null;
+      careerListings?: unknown[] | null;
+      createdAt?: string;
+      updatedAt?: string;
+    }>;
+  }>;
+  update(args: {
+    collection: "pages";
+    id: number | string;
+    data: Record<string, unknown>;
+    draft: false;
+    overrideAccess: true;
+  }): Promise<unknown>;
   findGlobalVersions(args: {
     limit: 1;
     overrideAccess: true;
@@ -51,6 +67,7 @@ export interface SeedPayload {
 export interface SeedResult {
   created: number;
   skipped: number;
+  updated: number;
 }
 
 export const slugify = (value: string) =>
@@ -100,7 +117,8 @@ async function createIfMissing(
 }
 
 export async function seedPublicContent(payload: SeedPayload): Promise<SeedResult> {
-  const result: SeedResult = { created: 0, skipped: 0 };
+  const result: SeedResult = { created: 0, skipped: 0, updated: 0 };
+  const careerListingIds: Array<number | string> = [];
 
   const startupLogoIds = new Map<string, number | string>();
   for (const startup of startupSeedData) {
@@ -173,7 +191,7 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
   }
 
   for (const career of seedSourceData.careers) {
-    await createIfMissing(
+    const id = await createIfMissing(
       payload,
       "careers",
       "slug",
@@ -186,6 +204,7 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       },
       result,
     );
+    careerListingIds.push(id);
   }
 
   for (const project of seedSourceData.projects) {
@@ -273,10 +292,47 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       "slug",
       {
         ...page,
+        ...(page.slug === "careers" ? { careerListings: careerListingIds } : {}),
         ...(page.slug === "events" ? { featuredEvents: featuredEventIds } : {}),
       },
       result,
     );
+  }
+
+  const careersPageResult = await payload.find({
+    collection: "pages",
+    draft: true,
+    limit: 1,
+    overrideAccess: true,
+    where: { slug: { equals: "careers" } },
+  });
+  const careersPage = careersPageResult.docs[0];
+  const careersSeedPage = pageSeedData.find(({ slug }) => slug === "careers");
+  const hasNoCareerListings =
+    !Array.isArray(careersPage?.careerListings) ||
+    careersPage.careerListings.length === 0;
+  const isUntouchedPublishedPage =
+    careersPage?._status === "published" &&
+    typeof careersPage.createdAt === "string" &&
+    careersPage.createdAt === careersPage.updatedAt;
+  if (
+    careersPage &&
+    careersSeedPage &&
+    careerListingIds.length > 0 &&
+    hasNoCareerListings &&
+    isUntouchedPublishedPage
+  ) {
+    await payload.update({
+      collection: "pages",
+      id: careersPage.id,
+      data: {
+        introduction: careersSeedPage.introduction,
+        careerListings: careerListingIds,
+      },
+      draft: false,
+      overrideAccess: true,
+    });
+    result.updated += 1;
   }
 
   await createIfMissing(

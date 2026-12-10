@@ -174,8 +174,8 @@ export const pageSeedData = [
     slug: "careers",
     template: "careers",
     introduction: {
-      heading: "Careers",
-      description: "Help shape the future of AI and ML at UTMIST",
+      heading: "Join the Team",
+      description: "Learn, build, and explore the world of machine intelligence with us.",
     },
   },
   {

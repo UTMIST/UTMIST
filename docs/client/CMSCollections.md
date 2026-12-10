@@ -18,7 +18,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/assets/projects.json` | `/projects` | `projects`; listing configuration in `pages` (`projects`) | Content |
 | `src/assets/posts.json` | `/blog` | `posts`; featured/listing configuration in `pages` (`blog`) | Content |
 | `src/features/public-site/pages/startups.tsx` | `/startups` | `startups`, `partners`, and `pages` (`startups`) | Content |
-| `src/assets/careers.json`, `src/features/careers/pages/careers.tsx` | `/careers` | `careers`; listing configuration in `pages` (`careers`) | Content |
+| `src/assets/careers.json` (static fallback) | `/careers` | `pages` (`careers` introduction and ordered listing relationship) and `careers` | Content |
 | `src/features/events/api/events.ts`, `src/features/events/pages/events.tsx` | `/events` | `events`; listing configuration in `pages` (`events`) | Content |
 | `src/features/public-site/data/ai2.tsx`, `src/features/public-site/pages/ai2.tsx` | `/ai2` | `pages` (`ai2`), `people`, `partners`, and related `events` | Website |
 | `src/features/public-site/data/eigenai-redesign.ts`, `src/assets/photos/eigenai-2026/**` | `/eigenai` | `pages` (`eigenai`), `events`, `people`, `partners`, and `media` | Website |
@@ -87,15 +87,21 @@ backup before reconciling that database.
 
 The seed imports the public JSON/TypeScript data listed in
 `src/cms/seed-data.ts`. It creates published records only when their stable key
-is absent. Re-running it reports existing records and never overwrites editor
-changes. It does not delete records and never reads `applicants.json`.
+is absent. Re-running it reports existing records and preserves editor changes.
+The Careers page gets one guarded relationship backfill: only a published page
+with no draft, no listings, and matching `createdAt`/`updatedAt` is linked to
+the seeded roles. The update changes only `careerListings`. It does not delete
+records and never reads `applicants.json`.
 
 The seed currently transfers the structured collection sources, page
 introductions, Home FAQ/impact content, startup/partner/person identities, the
-four Events page featured cards and their ordered page relationship, and site
-settings. Page-specific long-form sections remain in code and stay the public
-source of truth until the content-transfer work connects and verifies each
-template.
+four Events page featured cards and their ordered page relationship, the
+Careers page's ordered relationship to seeded roles, and site settings. Page
+relationships are included when the page is first created. The Careers
+relationship backfill only touches an unchanged, published page with no draft
+or existing listings; other existing pages remain unchanged. Page-specific
+long-form sections remain in code and stay the public source of truth until
+the content-transfer work connects and verifies each template.
 
 When testing against shared Development or Preview, use synthetic records and
 do not run the seed unless the environment owner has explicitly approved that
