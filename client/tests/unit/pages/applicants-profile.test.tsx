@@ -1,84 +1,231 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  createFixtureRecruitmentAdapter,
+  recruitmentFixtureSeed,
+} from "@/features/recruitment/adapters";
+import { DEFAULT_REVIEWER_PREVIEW_NOW } from "@/features/recruitment/components/reviewer/reviewer-utils";
+import {
+  ApplicationStage,
+  RecruitmentAdapterError,
+  RecruitmentErrorCode,
+  type RecruitmentAdapter,
+} from "@/features/recruitment/types";
 
 const mockUseParams = jest.fn();
 
-jest.mock('next/navigation', () => ({
+jest.mock("next/navigation", () => ({
   useParams: () => mockUseParams(),
 }));
 
-jest.mock('@/assets/applicants.json', () => [
-  {
-    id: 'a1',
-    name: 'Ada Lovelace',
-    role: 'ML Engineer',
-    interviewStatus: 'Pending',
-    applicationStatus: 'Pending',
-    email: 'ada@test.com',
-    phone: '416-000-0000',
-    school: 'UofT',
-    major: 'CS',
-    year: '3',
-  },
-  {
-    id: 'a2',
-    name: 'Bob Smith',
-    role: 'Researcher',
-    interviewStatus: 'Scheduled',
-    applicationStatus: 'Waitlisted',
-    email: 'bob@test.com',
-    phone: '416-111-1111',
-    school: 'York',
-    major: 'Math',
-    year: '4',
-  },
-]);
+// The route's page.tsx is a server component that enforces requireAdmin();
+// these tests cover the client detail view it renders.
+import ApplicantProfileClient from "@/features/recruitment/components/ApplicantProfileClient";
 
-// The route's page.tsx is a server component that enforces the admin guard;
-// these tests cover the client profile view it renders.
-import ApplicantProfile from '@/features/recruitment/components/ApplicantProfileClient';
+function createTestAdapter() {
+  return createFixtureRecruitmentAdapter({
+    now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
+  });
+}
 
-describe('Applicant Profile Page', () => {
+describe("Applicant Profile Page (reviewer detail interactions)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders the applicant\'s details when the id matches', () => {
-    mockUseParams.mockReturnValue({ profile: 'a1' });
-    render(<ApplicantProfile />);
+  it("renders typed candidate details, posting context, answers, attributed notes, and back link", async () => {
+    const adapter = createTestAdapter();
+    mockUseParams.mockReturnValue({ profile: "application-alice" });
 
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
-    expect(screen.getByText('ML Engineer')).toBeInTheDocument();
-    expect(screen.getByText(/Interview Status: Pending/i)).toBeInTheDocument();
-    expect(screen.getByText(/Application Status: Pending/i)).toBeInTheDocument();
-    expect(screen.getByText('ada@test.com')).toBeInTheDocument();
-  });
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
 
-  it('shows a "not found" state when the id does not match any applicant', () => {
-    mockUseParams.mockReturnValue({ profile: 'does-not-exist' });
-    render(<ApplicantProfile />);
-    expect(screen.getByText(/applicant not found/i)).toBeInTheDocument();
-  });
-
-  it('hides the schedule interview button once the interview is scheduled', () => {
-    mockUseParams.mockReturnValue({ profile: 'a2' });
-    render(<ApplicantProfile />);
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+    expect(screen.getByText("Platform Developer")).toBeInTheDocument();
+    expect(screen.getByText("Engineering")).toBeInTheDocument();
+    expect(screen.getByText("alice.candidate@example.com")).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /schedule interview/i })
+      screen.getByText(/why do you want to join engineering\?/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /i want to make dependable tools that help every team\./i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/strong examples of collaborative debugging\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Evelyn Engineer")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /back to applicants/i }),
+    ).toHaveAttribute("href", "/applicants");
+  });
+
+  it("transitions application stages through the adapter and locks terminal stages", async () => {
+    const adapter = createTestAdapter();
+    const transitionSpy = jest.spyOn(adapter, "transitionApplication");
+    mockUseParams.mockReturnValue({ profile: "application-alice" });
+
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
+
+    await screen.findByText("Alice Candidate");
+
+    // interview_scheduled is owned by bookInterview, never exposed as a reviewer button
+    expect(
+      screen.queryByRole("button", { name: /interview scheduled/i }),
     ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /move to waitlisted/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/stage updated to waitlisted/i)).toBeInTheDocument();
+    });
+    expect(transitionSpy).toHaveBeenCalledWith({
+      reviewerId: recruitmentFixtureSeed.reviewers[0].id,
+      applicationId: recruitmentFixtureSeed.applications[0].id,
+      stage: ApplicationStage.Waitlisted,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /move to accepted/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/stage updated to accepted/i)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/terminal stage \(accepted\)/i),
+    ).toBeInTheDocument();
   });
 
-  it('updates the notes field when typed into', () => {
-    mockUseParams.mockReturnValue({ profile: 'a1' });
-    render(<ApplicantProfile />);
+  it("validates empty notes and saves attributed free-text reviewer notes", async () => {
+    const adapter = createTestAdapter();
+    const noteSpy = jest.spyOn(adapter, "addReviewerNote");
+    mockUseParams.mockReturnValue({ profile: "application-alice" });
 
-    const textarea = screen.getByPlaceholderText(/type your notes here/i) as HTMLTextAreaElement;
-    fireEvent.change(textarea, { target: { value: 'Strong candidate' } });
-    expect(textarea.value).toBe('Strong candidate');
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
+
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.click(screen.getByRole("button", { name: /add note/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /please enter a note before saving/i,
+    );
+    expect(noteSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/add a reviewer note/i), {
+      target: { value: "Clear system design breakdown during follow-up." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /add note/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/reviewer note added/i)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/clear system design breakdown during follow-up\./i),
+    ).toBeInTheDocument();
+    expect(noteSpy).toHaveBeenCalledWith({
+      reviewerId: recruitmentFixtureSeed.reviewers[0].id,
+      applicationId: recruitmentFixtureSeed.applications[0].id,
+      body: "Clear system design breakdown during follow-up.",
+    });
   });
 
-  it('renders the Back link to /applicants', () => {
-    mockUseParams.mockReturnValue({ profile: 'a1' });
-    render(<ApplicantProfile />);
-    expect(screen.getByRole('link', { name: /back/i })).toHaveAttribute('href', '/applicants');
+  it("shows a not-found error when the application id does not exist", async () => {
+    const adapter = createTestAdapter();
+    mockUseParams.mockReturnValue({ profile: "does-not-exist" });
+
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /applicant record not found/i,
+      );
+    });
+  });
+
+  it("shows a forbidden error when the application belongs to another department", async () => {
+    const adapter = createTestAdapter();
+    // Bob applied to Academics, while reviewer-engineering only owns Engineering
+    mockUseParams.mockReturnValue({ profile: "application-bob" });
+
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /outside your department review scope/i,
+      );
+    });
+  });
+
+  it("surfaces stage transition errors returned by the adapter", async () => {
+    const baseAdapter = createTestAdapter();
+    mockUseParams.mockReturnValue({ profile: "application-alice" });
+
+    const failingTransitionAdapter: RecruitmentAdapter = {
+      ...baseAdapter,
+      getCandidate: (id) => baseAdapter.getCandidate(id),
+      updateCandidate: (id, u) => baseAdapter.updateCandidate(id, u),
+      listOpenPostings: () => baseAdapter.listOpenPostings(),
+      getPosting: (id) => baseAdapter.getPosting(id),
+      submitApplication: (i) => baseAdapter.submitApplication(i),
+      listCandidateApplications: (id) =>
+        baseAdapter.listCandidateApplications(id),
+      listReviewerApplications: (q) => baseAdapter.listReviewerApplications(q),
+      getReviewerApplication: (i) => baseAdapter.getReviewerApplication(i),
+      addReviewerNote: (i) => baseAdapter.addReviewerNote(i),
+      transitionApplication: async () => {
+        throw new RecruitmentAdapterError(
+          RecruitmentErrorCode.Conflict,
+          "Stage was updated by another reviewer.",
+        );
+      },
+      listAvailability: (q) => baseAdapter.listAvailability(q),
+      publishAvailability: (i) => baseAdapter.publishAvailability(i),
+      bookInterview: (i) => baseAdapter.bookInterview(i),
+      rescheduleInterview: (i) => baseAdapter.rescheduleInterview(i),
+      cancelInterview: (i) => baseAdapter.cancelInterview(i),
+    };
+
+    render(
+      <ApplicantProfileClient
+        adapter={failingTransitionAdapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[0].id}
+      />,
+    );
+
+    await screen.findByText("Alice Candidate");
+    fireEvent.click(
+      screen.getByRole("button", { name: /move to waitlisted/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /stage was updated by another reviewer/i,
+      );
+    });
   });
 });
