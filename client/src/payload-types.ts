@@ -67,7 +67,17 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    pages: Page;
+    media: Media;
+    partners: Partner;
+    events: Event;
+    careers: Career;
+    projects: Project;
+    posts: Post;
+    people: Person;
+    startups: Startup;
     'cms-users': CmsUser;
+    'content-sections': ContentSection;
     proofs: Proof;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -76,7 +86,17 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    pages: PagesSelect<false> | PagesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    partners: PartnersSelect<false> | PartnersSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    careers: CareersSelect<false> | CareersSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
+    startups: StartupsSelect<false> | StartupsSelect<true>;
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
+    'content-sections': ContentSectionsSelect<false> | ContentSectionsSelect<true>;
     proofs: ProofsSelect<false> | ProofsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -87,8 +107,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -119,6 +143,389 @@ export interface CmsUserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  /**
+   * Use home for the root route.
+   */
+  slug: string;
+  template:
+    | 'home'
+    | 'departments'
+    | 'sponsors'
+    | 'projects'
+    | 'blog'
+    | 'startups'
+    | 'careers'
+    | 'events'
+    | 'ai2'
+    | 'eigenai'
+    | 'ml-fundamentals';
+  sections?:
+    | (
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            links: {
+              label: string;
+              href: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'hero';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            cta: {
+              label: string;
+              href: string;
+              id?: string | null;
+            };
+            imageAlt: string;
+            caption: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'about';
+          }
+        | {
+            heading: string;
+            description?: string | null;
+            statistics: {
+              number: string;
+              description: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'impact';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            cta: {
+              label: string;
+              href: string;
+              id?: string | null;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'mission';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            cta: {
+              label: string;
+              href: string;
+              id?: string | null;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'sponsors';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            communityStatement: string;
+            listHeading: string;
+            items: {
+              /**
+               * The published event supplies its destination or registration link.
+               */
+              event: number | Event;
+              category: string;
+              artwork: 'eigenai' | 'cucai' | 'ai2' | 'genai-genesis';
+              /**
+               * Leave empty for decorative artwork.
+               */
+              imageAlt?: string | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'events';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            description: string;
+            cta: {
+              label: string;
+              href: string;
+              id?: string | null;
+            };
+            benefits: {
+              title: string;
+              description: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'startups';
+          }
+        | {
+            eyebrow: string;
+            heading: string;
+            items: {
+              question: string;
+              answer: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'faq';
+          }
+      )[]
+    | null;
+  introduction?: {
+    heading: string;
+    description: string;
+  };
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  featuredEvents?: (number | Event)[] | null;
+  featuredProjects?: (number | Project)[] | null;
+  featuredPosts?: (number | Post)[] | null;
+  careerListings?: (number | Career)[] | null;
+  startupListings?: (number | Startup)[] | null;
+  partners?:
+    | {
+        partner: number | Partner;
+        /**
+         * For example, sponsorship package or tier.
+         */
+        context?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  sponsorshipPackages?:
+    | {
+        name: string;
+        price: number;
+        benefits?:
+          | {
+              benefit: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  people?:
+    | {
+        person: number | Person;
+        role: string;
+        id?: string | null;
+      }[]
+    | null;
+  metadata?: {
+    title?: string | null;
+    description?: string | null;
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug: string;
+  kind: 'event' | 'workshop' | 'program';
+  summary: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /**
+   * Displayed when the source does not provide a machine-readable date.
+   */
+  dateLabel?: string | null;
+  venue?: string | null;
+  registrationUrl?: string | null;
+  destinationUrl?: string | null;
+  instructor?: string | null;
+  tags?:
+    | {
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  learningGoals?:
+    | {
+        goal: string;
+        id?: string | null;
+      }[]
+    | null;
+  resources?:
+    | {
+        title: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  speakers?:
+    | {
+        person: number | Person;
+        role: string;
+        id?: string | null;
+      }[]
+    | null;
+  sponsors?:
+    | {
+        partner: number | Partner;
+        tier?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  schedule?:
+    | {
+        time: string;
+        title: string;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  name: string;
+  slug: string;
+  bio?: string | null;
+  photo?: (number | null) | Media;
+  profileUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  title: string;
+  kind: 'image' | 'document';
+  /**
+   * A repository public path or HTTPS URL. File uploads wait for durable storage work.
+   */
+  source: string;
+  altText?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners".
+ */
+export interface Partner {
+  id: number;
+  name: string;
+  slug: string;
+  website?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * Include this published partner in Home → Supported By. Add a website and a published image.
+   */
+  showOnHome?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  category:
+    'aiapps' | 'cvpr' | 'finml' | 'genai' | 'medai' | 'mlhealth' | 'mlops' | 'mlresearch' | 'mlrl' | 'nlp' | 'supvlr';
+  image?: (number | null) | Media;
+  repositoryUrl?: string | null;
+  destinationUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  slug: string;
+  author: string;
+  publishedAt: string;
+  externalUrl: string;
+  image?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "careers".
+ */
+export interface Career {
+  id: number;
+  title: string;
+  slug: string;
+  department: string;
+  division?: string | null;
+  description?: string | null;
+  applicationUrl: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startups".
+ */
+export interface Startup {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  logo?: (number | null) | Media;
+  website?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cms-users".
  */
 export interface CmsUser {
@@ -130,6 +537,7 @@ export interface CmsUser {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -141,6 +549,32 @@ export interface CmsUser {
     | null;
   password?: string | null;
   collection: 'cms-users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-sections".
+ */
+export interface ContentSection {
+  id: number;
+  /**
+   * Stable identifier used by code, e.g. home-impact. Do not rename a connected section.
+   */
+  key: string;
+  heading: string;
+  description?: string | null;
+  /**
+   * Required for home-impact; rows display in this order.
+   */
+  statistics?:
+    | {
+        number: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'draft' | 'published';
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -179,8 +613,48 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'partners';
+        value: number | Partner;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'careers';
+        value: number | Career;
+      } | null)
+    | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'startups';
+        value: number | Startup;
+      } | null)
+    | ({
         relationTo: 'cms-users';
         value: number | CmsUser;
+      } | null)
+    | ({
+        relationTo: 'content-sections';
+        value: number | ContentSection;
       } | null)
     | ({
         relationTo: 'proofs';
@@ -230,6 +704,377 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  template?: T;
+  sections?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        about?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              imageAlt?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        impact?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              statistics?:
+                | T
+                | {
+                    number?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        mission?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        sponsors?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        events?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              communityStatement?: T;
+              listHeading?: T;
+              items?:
+                | T
+                | {
+                    event?: T;
+                    category?: T;
+                    artwork?: T;
+                    imageAlt?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        startups?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              description?: T;
+              cta?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                    id?: T;
+                  };
+              benefits?:
+                | T
+                | {
+                    title?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        faq?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              items?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
+  introduction?:
+    | T
+    | {
+        heading?: T;
+        description?: T;
+      };
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  featuredEvents?: T;
+  featuredProjects?: T;
+  featuredPosts?: T;
+  careerListings?: T;
+  startupListings?: T;
+  partners?:
+    | T
+    | {
+        partner?: T;
+        context?: T;
+        id?: T;
+      };
+  sponsorshipPackages?:
+    | T
+    | {
+        name?: T;
+        price?: T;
+        benefits?:
+          | T
+          | {
+              benefit?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  people?:
+    | T
+    | {
+        person?: T;
+        role?: T;
+        id?: T;
+      };
+  metadata?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  source?: T;
+  altText?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners_select".
+ */
+export interface PartnersSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  website?: T;
+  logo?: T;
+  showOnHome?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  kind?: T;
+  summary?: T;
+  startsAt?: T;
+  endsAt?: T;
+  dateLabel?: T;
+  venue?: T;
+  registrationUrl?: T;
+  destinationUrl?: T;
+  instructor?: T;
+  tags?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  learningGoals?:
+    | T
+    | {
+        goal?: T;
+        id?: T;
+      };
+  resources?:
+    | T
+    | {
+        title?: T;
+        url?: T;
+        id?: T;
+      };
+  speakers?:
+    | T
+    | {
+        person?: T;
+        role?: T;
+        id?: T;
+      };
+  sponsors?:
+    | T
+    | {
+        partner?: T;
+        tier?: T;
+        id?: T;
+      };
+  schedule?:
+    | T
+    | {
+        time?: T;
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "careers_select".
+ */
+export interface CareersSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  department?: T;
+  division?: T;
+  description?: T;
+  applicationUrl?: T;
+  opensAt?: T;
+  closesAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  category?: T;
+  image?: T;
+  repositoryUrl?: T;
+  destinationUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  author?: T;
+  publishedAt?: T;
+  externalUrl?: T;
+  image?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  bio?: T;
+  photo?: T;
+  profileUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "startups_select".
+ */
+export interface StartupsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  logo?: T;
+  website?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cms-users_select".
  */
 export interface CmsUsersSelect<T extends boolean = true> {
@@ -240,6 +1085,7 @@ export interface CmsUsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -249,6 +1095,25 @@ export interface CmsUsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-sections_select".
+ */
+export interface ContentSectionsSelect<T extends boolean = true> {
+  key?: T;
+  heading?: T;
+  description?: T;
+  statistics?:
+    | T
+    | {
+        number?: T;
+        description?: T;
+        id?: T;
+      };
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -300,6 +1165,58 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  contactEmail: string;
+  navigation?:
+    | {
+        label: string;
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
+  socialLinks?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  footerText: string;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  contactEmail?: T;
+  navigation?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
+  socialLinks?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  footerText?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

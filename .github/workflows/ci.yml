@@ -5,17 +5,25 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  # The required build check must also test GitHub's queued merge commit.
+  merge_group:
+    types: [checks_requested]
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Preview environment secrets point to the shared Supabase testing branch.
+    environment: Preview
+    env:
+      VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING: "1"
 
     defaults:
       run:
         working-directory: ./client
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # client/.nvmrc is the single source of truth for the Node version, read
       # here and by every other job below, so local dev and CI cannot drift.
@@ -23,7 +31,7 @@ jobs:
       # forget — which is how this repo ended up gating on 22 while Vercel
       # deployed on 24.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: client/.nvmrc
           cache: npm
@@ -33,9 +41,9 @@ jobs:
         run: npm ci
 
       # Lint, typecheck and test need no secrets. The suite provisions its own
-      # environment: jest.setup.js sets the Supabase vars, and the eigenai test
-      # sets and unsets NEXT_PUBLIC_GOOGLE_MAPS_API_KEY itself to cover both the
-      # present and missing cases. Injecting those vars here would break it.
+      # environment: jest.setup.js sets the Supabase vars, and map tests
+      # manage NEXT_PUBLIC_GOOGLE_MAPS_API_KEY for their own cases. Injecting
+      # those vars here would break it.
       - name: Lint
         run: npm run lint
 
@@ -45,12 +53,14 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Test database target guard
+        run: node --test ../scripts/verify-database-target.test.mjs
+
       # Dependabot and fork PRs cannot read this repo's secrets (Dependabot runs
       # against a separate secret store, forks against none), so these come out
-      # empty there. Three pages throw on a missing value rather than degrading:
-      # shared/lib/supabase/client.ts throws at module load, and eigenai.tsx
-      # throws on render. Either one fails the prerender and turns every such PR
-      # red, whatever the PR actually changed.
+      # empty there. Pages that throw on a missing value rather than degrading
+      # fail the prerender and turn every such PR red, whatever the PR actually
+      # changed — e.g. shared/lib/supabase/client.ts throws at module load.
       #
       # So every var the prerender can throw on needs a fallback here, not just
       # the ones that happen to have bitten us — a page added later that throws
@@ -61,7 +71,9 @@ jobs:
       # cookies), and the Maps key is read to build a client-side embed URL.
       # Real secrets still win wherever they are readable.
       - name: Build
-        run: npm run build
+        run: |
+          node ../scripts/verify-database-target.mjs ci
+          npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
@@ -98,44 +110,43 @@ jobs:
     env:
       VERCEL_ORG_ID: team_xAGWQZLeFUyvgLA8iOTNJFnu
       VERCEL_PROJECT_ID: prj_L6wyTsPfqVyJGmheCUenmIutXtJz
+      VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING: "1"
 
     defaults:
       run:
         working-directory: ./client
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # `vercel build` runs the Next build here on the runner, so without this
-      # it used whatever Node the image happened to ship — the gate ran one
-      # version and the artifact we actually deploy was built on another.
+      # Run the CLI on the pinned Node version. Vercel builds the Preview
+      # using the project's Node 24 setting.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: client/.nvmrc
 
       - name: Install Vercel CLI
-        run: npm install -g vercel
+        run: npm install -g vercel@60.1.3
 
-      - name: Pull Vercel environment info
-        run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Build Project
-        run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
-          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
-          PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
-          PAYLOAD_DATABASE_URI: ${{ secrets.PAYLOAD_DATABASE_URI }}
-
+      # Build on Vercel so its Next.js adapter receives the platform settings
+      # needed to inject the Toolbar. A GitHub prebuild omits that loader even
+      # when Toolbar is enabled on the deployment. The build job still gates
+      # this job on lint, typecheck, tests, and a Next build.
       - name: Deploy Preview to Vercel
         id: deploy
-        run: echo "url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          deployment=$(vercel deploy --yes --target=preview --format=json \
+            --build-env VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING=1 \
+            --token="$VERCEL_TOKEN")
+          # JSON is flat in CI and wrapped in agent/non-interactive mode.
+          url=$(jq -er '(.url // .deployment.url) | select(type == "string") | select(startswith("https://"))' <<< "$deployment")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Comment preview URL on PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const marker = '<!-- vercel-preview-comment -->';
@@ -173,23 +184,27 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    # The GitHub Production environment is restricted to main and owns the
+    # production database secrets; PR builds use the Preview environment.
+    environment: Production
 
     # Same pinning as the preview job; see the comment there.
     env:
       VERCEL_ORG_ID: team_xAGWQZLeFUyvgLA8iOTNJFnu
       VERCEL_PROJECT_ID: prj_L6wyTsPfqVyJGmheCUenmIutXtJz
+      VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING: "1"
 
     defaults:
       run:
         working-directory: ./client
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Same reason as the preview job: this builds the artifact that goes to
       # production, so it has to be the version the gate ran on.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: client/.nvmrc
 
@@ -200,7 +215,9 @@ jobs:
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Build Project
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: |
+          node ../scripts/verify-database-target.mjs production
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}

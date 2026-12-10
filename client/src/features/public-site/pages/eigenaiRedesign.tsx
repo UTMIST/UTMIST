@@ -1,0 +1,763 @@
+import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
+import {
+  EigenAILambdaSymbol,
+  EigenAILockup,
+  EigenAIWordmark,
+} from "@/shared/ui";
+
+import { eigenAIContent } from "@/features/public-site/data/eigenai-redesign";
+import type {
+  EigenAIPageContent,
+  EigenAIWorkshop,
+} from "@/features/public-site/types/eigenai";
+import { EigenAISpeakerCard } from "@/features/public-site/components/eigenai-speaker-card";
+import { EigenNavigation } from "@/features/public-site/components/eigenai-navigation";
+import { EigenAISchedule } from "@/features/public-site/components/eigenai-schedule";
+import { EigenAIVenue } from "@/features/public-site/components/eigenai-venue";
+import {
+  EigenAIContent,
+  EigenAISection,
+  EigenAISectionHeading,
+} from "@/features/public-site/components/eigenai-section";
+import { EigenGlassSurface } from "@/features/public-site/components/eigenai-surfaces";
+import { StatItem } from "@/features/public-site/components/stats";
+import utmistWordmark from "@/assets/logos/utmist-wordmark-white.png";
+import discordLogo from "@/assets/logos/discord.svg";
+import githubLogo from "@/assets/logos/github.svg";
+import instagramLogo from "@/assets/logos/instagram.svg";
+import linkedinLogo from "@/assets/logos/linkedin.svg";
+import mediumLogo from "@/assets/logos/medium.svg";
+import youtubeLogo from "@/assets/logos/youtube.svg";
+import ellipseA from "@/assets/eigenai-redesign/ellipse-a.svg";
+import ellipseB from "@/assets/eigenai-redesign/ellipse-b.svg";
+import ellipseC from "@/assets/eigenai-redesign/ellipse-c.svg";
+import ellipseD from "@/assets/eigenai-redesign/ellipse-d.svg";
+import ellipseE from "@/assets/eigenai-redesign/ellipse-e.svg";
+import ellipseF from "@/assets/eigenai-redesign/ellipse-f.svg";
+import closingOrbit from "@/assets/eigenai-redesign/closing-orbit.svg";
+import lambdaHeroBack from "@/assets/eigenai-redesign/lambda-hero-back.svg";
+import lambdaHeroFront from "@/assets/eigenai-redesign/lambda-hero-front.svg";
+import lambdaWorkshopBack from "@/assets/eigenai-redesign/lambda-workshop-back.svg";
+import lambdaWorkshopFront from "@/assets/eigenai-redesign/lambda-workshop-front.svg";
+import techOrbit from "@/assets/eigenai-redesign/tech-orbit.svg";
+
+const mobileOrbitGroups = [
+  { id: "hero-left", left: "2%", top: "2%", width: "min(72vw, 18rem)", delay: "-17s" },
+  { id: "hero-right", left: "88%", top: "7%", width: "min(88vw, 22rem)", delay: "-2s" },
+  { id: "about-left", left: "4%", top: "30%", width: "min(82vw, 20rem)", delay: "-5s" },
+  { id: "speakers-right", left: "92%", top: "54%", width: "min(86vw, 21rem)", delay: "-13s" },
+  { id: "workshops-left", left: "2%", top: "76%", width: "min(82vw, 20rem)", delay: "-8s" },
+  { id: "closing-right", left: "88%", top: "94%", width: "min(88vw, 22rem)", delay: "-11s" },
+] as const;
+
+const mobileLambdaGroups = [
+  {
+    id: "hero",
+    back: lambdaHeroBack,
+    front: lambdaHeroFront,
+    left: "3%",
+    top: "8%",
+    width: "min(44vw, 11rem)",
+    backOffset: 4.172,
+  },
+  {
+    id: "workshops",
+    back: lambdaWorkshopBack,
+    front: lambdaWorkshopFront,
+    left: "62%",
+    top: "58%",
+    width: "min(46vw, 12rem)",
+    backOffset: 5.768,
+  },
+] as const;
+
+const FIGMA_BACKDROP_WIDTH = 1440;
+const FIGMA_BACKDROP_HEIGHT = 8192;
+
+const backdropColorFields = [
+  { id: "hero-purple-top", src: ellipseC, x: 180, y: -801, width: 1738 },
+  { id: "hero-purple-left", src: ellipseA, x: -752, y: 453, width: 1738 },
+  { id: "hero-blue", src: ellipseB, x: 122, y: 566, width: 1338 },
+  { id: "hero-cyan", src: ellipseF, x: -399.54, y: 517.46, width: 965.753 },
+  { id: "hero-purple-right", src: ellipseA, x: 540, y: 317, width: 1738 },
+  { id: "about-lavender", src: ellipseD, x: 504, y: 1355, width: 2135 },
+  {
+    id: "about-cyan-right",
+    src: ellipseE,
+    x: 799.46,
+    y: 1338.46,
+    width: 764.073,
+  },
+  {
+    id: "about-cyan-left",
+    src: ellipseF,
+    x: -7.54,
+    y: 1794.46,
+    width: 965.753,
+  },
+  { id: "speaker-purple-left", src: ellipseC, x: -1250, y: 2238, width: 2070 },
+  { id: "speaker-purple-right", src: ellipseC, x: 337, y: 3050, width: 1738 },
+  { id: "workshop-purple-right", src: ellipseA, x: 671, y: 3596, width: 1738 },
+  {
+    id: "closing-cyan-left",
+    src: ellipseF,
+    x: -379.54,
+    y: 5620.46,
+    width: 965.753,
+  },
+  { id: "closing-purple", src: ellipseC, x: -130, y: 6415, width: 1738 },
+] as const;
+
+const socialLinks = [
+  {
+    href: "https://discord.com/invite/88mSPw8",
+    label: "Discord",
+    icon: discordLogo,
+  },
+  {
+    href: "https://www.linkedin.com/company/utmist/",
+    label: "LinkedIn",
+    icon: linkedinLogo,
+  },
+  {
+    href: "https://www.instagram.com/uoft_utmist/",
+    label: "Instagram",
+    icon: instagramLogo,
+  },
+  {
+    href: "https://www.youtube.com/@UTMIST",
+    label: "YouTube",
+    icon: youtubeLogo,
+  },
+  {
+    href: "https://github.com/UTMIST",
+    label: "GitHub",
+    icon: githubLogo,
+  },
+  {
+    href: "https://medium.com/demistify",
+    label: "Medium",
+    icon: mediumLogo,
+  },
+];
+
+function MobileOrbitGroups() {
+  return mobileOrbitGroups.map((group) => (
+    <div
+      key={group.id}
+      aria-hidden="true"
+      data-testid="eigenai-mobile-orbit-group"
+      className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 md:hidden"
+      style={{ left: group.left, top: group.top, width: group.width }}
+    >
+      <OrbitArtwork
+        src={group.id === "closing-right" ? closingOrbit : techOrbit}
+        width={group.id === "closing-right" ? 1113.84 : 951.318}
+        floatDelay={group.delay}
+        imageClassName="opacity-68 [filter:drop-shadow(0_0_6px_rgb(255_255_255/0.2))_drop-shadow(0_0_20px_rgb(89_224_233/0.2))_saturate(145%)]"
+      />
+    </div>
+  ));
+}
+
+function MobileLambdaGroups() {
+  return mobileLambdaGroups.map((group) => (
+    <div
+      key={group.id}
+      data-testid="eigenai-mobile-lambda-group"
+      className="absolute [container-type:inline-size] md:hidden"
+      style={{ left: group.left, top: group.top, width: group.width }}
+    >
+      <EigenAILambdaSymbol
+        back={group.back}
+        front={group.front}
+        backOffset={group.backOffset}
+      />
+    </div>
+  ));
+}
+
+function BackdropImage({
+  src,
+  x,
+  y,
+  width,
+  className,
+  transform,
+}: {
+  src: StaticImageData;
+  x: number;
+  y: number;
+  width: number;
+  className: string;
+  transform?: string;
+}) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      data-testid="eigenai-backdrop-image"
+      className={`absolute h-auto max-w-none ${className}`}
+      style={{
+        left: `${(x / FIGMA_BACKDROP_WIDTH) * 100}%`,
+        top: `${(y / FIGMA_BACKDROP_HEIGHT) * 100}%`,
+        width: `${(width / FIGMA_BACKDROP_WIDTH) * 100}%`,
+        maxWidth: `${width}px`,
+        transform,
+        transformOrigin: "center",
+      }}
+    />
+  );
+}
+
+function OrbitArtwork({
+  src,
+  width,
+  floatDelay,
+  imageClassName = "opacity-42 [filter:drop-shadow(0_0_5px_rgb(255_255_255/0.12))_drop-shadow(0_0_18px_rgb(89_224_233/0.12))_saturate(132%)]",
+}: {
+  src: StaticImageData;
+  width: number;
+  floatDelay: string;
+  imageClassName?: string;
+}) {
+  const orbitBleed = 48;
+  const expandedWidth = ((width + orbitBleed * 2) / width) * 100;
+  const bleedOffset = -(orbitBleed / width) * 100;
+
+  return (
+    <div
+      className="relative size-full origin-center animate-spin will-change-transform [animation-duration:40s] motion-reduce:animate-none"
+      style={{ animationDelay: floatDelay }}
+    >
+      <Image
+        src={src}
+        alt=""
+        className={`absolute h-auto max-w-none mix-blend-screen ${imageClassName}`}
+        style={{
+          left: `${bleedOffset}%`,
+          top: `${bleedOffset}%`,
+          width: `${expandedWidth}%`,
+        }}
+      />
+    </div>
+  );
+}
+
+function OrbitCluster({
+  src,
+  x,
+  y,
+  width,
+  transform,
+  floatDelay = "0s",
+}: {
+  src: StaticImageData;
+  x: number;
+  y: number;
+  width: number;
+  transform?: string;
+  floatDelay?: string;
+}) {
+  return (
+    <div
+      data-testid="eigenai-orbit-cluster"
+      className="absolute hidden aspect-square md:block"
+      style={{
+        left: `${(x / FIGMA_BACKDROP_WIDTH) * 100}%`,
+        top: `${(y / FIGMA_BACKDROP_HEIGHT) * 100}%`,
+        width: `${(width / FIGMA_BACKDROP_WIDTH) * 100}%`,
+        maxWidth: `${width}px`,
+        transform,
+        transformOrigin: "center",
+      }}
+    >
+      <OrbitArtwork src={src} width={width} floatDelay={floatDelay} />
+    </div>
+  );
+}
+
+function LambdaCluster({
+  back,
+  front,
+  x,
+  y,
+  width,
+  backOffset,
+}: {
+  back: StaticImageData;
+  front: StaticImageData;
+  x: number;
+  y: number;
+  width: number;
+  backOffset: number;
+}) {
+  return (
+    <div
+      data-testid="eigenai-lambda-cluster"
+      className="absolute hidden [container-type:inline-size] md:block"
+      style={{
+        left: `${(x / FIGMA_BACKDROP_WIDTH) * 100}%`,
+        top: `${(y / FIGMA_BACKDROP_HEIGHT) * 100}%`,
+        width: `${(width / FIGMA_BACKDROP_WIDTH) * 100}%`,
+      }}
+    >
+      <EigenAILambdaSymbol back={back} front={front} backOffset={backOffset} />
+    </div>
+  );
+}
+
+function ContinuousBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="eigenai-continuous-backdrop"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-[#0c0249]" />
+      {backdropColorFields.map((field) => (
+        <BackdropImage
+          key={field.id}
+          {...field}
+          className="opacity-30 mix-blend-screen [filter:saturate(110%)] md:opacity-44 md:[filter:drop-shadow(0_0_34px_rgb(89_224_233/0.08))_saturate(122%)]"
+        />
+      ))}
+
+      <OrbitCluster
+        src={techOrbit}
+        x={201}
+        y={-679.9}
+        width={951.318}
+        transform="rotate(-30deg) scaleY(-1)"
+        floatDelay="-2s"
+      />
+      <OrbitCluster
+        src={techOrbit}
+        x={-279.4375}
+        y={625.4805}
+        width={951.318}
+        floatDelay="-5s"
+      />
+      <OrbitCluster
+        src={techOrbit}
+        x={1129}
+        y={145}
+        width={951.318}
+        floatDelay="-13s"
+      />
+      <MobileOrbitGroups />
+      <MobileLambdaGroups />
+
+      <LambdaCluster
+        back={lambdaHeroBack}
+        front={lambdaHeroFront}
+        x={47}
+        y={532}
+        width={321.409}
+        backOffset={4.172}
+      />
+      <LambdaCluster
+        back={lambdaWorkshopBack}
+        front={lambdaWorkshopFront}
+        x={995.205}
+        y={4329}
+        width={444.352}
+        backOffset={5.768}
+      />
+
+      <OrbitCluster
+        src={techOrbit}
+        x={755.1}
+        y={4509.1}
+        width={951.318}
+        transform="rotate(-30deg) scaleY(-1)"
+        floatDelay="-8s"
+      />
+      <OrbitCluster
+        src={closingOrbit}
+        x={159.7}
+        y={6745.7}
+        width={1113.84}
+        transform="rotate(-130deg) scaleY(-1)"
+        floatDelay="-11s"
+      />
+    </div>
+  );
+}
+
+function GradientPanel({
+  children,
+  className = "",
+  radiusClassName = "rounded-4xl sm:rounded-[3.1648rem]",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  radiusClassName?: string;
+}) {
+  return (
+    <EigenGlassSurface
+      className={`${radiusClassName} ${className}`}
+    >
+      <div className="relative z-1 h-full rounded-[inherit]">{children}</div>
+    </EigenGlassSurface>
+  );
+}
+
+function WorkshopCard({ workshop }: { workshop: EigenAIWorkshop }) {
+  return (
+    <GradientPanel radiusClassName="rounded-3xl">
+      <article className="min-w-0 p-5 sm:p-6">
+        <div className="min-w-0 wrap-anywhere">
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="font-eigen-sans text-lg/tight font-medium! text-white sm:text-xl/tight">
+              {workshop.title}
+            </h3>
+            {workshop.image ? (
+              <span className="relative block h-9 w-24 overflow-hidden rounded-md bg-white p-1">
+                <Image
+                  src={workshop.image}
+                  alt=""
+                  fill
+                  sizes="96px"
+                  className="object-contain p-1"
+                />
+              </span>
+            ) : null}
+          </div>
+          {workshop.host ? (
+            <p className="mt-2 text-xs font-medium tracking-[0.01em] text-[#5edbe7] sm:text-sm">
+              {workshop.host}
+            </p>
+          ) : null}
+          <p className="mt-2 text-xs/relaxed font-normal tracking-[-0.01em] text-white/70 sm:text-sm/relaxed">
+            {workshop.description}
+          </p>
+        </div>
+      </article>
+    </GradientPanel>
+  );
+}
+
+function EigenFooter() {
+  return (
+    <footer className="relative z-10 flex min-h-52 items-center justify-center bg-white/30 px-5 py-8 sm:min-h-64 sm:py-10">
+      <EigenAIContent className="flex flex-col items-center text-center">
+        <Link
+          href="/"
+          className="relative z-10 flex items-center gap-3"
+          aria-label="UTMIST home"
+        >
+          <Image
+            src={utmistWordmark}
+            alt="UTMIST"
+            width={332}
+            height={101}
+            className="h-auto w-[min(10rem,55vw)] sm:w-[min(12rem,60vw)]"
+          />
+        </Link>
+
+        <ul className="relative z-10 mt-5 flex flex-wrap justify-center gap-3 sm:mt-6 sm:gap-5">
+          {socialLinks.map((social) => (
+            <li key={social.label}>
+              <EigenGlassSurface asChild variant="orb">
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`UTMIST on ${social.label}`}
+                  className="flex size-11 items-center justify-center rounded-full transition hover:-translate-y-1"
+                >
+                  <Image
+                    src={social.icon}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="size-5 brightness-0 invert"
+                  />
+                </a>
+              </EigenGlassSurface>
+            </li>
+          ))}
+        </ul>
+      </EigenAIContent>
+    </footer>
+  );
+}
+
+function HeroSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection
+      testId="eigenai-hero"
+      className="flex min-h-svh items-center justify-center pb-10 pt-24 sm:min-h-216 sm:pb-24 sm:pt-36"
+      contentClassName="flex -translate-y-4 flex-col items-center"
+    >
+      {children}
+    </EigenAISection>
+  );
+}
+
+function AboutSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection id="about" className="pb-8 pt-4 sm:pb-20 sm:pt-8">
+      {children}
+    </EigenAISection>
+  );
+}
+
+function SpeakersSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection
+      id="speakers"
+      title="Speakers"
+      className="py-8 sm:pb-20 sm:pt-12"
+    >
+      {children}
+    </EigenAISection>
+  );
+}
+
+function WorkshopsSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection
+      id="workshops"
+      title="Workshops"
+      className="pb-4 pt-8 sm:py-20"
+    >
+      {children}
+    </EigenAISection>
+  );
+}
+
+function ScheduleSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection id="schedule" title="Schedule" className="py-8 sm:py-20">
+      {children}
+    </EigenAISection>
+  );
+}
+
+function VenueSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection id="venue" title="Venue" className="py-8 sm:py-20">
+      {children}
+    </EigenAISection>
+  );
+}
+
+function SponsorsSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection id="sponsors" title="Thank you to our sponsors & partners!" className="py-8 sm:py-20">
+      {children}
+    </EigenAISection>
+  );
+}
+
+function ClosingSection({ children }: { children: React.ReactNode }) {
+  return (
+    <EigenAISection
+      testId="eigenai-closing"
+      className="flex items-center justify-center pb-8 pt-4 text-center sm:min-h-144 sm:py-20"
+    >
+      {children}
+    </EigenAISection>
+  );
+}
+
+export default function EigenAIRedesign({
+  content = eigenAIContent,
+}: {
+  content?: EigenAIPageContent;
+}) {
+  return (
+    <main
+      data-testid="eigenai-redesign"
+      className="font-eigen-body relative isolate overflow-hidden bg-[#0c0249] font-medium text-white"
+    >
+      <ContinuousBackdrop />
+      <EigenNavigation />
+      <HeroSection>
+        <h1 className="sr-only">EigenAI Conference</h1>
+        <EigenAILockup fontSize="clamp(4.5rem, 15vw, 10.5rem)" caption={content.lockupCaption} showCursor />
+        <EigenGlassSurface className="mt-8 flex w-fit max-w-[calc(100vw-2.5rem)] items-center justify-center rounded-full px-4 py-3 text-sm/snug tracking-[-0.01em] sm:mt-10 sm:min-h-11 sm:max-w-full sm:px-8 sm:py-2 sm:text-3xl/none">
+          <span className="relative z-1 whitespace-nowrap text-center text-white">
+            <span>{content.dateLabel}</span>
+            {content.locationLabel ? (
+              <span>
+                {" "}
+                @ {content.locationLabel}
+              </span>
+            ) : null}
+          </span>
+        </EigenGlassSurface>
+        {content.ticketUrl ? (
+          <Link
+            href={content.ticketUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-6 rounded-full bg-[linear-gradient(100deg,#5edbe7,#f1dcff)] px-7 py-3 text-base font-bold tracking-[0.04em] text-[#0c0249] uppercase shadow-[0_0_2rem_rgb(94_219_231/0.35)] transition hover:brightness-110"
+          >
+            Get Tickets
+          </Link>
+        ) : null}
+      </HeroSection>
+
+      <AboutSection>
+        <div
+          data-testid="eigenai-metrics"
+          className="mx-auto grid max-w-3xl grid-cols-3 gap-x-2 sm:gap-x-0"
+        >
+          {content.metrics.map((metric) => (
+            <StatItem
+              key={metric.description}
+              {...metric}
+              className="min-w-0 wrap-anywhere text-center"
+              numberClassName="font-eigen-serif text-[clamp(2.25rem,8vw,6rem)] leading-none text-white"
+              descriptionClassName="font-eigen-body mt-1 text-xs/tight font-semibold text-white sm:mt-2 sm:text-xl lg:text-2xl"
+            />
+          ))}
+        </div>
+
+        <div className="mt-10 sm:mt-28">
+          <EigenAISectionHeading>
+            What is <EigenAIWordmark />?
+          </EigenAISectionHeading>
+          <div className="mt-6 grid gap-5 text-sm/relaxed tracking-[-0.01em] text-white sm:mt-10 sm:gap-8 sm:text-lg md:grid-cols-2">
+            {content.about.paragraphs.map((paragraph, index) => (
+              <p key={index} className="min-w-0 wrap-anywhere">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+          {content.about.image ? (
+            <figure className="mt-6 sm:mt-8">
+              <GradientPanel className="overflow-hidden">
+                <div className="relative aspect-video sm:aspect-[21/9]">
+                  <Image
+                    src={content.about.image}
+                    alt={content.about.imageAlt ?? ""}
+                    fill
+                    sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 1232px) calc(100vw - 80px), 1152px"
+                    className="object-cover object-[50%_65%]"
+                  />
+                </div>
+              </GradientPanel>
+              <figcaption className="mt-3 text-center text-xs text-white/70 sm:text-sm">
+                EigenAI 2024
+              </figcaption>
+            </figure>
+          ) : null}
+        </div>
+      </AboutSection>
+
+      <SpeakersSection>
+        {content.keynote ? (
+          <EigenAISpeakerCard speaker={content.keynote} keynote />
+        ) : null}
+        {!content.keynote && content.speakers.length === 0 ? (
+          <p className="text-center text-white/70">
+            Speakers will be announced soon.
+          </p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap justify-center gap-6 sm:mt-4 [&>div]:w-full sm:[&>div]:w-[calc((100%-1.5rem)/2)] md:[&>div]:w-[calc((100%-3rem)/3)]">
+          {content.speakers.map((speaker, index) => (
+            <EigenAISpeakerCard
+              key={`${speaker.name}-${index}`}
+              speaker={speaker}
+            />
+          ))}
+        </div>
+      </SpeakersSection>
+
+      <WorkshopsSection>
+        {content.workshops.length === 0 ? (
+          <p className="text-center text-white/70">
+            Workshops will be announced soon.
+          </p>
+        ) : null}
+        <div className="grid gap-4 md:grid-cols-2 sm:gap-5">
+          {content.workshops.map((workshop, index) => (
+            <WorkshopCard
+              key={`${workshop.title}-${index}`}
+              workshop={workshop}
+            />
+          ))}
+        </div>
+      </WorkshopsSection>
+
+      <ScheduleSection>
+        {content.schedule.length > 0 && content.scheduleNotice ? (
+          <p className="mb-4 text-center text-xs text-white/70 sm:mb-6 sm:text-sm">
+            {content.scheduleNotice}
+          </p>
+        ) : null}
+        {content.schedule.length > 0 ? (
+          <EigenAISchedule schedule={content.schedule} />
+        ) : (
+          <p className="text-center text-white/70">
+            The schedule will be announced soon.
+          </p>
+        )}
+      </ScheduleSection>
+
+      <VenueSection>
+        {content.venue ? (
+          <EigenAIVenue venue={content.venue} />
+        ) : (
+          <p className="text-center text-white/70">
+            The venue will be announced soon.
+          </p>
+        )}
+      </VenueSection>
+
+      <SponsorsSection>
+        {content.sponsors.length > 0 ? (
+          <ul
+            data-testid="eigenai-sponsors"
+            className="flex flex-wrap justify-center gap-4 sm:gap-5 [&>li]:w-full sm:[&>li]:w-[calc((100%-1.25rem)/2)] lg:[&>li]:w-[calc((100%-3.75rem)/4)]"
+          >
+            {content.sponsors.map((sponsor) => (
+              <li key={sponsor.name}>
+                <GradientPanel radiusClassName="rounded-3xl">
+                  <div className="relative aspect-[2/1] rounded-[inherit] bg-white/85">
+                    <Image
+                      src={sponsor.logo}
+                      alt={sponsor.name}
+                      fill
+                      sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 1024px) 50vw, 288px"
+                      className="object-contain px-16 py-11 sm:px-7 sm:py-7 lg:px-6 lg:py-6"
+                      style={
+                        sponsor.logoScale
+                          ? { transform: `scale(${sponsor.logoScale})` }
+                          : undefined
+                      }
+                    />
+                  </div>
+                </GradientPanel>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-center text-white/70">
+            Sponsors will be announced soon.
+          </p>
+        )}
+      </SponsorsSection>
+
+      <ClosingSection>
+        <p className="font-eigen-body mx-auto max-w-4xl bg-[linear-gradient(90deg,#5edbe7_26.4423%,#fff_55.7692%,#f1dcff_79.3269%)] bg-clip-text text-[clamp(1.75rem,6vw,4rem)] leading-tight font-medium tracking-[0.01em] text-transparent italic">
+          {content.closingLines.map((line, index) => (
+            <span key={index} className="block wrap-anywhere">
+              {line}
+            </span>
+          ))}
+        </p>
+        <div className="mt-8 sm:mt-24">
+          <EigenAILockup fontSize="clamp(3.5rem, 12vw, 5rem)" caption={content.lockupCaption} />
+        </div>
+      </ClosingSection>
+
+      <EigenFooter />
+    </main>
+  );
+}
