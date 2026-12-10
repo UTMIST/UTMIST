@@ -36,6 +36,16 @@ The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server
 Its request-scoped decision is shared by the frontend layout and homepage.
 See [Home page](pages/Home.md) for component ownership and content sources.
 
+## MISTMatch availability
+
+`MISTMatch` gates the Misty account card on `/profile` and the GET and POST handlers on
+`/api/auth/misty`. It defaults Off in code and local fixtures. Enable it for one
+Preview browser through Vercel Toolbar and refresh `/profile`. For local
+development without Vercel credentials, set the `MISTMatch` fixture to `enabled: true`,
+restart the dev server, and restore `false` before committing. Production follows
+the dashboard; account linking still requires Supabase sign-in and Misty verification.
+[Vercel flag](https://vercel.com/utmist-infrastructure/client/flag/MISTMatch) · [Misty rollout guide](auth/Misty.md)
+
 ## CMS availability
 
 `CMS-Access` gates the Payload CMS pages, metadata, server actions, REST API,

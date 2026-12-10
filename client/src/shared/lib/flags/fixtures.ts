@@ -36,6 +36,7 @@ const DEFAULT_FLAGS: Readonly<Record<string, FixtureFlag>> = {
   showDemoBanner: { enabled: true },
   "CMS-Access": { enabled: false },
   "Web-Redesign": { enabled: false },
+  MISTMatch: { enabled: false },
   betaFeature: { enabled: true, minCohort: "member" },
   disabledExample: { enabled: false },
 };

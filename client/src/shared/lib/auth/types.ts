@@ -49,3 +49,6 @@ export interface RegistrationResult {
   message?: string;
   errorCode?: AuthErrorCode;
 } 
+export type MistyMembership =
+  | { linked: false; status: "unlinked" | "unavailable" }
+  | { linked: true; status: "active" | "inactive" | "unavailable" };
