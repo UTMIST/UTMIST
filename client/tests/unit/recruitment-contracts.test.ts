@@ -409,4 +409,119 @@ describe("fixture recruitment adapter", () => {
       }),
     ).rejects.toMatchObject({ code: RecruitmentErrorCode.Unavailable });
   });
+
+  it("omits interviewer identities from candidate availability listings", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2026-09-16T12:00:00.000Z"),
+    });
+
+    const slots = await adapter.listAvailability({
+      candidateId: aliceId,
+      applicationId: engineeringApplicationId,
+    });
+
+    expect(slots.length).toBeGreaterThan(0);
+    const serialized = JSON.stringify(slots);
+    expect(serialized).not.toContain("interviewerId");
+    expect(serialized).not.toContain(engineeringReviewerId);
+  });
+
+  it("uses a candidate-safe conflict message when rescheduling after being waitlisted", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2026-09-16T12:00:00.000Z"),
+    });
+
+    await adapter.transitionApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+      stage: ApplicationStage.Waitlisted,
+    });
+
+    try {
+      await adapter.rescheduleInterview({
+        candidateId: caseyId,
+        applicationId: caseyApplicationId,
+        bookingId: caseyBookingId,
+        slotId: engineeringOpenSlotId,
+      });
+      throw new Error("Expected rescheduleInterview to reject");
+    } catch (error) {
+      expect(error).toMatchObject({ code: RecruitmentErrorCode.Conflict });
+      expect((error as Error).message.toLowerCase()).not.toContain("waitlisted");
+      expect((error as Error).message).toBe(
+        "This interview can no longer be rescheduled",
+      );
+    }
+  });
+
+  it("releases the upcoming booking and slot when a reviewer returns an application to in_review", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2026-09-16T12:00:00.000Z"),
+    });
+
+    const returned = await adapter.transitionApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+      stage: ApplicationStage.InReview,
+    });
+
+    expect(returned.application.stage).toBe(ApplicationStage.InReview);
+    expect(returned.interview).toBeUndefined();
+
+    const slots = await adapter.listAvailability({
+      candidateId: aliceId,
+      applicationId: engineeringApplicationId,
+    });
+    expect(slots.map((slot) => slot.id)).toContain(caseyScheduledSlotId);
+
+    const rebooked = await adapter.bookInterview({
+      candidateId: aliceId,
+      applicationId: engineeringApplicationId,
+      slotId: caseyScheduledSlotId,
+    });
+    expect(rebooked.slotId).toBe(caseyScheduledSlotId);
+    expect(rebooked.status).toBe(InterviewBookingStatus.Confirmed);
+  });
+
+  it("preserves an interview that has already started when a candidate tries to reschedule or cancel", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2026-09-26T12:00:00.000Z"),
+    });
+
+    // Casey's Sept 24 interview has started; Oct 1 slot-engineering-open is still in the future.
+    await expect(
+      adapter.rescheduleInterview({
+        candidateId: caseyId,
+        applicationId: caseyApplicationId,
+        bookingId: caseyBookingId,
+        slotId: engineeringOpenSlotId,
+      }),
+    ).rejects.toMatchObject({ code: RecruitmentErrorCode.Conflict });
+
+    await expect(
+      adapter.cancelInterview({
+        candidateId: caseyId,
+        applicationId: caseyApplicationId,
+        bookingId: caseyBookingId,
+      }),
+    ).rejects.toMatchObject({ code: RecruitmentErrorCode.Conflict });
+
+    const unchanged = await adapter.getReviewerApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+    });
+    expect(unchanged.application.stage).toBe(
+      ApplicationStage.InterviewScheduled,
+    );
+    expect(unchanged.interview?.id).toBe(caseyBookingId);
+    expect(unchanged.interview?.slotId).toBe(caseyScheduledSlotId);
+    expect(unchanged.interview?.status).toBe(InterviewBookingStatus.Confirmed);
+
+    // Replacement slot was not consumed by the refused reschedule.
+    const available = await adapter.listAvailability({
+      candidateId: aliceId,
+      applicationId: engineeringApplicationId,
+    });
+    expect(available.map((slot) => slot.id)).toContain(engineeringOpenSlotId);
+  });
 });
