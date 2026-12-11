@@ -7,14 +7,18 @@ import logo from "../../assets/logos/utmist-logo-small.svg";
 import { useState, useEffect, useRef } from "react";
 import { useUser } from "@/shared/lib/client";
 import { Button } from "./button";
-import { ThemeToggle } from "./theme-toggle";
+import RedesignedNavbar from "./redesigned-navbar";
 
 const programLinks = [
   { href: "/startups", label: "MISTic R&D" },
   { href: "/ml-fundamentals", label: "MLF" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ redesignEnabled = false }: { redesignEnabled?: boolean }) {
+  return redesignEnabled ? <RedesignedNavbar /> : <LegacyNavbar />;
+}
+
+function LegacyNavbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isProgramsOpen, setIsProgramsOpen] = useState(false);
   const [isMobileProgramsOpen, setIsMobileProgramsOpen] = useState(false);
@@ -22,11 +26,15 @@ export default function Navbar() {
   const { user } = useUser();
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Route changes can unmount this navbar through HideOnEigenAI while the
+    // menu is open, including Back/Forward navigation without a link click.
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -57,7 +65,12 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <ul className="nav-links">
+        <ul className="nav-links nav-links-eigenai">
+          <li>
+            <Button asChild size="sm">
+              <Link href="/eigenai">EigenAI</Link>
+            </Button>
+          </li>
           <li>
             <Link href="/#about-us" className="nav-item">
               About Us
@@ -147,12 +160,9 @@ export default function Navbar() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <button className="hamburger" onClick={() => setIsOpen(!isOpen)}>
-              ☰
-            </button>
-          </div>
+          <button className="hamburger" onClick={() => setIsOpen(!isOpen)}>
+            ☰
+          </button>
         </div>
 
         {isOpen && (
@@ -161,6 +171,13 @@ export default function Navbar() {
               className="mobile-dropdown"
               onClick={(e) => e.stopPropagation()}
             >
+              <li>
+                <Button asChild size="sm">
+                  <Link href="/eigenai" onClick={closeMobileMenu}>
+                    EigenAI
+                  </Link>
+                </Button>
+              </li>
               <li>
                 <Link href="/#about-us" onClick={closeMobileMenu}>
                   About Us

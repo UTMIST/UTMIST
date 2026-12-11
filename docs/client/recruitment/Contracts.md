@@ -63,14 +63,18 @@ workflow status.
 parked in the interview stage with no booking could never acquire one: the
 booking call would ask for a transition from `interview_scheduled` to itself.
 
-Accepting or rejecting an application releases any interview still ahead of
-it — the booking is cancelled and its slot returns to `available`. Both stages
-are terminal, so a booking left confirmed could never be cancelled afterwards
-(`cancelInterview` routes back through `in_review`, which neither stage
-allows) and its slot would stay reserved for nobody. A booking that has already
-started is left alone, as the record of an interview that happened.
-Rescheduling requires the application to still be in `interview_scheduled`.
+Moving an application out of `interview_scheduled` to `in_review`, `waitlisted`,
+`accepted`, or `rejected` releases any interview still ahead of it — the booking
+is cancelled and its slot returns to `available`. Leaving a future confirmed
+booking behind would strand the slot and block later scheduling actions. A
+booking that has already started is left alone as the record of an interview
+that happened, and candidate cancellation or rescheduling is rejected with
+`conflict` once the original booking has started. Rescheduling also requires the
+application to still be in `interview_scheduled`, using a candidate-safe
+`conflict` message that does not expose internal stages.
 
+Candidate availability (`listAvailability`) returns `CandidateAvailabilitySlot`
+(omitting `interviewerId`) so reviewer identities stay private from candidates.
 Availability is always filtered against the adapter's clock. A slot whose
 `startsAt` has passed is excluded from `listAvailability` and refused by
 booking and rescheduling with `conflict`. That check runs again at mutation

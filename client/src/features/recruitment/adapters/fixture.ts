@@ -18,6 +18,7 @@ import {
   type BookInterviewInput,
   type CancelInterviewInput,
   type CandidateApplicationView,
+  type CandidateAvailabilitySlot,
   type CandidateId,
   type CandidateInterviewBooking,
   type CandidateProfile,
@@ -277,17 +278,17 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
   async listAvailability(
     query: AvailabilityQuery,
-  ): Promise<readonly AvailabilitySlot[]> {
+  ): Promise<readonly CandidateAvailabilitySlot[]> {
     const application = this.assertCandidateApplication(query);
     const posting = this.requirePosting(application.postingId);
-    return clone(
-      this.availability.filter(
+    return this.availability
+      .filter(
         (slot) =>
           slot.departmentId === posting.department.id &&
           slot.status === AvailabilitySlotStatus.Available &&
           !this.hasStarted(slot),
-      ),
-    );
+      )
+      .map((slot) => this.candidateAvailabilitySlot(slot));
   }
 
   async publishAvailability(
@@ -376,7 +377,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     if (application.stage !== ApplicationStage.InterviewScheduled) {
       throw new RecruitmentAdapterError(
         RecruitmentErrorCode.Conflict,
-        `Cannot reschedule an interview for an application in ${application.stage}`,
+        "This interview can no longer be rescheduled",
       );
     }
 
@@ -458,6 +459,19 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     });
   }
 
+  private candidateAvailabilitySlot(
+    slot: AvailabilitySlot,
+  ): CandidateAvailabilitySlot {
+    return clone({
+      id: slot.id,
+      departmentId: slot.departmentId,
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      timeZone: slot.timeZone,
+      status: slot.status,
+    });
+  }
+
   private candidateBooking(
     booking: InterviewBooking,
   ): CandidateInterviewBooking {
@@ -519,16 +533,17 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
   }
 
   /**
-   * Accepted and rejected are terminal, so a confirmed future booking left
-   * behind can never be cancelled: cancelInterview routes back through
-   * in_review, which neither stage allows. Release the slot here instead of
-   * stranding it. A booking that has already started stays as the record of an
-   * interview that happened.
+   * Moving an application out of interview_scheduled into in_review,
+   * waitlisted, accepted, or rejected must not leave a future confirmed
+   * booking reserving a slot: the candidate can no longer reschedule or
+   * cancel it cleanly, and a new booking would conflict with the stale one.
+   * A booking that has already started stays as the record of an interview
+   * that happened.
    */
   private releaseUpcomingInterview(application: ApplicationRecord): void {
     if (
-      application.stage !== ApplicationStage.Accepted &&
-      application.stage !== ApplicationStage.Rejected
+      application.stage === ApplicationStage.InterviewScheduled ||
+      application.stage === ApplicationStage.Interviewed
     ) {
       return;
     }
@@ -649,6 +664,12 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     );
     if (!booking) {
       throw this.notFound("Interview booking");
+    }
+    if (this.hasStarted(booking)) {
+      throw new RecruitmentAdapterError(
+        RecruitmentErrorCode.Conflict,
+        "This interview has already started and can no longer be changed",
+      );
     }
     return booking;
   }

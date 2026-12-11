@@ -73,6 +73,36 @@ access to the shared credentials.
 
 `.env` is gitignored. Never commit it.
 
+Hosted local development uses the shared **testing** Supabase branch, also
+used by Vercel previews. Production credentials are reserved for Production.
+See [environment setup](client/Environments.md) for the target identities,
+Development env pull, synthetic accounts, and optional local Compose setup.
+
+### Google Maps venue preview
+
+Ask a web team lead for the shared development value of
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Google Cloud administrators can create one by
+selecting the UTMIST project in the
+[Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials),
+enabling **Maps Embed API**, and creating an API key under **APIs & Services >
+Credentials**. Configure the key with both of these restrictions:
+
+- **Application restriction:** Websites, including `http://localhost:3000/*`
+  for local development and the production/preview HTTPS origins that use it.
+- **API restriction:** Maps Embed API only.
+
+Put the value in `client/.env` and restart `npm run dev`:
+
+```dotenv
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
+```
+
+The `NEXT_PUBLIC_` prefix means the key is intentionally included in the
+browser-visible embed URL. Referrer and API restrictions are therefore
+required; never rely on the environment file alone to protect it. Deployment
+owners must also add the value to GitHub Actions secrets and the appropriate
+Vercel project environments.
+
 ### 3. Run it
 
 ```bash
@@ -108,6 +138,10 @@ Before pushing, run the three checks CI gates on:
 npm run lint && npm run typecheck && npm test
 ```
 
+Installing the client dependencies also configures a pre-commit hook that runs
+the test suite, typecheck, and lint check. A commit is blocked if any check
+fails.
+
 See [docs/client/Testing.md](client/Testing.md) for how the test suite is
 organized and how to add tests.
 
@@ -125,11 +159,10 @@ Switch to Node 24 (see [Prerequisites](#nodejs-24)) and re-run.
 [step 2](#2-configure-environment-variables). Restart the dev server after
 editing it — Next only reads env files at startup.
 
-**`Google Maps API key is not defined`**
+**EigenAI shows a directions link instead of an embedded map**
 
-`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is unset. Only `/eigenai` breaks under
-`npm run dev`, but `npm run build` fails outright because the page is
-prerendered.
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is optional. When it is unset, `/eigenai`
+remains usable and shows a directions link in place of the embedded map.
 
 **`Error: cannot connect to Postgres` when opening `/cms`**
 

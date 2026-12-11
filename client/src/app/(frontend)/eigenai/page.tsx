@@ -1,1 +1,1 @@
-export { default } from "@/features/public-site/pages/eigenai";
+export { default, metadata } from "@/features/public-site/pages/eigenai";

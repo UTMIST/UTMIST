@@ -1,52 +1,32 @@
-# Footer Component Documentation
+# Footer
 
-## Overview
-The Footer component is a reusable React component that displays the UTMIST logo and social media links. It's designed to be used at the bottom of pages across the UTMIST website.
+`Footer` is a server-safe primitive exported from `@/shared/ui`. Its
+`variant="redesign"` renders the same Figma-derived composition across the
+shared public-site shell: the white UTMIST wordmark
+and club tagline on the left, six social destinations on the right, and the
+shared animated fluted-glass backdrop. The desktop frame is 329px tall and the content is
+bounded to the Figma frame's 1440px width. Below 768px the same content stacks;
+below 360px the social links use two rows.
 
-## Props
-This component doesn't accept any props.
+The footer follows the current hero's `data-hero-theme`. Neutral heroes use
+charcoal, AI Squared uses violet, and the Foundations to Frontiers theme uses
+mint. The homepage and pages without a themed hero use the homepage's blue
+backdrop. The theme applies to both the animation and its static image.
+The optional `accentColor` prop overrides the page theme for a standalone footer.
 
-## Structure
-- Main container with class `footer-container`
-- UTMIST logo section with organization name
-- Social media links section
-- Decorative line element
+The six social marks have a common 20px artwork height and preserve their
+brand proportions. Each link has a 44px target, a visible keyboard focus
+outline, an accessible name, and `rel="noopener noreferrer"`.
 
-## Social Media Integration
-Includes links to:
-- Discord
-- LinkedIn
-- Instagram
-- Facebook
-- Twitter
-- GitHub
-- Medium
+`SiteFooter`, exported from `@/shared/ui/client`, receives the existing
+`Web-Redesign` decision from the frontend layout. It selects the redesigned
+variant only when that flag is enabled and otherwise preserves the legacy
+footer. The layout wraps it in `HideOnEigenAI` because EigenAI supplies its own
+event navigation and footer.
 
-## Usage Example
-```tsx
-import Footer from '@/components/footer';
+The frontend layout renders `ScrollToTop` only when `Web-Redesign` is off.
+The button supports keyboard activation and scrolls instantly when the visitor
+prefers reduced motion.
 
-function Page() {
-  return (
-    <div>
-      {/* Your page content */}
-      <Footer />
-    </div>
-  );
-}
-```
-
-## Styling
-- Uses CSS modules from `footer.css`
-- Utilizes Tailwind CSS utility classes
-- Images are optimized using Next.js `Image` component
-
-## Dependencies
-- next/image
-- SVG logo assets
-- footer.css styles
-
-## Notes
-- All social media links currently point to `/privacy` - these should be updated with actual social media URLs
-- Logo container has fixed dimensions for consistent sizing
-- Uses UTMIST's brand gradient for the logo text
+Tests cover flag selection, the EigenAI chrome boundary and scroll behavior.
+Visual layout and focus outlines are verified in the browser.
