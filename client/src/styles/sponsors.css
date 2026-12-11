@@ -140,44 +140,12 @@
   color: #b87333;
 }
 
-.dark .sponsor-card--bronze {
-  border-color: #d99a5b;
-}
-
-.dark .sponsor-card__title--bronze {
-  color: #f6b07d;
-}
-
-.dark .sponsor-card--gold {
-  border-color: #facc15;
-}
-
-.dark .sponsor-card__title--gold {
-  color: #fde68a;
-}
-
-.dark .sponsor-card--diamond {
-  border-color: #67e8f9;
-}
-
-.dark .sponsor-card__title--diamond {
-  color: #67e8f9;
-}
-
 .sponsor-card--silver {
   border-color: #777;
 }
 
 .sponsor-card__title--silver {
   color: #777;
-}
-
-.dark .sponsor-card--silver {
-  border-color: #9ca3af;
-}
-
-.dark .sponsor-card__title--silver {
-  color: #d1d5db;
 }
 
 .sponsor-card--gold {
@@ -230,14 +198,6 @@
   align-items: center;
 }
 
-.dark .contact-left {
-  background: linear-gradient(
-    to bottom right,
-    rgba(76, 29, 149, 0.85),
-    rgba(30, 27, 75, 0.92)
-  );
-}
-
 @media (min-width: 768px) {
   .contact-left {
     width: 40%; /* md:w-2/5 */
@@ -268,6 +228,7 @@
 .contact-input,
 .contact-textarea {
   width: 100%;
+  min-height: 44px;
   color: var(--foreground);
   background-color: var(--background);
   padding: 0.5rem 0.75rem; /* px-3 py-2 */
@@ -290,9 +251,10 @@
 }
 
 .contact-submit {
-  background: var(--gradient-b2); /* indigo-600 */
+  min-height: 44px;
+  background: var(--gradient-b2);
   color: #ffffff;
-  font-weight: 200; /* font-medium */
+  font-weight: 200;
   padding: 0.3rem 1.5rem; /* py-2 px-6 */
   border-radius: 0.5rem; /* rounded-md */
   border: none;

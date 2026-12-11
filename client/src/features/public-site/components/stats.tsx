@@ -1,13 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useInView } from "react-intersection-observer";
+import type { Statistic } from "@/shared/lib";
 
-interface StatItemProps {
+export interface StatItemProps {
     number: string;
     description: string;
+    className?: string;
+    numberClassName?: string;
+    descriptionClassName?: string;
 }
 
-function StatItem({ number, description }: StatItemProps) {
+export function StatItem({
+    number,
+    description,
+    className = "stat-item",
+    numberClassName = "stat-number",
+    descriptionClassName = "stat-description",
+}: StatItemProps) {
     const targetNumber = parseInt(number.replace(/\D/g, "")); // e.g., 100 from "100+"
     const [count, setCount] = useState(0);
     const { ref, inView } = useInView({ triggerOnce: true });
@@ -18,6 +28,7 @@ function StatItem({ number, description }: StatItemProps) {
         const duration = 1500;
         const startTime = performance.now();
 
+        let frame: number;
         const animate = (currentTime: number) => {
             const elapsed = currentTime - startTime;
             const progress = Math.min(elapsed / duration, 1);
@@ -25,53 +36,31 @@ function StatItem({ number, description }: StatItemProps) {
             setCount(currentCount);
 
             if (progress < 1) {
-                requestAnimationFrame(animate);
+                frame = requestAnimationFrame(animate);
             }
         };
 
-        requestAnimationFrame(animate);
+        frame = requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(frame);
     }, [inView, targetNumber]);
 
     return (
-        <div className="stat-item" ref={ref}>
-            <h2 className="stat-number">
+        <div className={className} ref={ref}>
+            <p className={numberClassName}>
                 {count}
                 {/\+$/.test(number) && "+"}
-            </h2>
-            <p className="stat-description">{description}</p>
+            </p>
+            <p className={descriptionClassName}>{description}</p>
         </div>
     );
 }
 
-export default function Statistics() {
+export default function Statistics({ items }: { items: readonly Statistic[] }) {
     return (
-        <main>
+        <div>
             <div className="stats-grid">
-                <StatItem 
-                    number="500+" 
-                    description="developers across all teams and departments"
-                />
-                <StatItem 
-                    number="50+" 
-                    description="AI/ML projects completed"
-                />
-                <StatItem 
-                    number="20+" 
-                    description="industry partners and collaborations"
-                />
-                <StatItem 
-                    number="50+" 
-                    description="academic workshops conducted"
-                />
-                <StatItem 
-                    number="50+" 
-                    description="articles and notebooks published"
-                />
-                <StatItem 
-                    number="10+" 
-                    description="papers published in top-tier conferences"
-                />
+                {items.map((item, index) => <StatItem key={index} {...item} />)}
             </div>
-        </main>
+        </div>
     );
 }

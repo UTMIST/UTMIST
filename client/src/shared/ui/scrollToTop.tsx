@@ -1,22 +1,23 @@
 "use client";
 
-import React from "react";
-import upArrow from "@/assets/icons/arrow-up.webp"
 import Image from "next/image";
-import "@/app/globals.css"
+
+import upArrow from "@/assets/icons/arrow-up.webp";
+import { Button } from "./button";
 
 export default function ScrollToTop() {
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   return (
-    <div
-      className="scroll-to-top"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+    <Button type="button" variant="ghost" size="icon" aria-label="Scroll to top"
+      data-appearance="legacy" className="scroll-to-top p-0 hover:scale-100"
+      onClick={scrollToTop}
     >
       <Image
         src={upArrow}
-        alt="Scroll to top"
+        alt=""
         width={24}
         height={24}
       />
-    </div>
+    </Button>
   );
 }

@@ -295,6 +295,9 @@ export interface AvailabilitySlot {
   status: AvailabilitySlotStatus;
 }
 
+/** Candidate-safe availability view; interviewer identity stays internal. */
+export type CandidateAvailabilitySlot = Omit<AvailabilitySlot, "interviewerId">;
+
 export enum InterviewBookingStatus {
   Confirmed = "confirmed",
   Cancelled = "cancelled",
@@ -416,7 +419,7 @@ export interface RecruitmentAdapter {
   ): Promise<ReviewerApplicationView>;
   listAvailability(
     query: AvailabilityQuery,
-  ): Promise<readonly AvailabilitySlot[]>;
+  ): Promise<readonly CandidateAvailabilitySlot[]>;
   publishAvailability(
     input: PublishAvailabilityInput,
   ): Promise<AvailabilitySlot>;
