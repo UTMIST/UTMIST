@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { CMS_ROLES } from "@/cms/access";
+import type { MistyMembership } from "@/shared/lib";
 import {
   confirmMistyLink,
   evaluateFlag,
+  getMistyCmsAccess,
   getMistyMembership,
+  isWebsiteOrigin,
   MistyLinkError,
   startMistyLink,
   unlinkMistyAccount,
@@ -13,16 +17,6 @@ const action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("confirm"), challengeId: z.string().uuid(), code: z.string().trim().regex(/^[0-9]{6}$/) }).strict(),
   z.object({ action: z.literal("unlink") }).strict(),
 ]);
-const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-function isWebsiteOrigin(request: Request) {
-  const header = request.headers.get("origin");
-  const origin = URL.parse(header ?? "");
-  // Next.js can construct request.url with its internal address. Host is the browser-facing authority.
-  return origin && origin.origin === header && origin.host === request.headers.get("host") &&
-    (origin.protocol === "https:" || (origin.protocol === "http:" && loopbackHosts.has(origin.hostname)));
-}
-
 function json(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -32,10 +26,18 @@ function errorResponse(error: unknown) {
   return json({ error: "Misty verification is temporarily unavailable. Please try again later." }, 503);
 }
 
+async function includeWebsiteEditorAccess(membership: MistyMembership): Promise<MistyMembership> {
+  if (membership.status !== "active" || !(await evaluateFlag("CMS-Access"))) return membership;
+  const access = await getMistyCmsAccess();
+  return CMS_ROLES.some((role) => access?.roles.includes(role))
+    ? { ...membership, canEditWebsite: true }
+    : membership;
+}
+
 export async function GET() {
   if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
   try {
-    return json(await getMistyMembership());
+    return json(await includeWebsiteEditorAccess(await getMistyMembership()));
   } catch (error) {
     return errorResponse(error);
   }
@@ -57,7 +59,9 @@ export async function POST(request: Request) {
       case "start":
         return json(await startMistyLink(input.data.email, request), 202);
       case "confirm":
-        return json(await confirmMistyLink(input.data.challengeId, input.data.code, request));
+        return json(await includeWebsiteEditorAccess(
+          await confirmMistyLink(input.data.challengeId, input.data.code, request),
+        ));
       case "unlink":
         await unlinkMistyAccount();
         return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });

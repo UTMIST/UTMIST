@@ -51,4 +51,5 @@ export interface RegistrationResult {
 } 
 export type MistyMembership =
   | { linked: false; status: "unlinked" | "unavailable" }
-  | { linked: true; status: "active" | "inactive" | "unavailable" };
+  | { linked: true; status: "active"; canEditWebsite?: true }
+  | { linked: true; status: "inactive" | "unavailable" };

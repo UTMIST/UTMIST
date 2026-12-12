@@ -34,7 +34,7 @@ describe("Payload CMS foundation", () => {
 
   it("uses a dedicated authenticated collection for Payload editors", () => {
     expect(PayloadUsers.slug).toBe("cms-users");
-    expect(PayloadUsers.auth).toBe(true);
+    expect(PayloadUsers.auth).toMatchObject({ disableLocalStrategy: { enableFields: true } });
     expect(PayloadUsers.admin?.useAsTitle).toBe("email");
   });
 
@@ -58,14 +58,16 @@ describe("Payload CMS foundation", () => {
     );
   });
 
-  it.each([null, { id: "synthetic-editor" }])("retains collection permissions for user %j", async (user) => {
-    const args = { req: { user } } as AccessArgs;
-    for (const operation of ["create", "read", "update", "delete"] as const) {
-      expect(await PayloadUsers.access?.[operation]?.(args)).toBe(Boolean(user));
-    }
+  it("restricts account provisioning and proof editing to the proper boundary", async () => {
+    const user = { id: 7, collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["proofs"] };
+    const args = { req: { user } } as unknown as AccessArgs;
+    const legacy = { req: { user: { id: 7, collection: "cms-users" } } } as unknown as AccessArgs;
     for (const operation of ["create", "update", "delete"] as const) {
-      expect(await Proofs.access?.[operation]?.(args)).toBe(Boolean(user));
+      expect(await PayloadUsers.access?.[operation]?.(args)).toBe(false);
+      expect(await Proofs.access?.[operation]?.(args)).toBe(true);
+      expect(await Proofs.access?.[operation]?.(legacy)).toBe(false);
     }
-    expect(await Proofs.access?.read?.(args)).toBe(true);
+    expect(await PayloadUsers.access?.read?.(args)).toEqual({ id: { equals: 7 } });
+    expect(await Proofs.access?.read?.(legacy)).toEqual({ status: { equals: "published" } });
   });
 });

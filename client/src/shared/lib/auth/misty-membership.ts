@@ -5,6 +5,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "../supabase/server";
 import { getMistyClientIp, getMistyGateway, invalidMistyChallenge, MistyLinkError, mistyUnavailable } from "./misty-gateway";
+import { evaluateFlag } from "../flags/server";
 import type { MistyMembership } from "./types";
 
 type PendingChallenge = { id: string; sessionId: string; expiresAt: string };
@@ -114,6 +115,22 @@ export async function getMistyMembership(): Promise<MistyMembership> {
     return { linked: true, status: active ? "active" : "inactive" };
   } catch {
     return { linked: Boolean(link?.person_id), status: "unavailable" };
+  }
+}
+
+/** Resolve current CMS grants from the verified website session and stored link. */
+export async function getMistyCmsAccess() {
+  try {
+    if (!(await evaluateFlag("MISTMatch"))) return null;
+    const { userId } = await getWebsiteSession();
+    const link = await readLink(getLinkTable(), userId);
+    if (!link?.person_id) return null;
+    const gateway = getMistyGateway();
+    if (link.issuer !== gateway.issuer) return null;
+    const { active, roles } = await gateway.cmsAccess(link.person_id);
+    return active ? { userId, roles } : null;
+  } catch {
+    return null;
   }
 }
 

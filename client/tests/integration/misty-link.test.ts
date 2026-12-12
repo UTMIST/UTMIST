@@ -1,15 +1,24 @@
 /** @jest-environment node */
 
+import { createServerClient } from "@supabase/ssr";
+import { PayloadUsers } from "@/cms/collections/PayloadUsers";
+import { getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
+import { POST as signOutWebsite } from "@/app/(frontend)/api/auth/signout/route";
 import { evaluateFlag } from "@/shared/lib/server";
+import { evaluateFlag as evaluateMembershipFlag } from "@/shared/lib/flags/server";
 import { createClient } from "@/shared/lib/supabase/server";
 
 jest.mock("server-only", () => ({}), { virtual: true });
+jest.mock("@supabase/ssr");
+jest.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [], set: jest.fn() }) }));
 jest.mock("@/shared/lib/supabase/server");
+jest.mock("@/shared/lib/flags/server", () => ({ evaluateFlag: jest.fn() }));
 jest.mock("@/shared/lib/server", () => ({
   evaluateFlag: jest.fn(),
   ...jest.requireActual("@/shared/lib/auth/misty-membership"),
   ...jest.requireActual("@/shared/lib/auth/misty-gateway"),
+  ...jest.requireActual("@/shared/lib/auth/website-origin"),
 }));
 
 const origin = "https://preview.example.test";
@@ -86,7 +95,8 @@ beforeEach(() => {
   };
   rows.clear();
   jest.clearAllMocks();
-  jest.mocked(evaluateFlag).mockResolvedValue(true);
+  jest.mocked(evaluateFlag).mockImplementation(async (flag) => flag === "MISTMatch");
+  jest.mocked(evaluateMembershipFlag).mockResolvedValue(true);
   gateway.mockReset();
   signIn();
   jest.mocked(createClient).mockResolvedValue({ auth } as unknown as Awaited<ReturnType<typeof createClient>>);
@@ -289,4 +299,113 @@ it("blocks an in-flight confirmation from restoring an unlinked identity", async
   });
   expect((await confirm()).status).toBe(409);
   expect(await (await GET()).json()).toEqual({ linked: false, status: "unlinked" });
+});
+
+it("reads fresh CMS roles for the linked website account and denies stale or unavailable grants", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  gateway.mockImplementation(async (request) => {
+    expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/cms-access`);
+    return Response.json({ issuer, active: true, roles: ["engineering-page"] });
+  });
+  await expect(getMistyCmsAccess()).resolves.toEqual({ userId, roles: ["engineering-page"] });
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: [] }));
+  await expect(getMistyCmsAccess()).resolves.toEqual({ userId, roles: [] });
+  gateway.mockResolvedValueOnce(Response.json({ issuer: "misty:production", active: true, roles: ["engineering-page"] }));
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, roles: [] }));
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+  gateway.mockResolvedValueOnce(Response.json({}, { status: 503 }));
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+
+  gateway.mockClear();
+  signIn(otherUserId);
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+  expect(gateway).not.toHaveBeenCalled();
+});
+
+it.each([
+  { active: true, roles: ["engineering-page"], enabled: true, canEdit: true },
+  { active: true, roles: ["unknown-role"], enabled: true, canEdit: false },
+  { active: true, roles: [], enabled: true, canEdit: false },
+  { active: false, roles: [], enabled: true, canEdit: false },
+  { active: true, roles: ["engineering-page"], enabled: false, canEdit: false },
+])("shows website editing only with a current recognized grant and an enabled CMS (%j)", async ({
+  active, roles, enabled, canEdit,
+}) => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  jest.mocked(evaluateFlag).mockImplementation(async (flag) => flag === "MISTMatch" || enabled);
+  gateway.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname;
+    if (path === `/v1/auth/people/${personId}/cms-access`) {
+      return Response.json({ issuer, active, roles });
+    }
+    expect(path).toBe(`/v1/auth/people/${personId}/status`);
+    return Response.json({ issuer, active: true });
+  });
+
+  const response = await GET();
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(await response.json()).toEqual({
+    linked: true, status: "active", ...(canEdit ? { canEditWebsite: true } : {}),
+  });
+  expect(gateway).toHaveBeenCalledTimes(enabled ? 2 : 1);
+});
+
+it("provisions a Payload identity only for recognized live grants", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  const configuration = PayloadUsers.auth;
+  if (!configuration || typeof configuration !== "object") throw new Error("Missing Payload auth configuration");
+  const authenticate = configuration.strategies?.[0]?.authenticate;
+  if (!authenticate) throw new Error("Missing Misty CMS auth strategy");
+
+  const find = jest.fn().mockResolvedValue({ docs: [] });
+  const create = jest.fn().mockResolvedValue({ id: 7, email: `${userId}@website-account.invalid` });
+  const args = { payload: { find, create }, headers: new Headers() } as unknown as Parameters<typeof authenticate>[0];
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: ["unknown-role"] }));
+  await expect(authenticate(args)).resolves.toEqual({ user: null });
+  expect(find).not.toHaveBeenCalled();
+  expect(create).not.toHaveBeenCalled();
+
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: ["engineering-page"] }));
+  await expect(authenticate(args)).resolves.toMatchObject({
+    user: { id: 7, collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["engineering-page"] },
+  });
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({
+    collection: "cms-users",
+    data: { email: `${userId}@website-account.invalid` },
+  }));
+
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: [] }));
+  await expect(authenticate(args)).resolves.toEqual({ user: null });
+  expect(create).toHaveBeenCalledTimes(1);
+});
+
+it("requires a new website sign-in when the editor reopens the CMS after logout", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: ["engineering-page"] }));
+  const configuration = PayloadUsers.auth;
+  const authenticate = typeof configuration === "object" && configuration.strategies?.[0]?.authenticate;
+  if (!authenticate) throw new Error("Missing Misty CMS auth strategy");
+  const payload = {
+    find: jest.fn().mockResolvedValue({ docs: [{ id: 7, email: `${userId}@website-account.invalid` }] }),
+  };
+  const args = { payload, headers: new Headers() } as unknown as Parameters<typeof authenticate>[0];
+  await expect(authenticate(args)).resolves.toMatchObject({ user: { id: 7, collection: "cms-users" } });
+
+  const signOut = jest.fn()
+    .mockResolvedValueOnce({ error: new Error("auth temporarily unavailable") })
+    .mockImplementationOnce(async () => {
+      signIn(null);
+      return { error: null };
+    });
+  jest.mocked(createServerClient).mockReturnValue({
+    auth: { signOut },
+  } as unknown as ReturnType<typeof createServerClient>);
+  expect((await signOutWebsite()).status).toBe(500);
+  expect((await signOutWebsite()).status).toBe(200);
+
+  gateway.mockClear();
+  await expect(authenticate(args)).resolves.toEqual({ user: null });
+  expect(gateway).not.toHaveBeenCalled();
+  expect(payload.find).toHaveBeenCalledTimes(1);
 });

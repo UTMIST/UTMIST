@@ -1,8 +1,8 @@
 import type { CollectionConfig } from "payload";
 
-const isAuthenticated: NonNullable<CollectionConfig["access"]>["create"] = ({
-  req,
-}) => Boolean(req.user);
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
+
+const editProofs = cmsEditor("proofs");
 
 export const Proofs: CollectionConfig = {
   slug: "proofs",
@@ -10,15 +10,15 @@ export const Proofs: CollectionConfig = {
     singular: "CMS proof",
     plural: "CMS proofs",
   },
-  admin: { hidden: true,
+  admin: { group: "Operations", hidden: hideWithoutCmsRole("proofs"),
     defaultColumns: ["title", "status", "updatedAt"],
     useAsTitle: "title",
   },
   access: {
-    create: isAuthenticated,
-    delete: isAuthenticated,
-    read: () => true,
-    update: isAuthenticated,
+    create: editProofs,
+    delete: editProofs,
+    read: publishedOrCmsEditor("proofs", "status"),
+    update: editProofs,
   },
   fields: [
     {

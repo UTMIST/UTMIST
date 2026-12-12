@@ -15,11 +15,9 @@ continues using static content under the reader policy.
 The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
-Posts, People and Startups. **Administration** holds CMS users. The foundation
-collections `proofs` and `content-sections` are hidden from the admin navigation.
-
-Group labels organize the dashboard. Existing `cms-users` access applies
-across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
+Posts, People and Startups. **Operations** holds the foundation collections
+`proofs` and `content-sections`. Each editor sees the entries covered by their
+[Misty grants](#editor-permissions).
 
 ## Routes
 
@@ -30,9 +28,62 @@ across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
 | `/cms-api/cms-graphql` | Payload GraphQL endpoint |
 | `/cms-graphql-playground` | Payload GraphQL playground |
 
-The existing recruitment dashboard remains at `/admin`. Payload uses its own
-`cms-users` authentication collection and does not reuse Supabase member
-sessions.
+The recruitment dashboard stays at `/admin`. Website editors sign in with
+their existing website account and choose **Edit website** on `/profile` to
+open `/cms`. The link appears after they [link Misty on their profile](auth/Misty.md)
+and Misty confirms a recognized CMS role.
+
+## Editor permissions
+
+Enable [CMS-Access](#availability-flag-443) for `/cms` and `MISTMatch` for
+account linking and CMS membership. Provision the website gateway key with
+`cms:read` alongside its login scopes. On CMS authentication the website
+looks up current roles for the stored Misty UUID in the pinned environment.
+An unlinked or inactive person, an unavailable lookup, or the absence of a
+recognized role denies editor access. Use the website profile for account
+management. The CMS **Log out** control ends the website session and takes
+you to the website sign-in page. Reopening `/cms` requires signing in again.
+
+Each CMS content collection has its own role. A role grants access to the
+entire collection, including every record in Pages for `website-pages`.
+Site Settings is a Payload global with its own role.
+
+| Misty role ID | Payload collection or global |
+| --- | --- |
+| `engineering-page` | Projects (`projects`) |
+| `website-pages` | Pages (`pages`), all page records |
+| `careers` | Careers (`careers`) |
+| `events` | Events (`events`) |
+| `media` | Media (`media`) |
+| `partners` | Sponsors and partners (`partners`) |
+| `people` | People (`people`) |
+| `posts` | Article links (`posts`) |
+| `startups` | Startup listings (`startups`) |
+| `site-settings` | Site Settings (`site-settings` global) |
+| `content-sections` | Content Sections (`content-sections`) |
+| `proofs` | CMS Proofs (`proofs`) |
+
+These are the IDs the website accepts. Misty's registry starts empty in each
+environment. A Misty operator registers each role against an existing team's
+UUID. The owning team determines which VPs can manage grants. The role ID
+determines what content the editor can access. For example, registering
+`engineering-page` to Engineering lets its VPs grant access to Projects.
+
+Once a role is registered, the owning team's active executives or a Misty
+superuser can use `/cms-access grant` and `/cms-access revoke` with the
+member's Discord account and the role ID. The editor links Misty from their
+website profile, then opens `/cms`.
+
+Navigation shows collections covered by current grants. Payload enforces the
+same scope on draft reads, version history, saves, publishing, and deletes,
+including direct API calls. Published public content continues to use anonymous
+access. Related collections require their own roles. Revocation or unlinking
+affects the next request.
+
+Payload creates an internal account row on the first successful editor request
+to support preferences and account IDs. It uses the website user ID as a stable
+identity. Existing Payload password accounts and first-user registration are
+disabled. Site and recruitment roles follow their existing policies.
 
 ## Availability flag (#443)
 
@@ -76,18 +127,10 @@ values, and stale cached definitions deny access. Keep the existing
 `VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING=1` build setting so embedded
 definitions cannot become a fallback.
 
-When enabled, Payload's editor authentication and collection permissions still
-apply. `Proofs.access.read` permits anonymous reads, including drafts; it is
-the original foundation smoke-test collection. `content-sections` exposes only
-published records to anonymous/non-editor readers. Only authenticated
-`cms-users` editors may create, update, or delete content sections; they may
-also read drafts. The public reader always uses anonymous access, even when
-the visitor has an editor cookie. See [read and write policy](ContentReader.md#read-and-write-policy).
-The availability flag does not restrict those reads to Angela or other editors.
-Keep Production Off while the foundation is unfinished. Enable Development or
-Preview only for intended testing with synthetic data. No verified per-person
-targeting is implemented; the evaluator uses anonymous server context and does
-not accept identity claims from request bodies or cookies.
+The flag gates availability. Individual edit permissions come from [current
+Misty grants](#editor-permissions). The public reader runs with anonymous access,
+including for visitors who are also editors. See the [public read
+policy](ContentReader.md#read-and-write-policy).
 
 ### Dashboard configuration
 
@@ -117,7 +160,7 @@ overrides, keep the deployment unchanged, and:
    queries/mutations and OPTIONS, and playground GET/HEAD. Expect 404, no CMS
    content, and no Payload/database calls in the runtime logs.
 2. Set On; record the time until subsequent requests render the editor login.
-   Authenticate a synthetic editor and read/write a synthetic proof. Confirm an
+   Link a synthetic editor account, grant `proofs` in Misty, and read/write a synthetic proof. Confirm an
    unauthenticated write still fails through Payload's collection permissions.
 3. Leave that editor open and set Off. Record propagation time; repeat direct
    API requests with the same session and submit an action from the open editor.
@@ -191,9 +234,8 @@ editor walkthrough and source selection are documented in the
 `CMS-Access` remains a separate availability gate. Connecting the database does
 not enable the dashboard. In Preview, enabling the flag also opts the homepage
 into the hosted content reader; Production always keeps static homepage content.
-Keep Production Off until an intended editor is bootstrapped through a
-controlled server-side operation; do not publicly expose an empty CMS's
-first-user form.
+Keep Production Off until an intended editor has linked their account and
+verified the necessary CMS grants on Preview.
 
 ### Hosted migrations
 
@@ -300,9 +342,8 @@ the local Toolbar on a frontend page to override `CMS-Access` to On. Clear the
 override when finished. A valid signed override can opt in locally even without
 provider credentials; an arbitrary cookie cannot.
 
-Once enabled, open `http://localhost:3000/cms`. Payload prompts you to create
-the first editor when the database has no CMS users. Sign in to open the
-editorial collections from the dashboard.
+Once enabled, sign in to the website, link Misty under `/profile`, and open
+`http://localhost:3000/cms`. The dashboard shows the granted collections.
 
 Records can be created directly in the dashboard. To load the existing public
 content into an empty local database, apply migrations and run
