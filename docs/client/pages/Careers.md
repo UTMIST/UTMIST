@@ -29,11 +29,12 @@ or job; publish the page and each job to make the changes public.
 
 The seed creates Careers records from the current static listings and relates
 them to a newly seeded Careers page. It can update the default introduction and
-backfill the ordered relationship on an existing page only when the page is
-published, has no draft or listings, and its `createdAt` and `updatedAt` match.
-Edited pages and existing selections are preserved. Editors can manage the
-introduction and relationship in **Website → Pages → Careers** and individual
-roles in **Careers**.
+backfill the ordered relationship only on an existing, published page that
+still matches the original seed introduction and has exactly one published
+version matching that legacy seed. Timestamp equality is not used as evidence
+that a page is untouched. Drafts, edited pages, and existing selections are
+preserved. Editors can manage the introduction and relationship in
+**Website → Pages → Careers** and individual roles in **Careers**.
 
 ## Listing behavior
 

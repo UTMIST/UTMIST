@@ -15,13 +15,21 @@ type StoredRecord = {
 
 const createFakePayload = (initialGlobalVersions: unknown[] = []) => {
   const records: StoredRecord[] = [];
+  const pageVersions: Array<{
+    parent: number | string;
+    version: Record<string, unknown>;
+  }> = [];
   let settings: Record<string, unknown> = {};
   const globalVersions = [...initialGlobalVersions];
 
   const payload: SeedPayload = {
     async create({ collection, data }) {
+      const id = records.length + 1;
       records.push({ collection, data });
-      return { id: records.length };
+      if (collection === "pages") {
+        pageVersions.push({ parent: id, version: data });
+      }
+      return { id };
     },
     async find({ collection, where }) {
       const [field, condition] = Object.entries(where)[0];
@@ -36,12 +44,24 @@ const createFakePayload = (initialGlobalVersions: unknown[] = []) => {
           : [],
       };
     },
+    async findVersions({ where, limit }) {
+      const parent = where.parent.equals;
+      return {
+        docs: pageVersions
+          .filter((version) => version.parent === parent)
+          .slice(0, limit)
+          .map(({ version }) => ({ version })),
+      };
+    },
     async update({ collection, id, data }) {
       const record = records[Number(id) - 1];
       if (!record || record.collection !== collection) {
         throw new Error("Missing seed record");
       }
       record.data = { ...record.data, ...data };
+      if (collection === "pages") {
+        pageVersions.push({ parent: id, version: record.data });
+      }
       return record.data;
     },
     async findGlobalVersions() {
@@ -164,7 +184,7 @@ describe("Payload public content seed", () => {
     ]));
   });
 
-  it("updates the default Careers copy and relationship only on an untouched published page", async () => {
+  it("backfills the original published Careers seed despite a one-millisecond timestamp difference", async () => {
     const fake = createFakePayload();
     const originalPage = {
       title: "Careers",
@@ -177,7 +197,7 @@ describe("Payload public content seed", () => {
       careerListings: [],
       _status: "published",
       createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.001Z",
     };
     await fake.payload.create({
       collection: "pages",
@@ -215,7 +235,7 @@ describe("Payload public content seed", () => {
       careerListings: [],
       _status: "published",
       createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-02T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
     };
     const fake = createFakePayload();
     await fake.payload.create({
@@ -233,6 +253,47 @@ describe("Payload public content seed", () => {
 
     expect(result.updated).toBe(0);
     expect(careersPage?.data).toMatchObject(editedPage);
+  });
+
+  it("preserves an intentionally empty listing on an edited legacy-looking Careers page", async () => {
+    const fake = createFakePayload();
+    const originalPage = {
+      title: "Careers",
+      slug: "careers",
+      template: "careers",
+      introduction: {
+        heading: "Careers",
+        description: "Help shape the future of AI and ML at UTMIST",
+      },
+      careerListings: [],
+      _status: "published",
+    };
+    const created = await fake.payload.create({
+      collection: "pages",
+      data: originalPage,
+      draft: false,
+      overrideAccess: true,
+    });
+    await fake.payload.update({
+      collection: "pages",
+      id: created.id,
+      data: { faq: [{ question: "When can I apply?", answer: "Check back soon." }] },
+      draft: false,
+      overrideAccess: true,
+    });
+
+    const result = await seedPublicContent(fake.payload);
+    const careersPage = fake.records.find(
+      ({ collection, data }) =>
+        collection === "pages" && data.slug === "careers",
+    );
+
+    expect(result.updated).toBe(0);
+    expect(careersPage?.data).toMatchObject({
+      ...originalPage,
+      careerListings: [],
+      faq: [{ question: "When can I apply?", answer: "Check back soon." }],
+    });
   });
 
   it("does not backfill an unpublished Careers draft", async () => {

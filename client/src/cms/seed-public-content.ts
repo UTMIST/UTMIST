@@ -38,9 +38,29 @@ export interface SeedPayload {
     docs: Array<{
       id: number | string;
       _status?: string | null;
+      title?: string;
+      slug?: string;
+      template?: string;
+      introduction?: { heading?: string; description?: string };
       careerListings?: unknown[] | null;
-      createdAt?: string;
-      updatedAt?: string;
+    }>;
+  }>;
+  findVersions(args: {
+    collection: "pages";
+    limit: 2;
+    overrideAccess: true;
+    pagination: false;
+    where: Record<string, { equals: unknown }>;
+  }): Promise<{
+    docs: Array<{
+      version: {
+        _status?: string | null;
+        title?: string;
+        slug?: string;
+        template?: string;
+        introduction?: { heading?: string; description?: string };
+        careerListings?: unknown[] | null;
+      };
     }>;
   }>;
   update(args: {
@@ -86,6 +106,20 @@ const published = <T extends Record<string, unknown>>(data: T) => ({
 });
 
 const isHttpUrl = (value: string) => /^https?:\/\//.test(value);
+
+const isLegacySeededCareersPage = (page: {
+  title?: string;
+  slug?: string;
+  template?: string;
+  introduction?: { heading?: string; description?: string };
+  careerListings?: unknown[] | null;
+}) =>
+  page.title === "Careers" &&
+  page.slug === "careers" &&
+  page.template === "careers" &&
+  page.introduction?.heading === "Careers" &&
+  page.introduction.description === "Help shape the future of AI and ML at UTMIST" &&
+  (!Array.isArray(page.careerListings) || page.careerListings.length === 0);
 
 async function createIfMissing(
   payload: SeedPayload,
@@ -308,18 +342,25 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
   });
   const careersPage = careersPageResult.docs[0];
   const careersSeedPage = pageSeedData.find(({ slug }) => slug === "careers");
-  const hasNoCareerListings =
-    !Array.isArray(careersPage?.careerListings) ||
-    careersPage.careerListings.length === 0;
+  const careersPageVersions = careersPage
+    ? await payload.findVersions({
+        collection: "pages",
+        limit: 2,
+        overrideAccess: true,
+        pagination: false,
+        where: { parent: { equals: careersPage.id } },
+      })
+    : { docs: [] };
   const isUntouchedPublishedPage =
     careersPage?._status === "published" &&
-    typeof careersPage.createdAt === "string" &&
-    careersPage.createdAt === careersPage.updatedAt;
+    isLegacySeededCareersPage(careersPage) &&
+    careersPageVersions.docs.length === 1 &&
+    careersPageVersions.docs[0].version._status === "published" &&
+    isLegacySeededCareersPage(careersPageVersions.docs[0].version);
   if (
     careersPage &&
     careersSeedPage &&
     careerListingIds.length > 0 &&
-    hasNoCareerListings &&
     isUntouchedPublishedPage
   ) {
     await payload.update({

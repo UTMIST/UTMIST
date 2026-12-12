@@ -88,18 +88,21 @@ backup before reconciling that database.
 The seed imports the public JSON/TypeScript data listed in
 `src/cms/seed-data.ts`. It creates published records only when their stable key
 is absent. Re-running it reports existing records and preserves editor changes.
-The Careers page gets one guarded relationship backfill: only a published page
-with no draft, no listings, and matching `createdAt`/`updatedAt` is linked to
-the seeded roles. The update changes only `careerListings`. It does not delete
-records and never reads `applicants.json`.
+The Careers page gets one guarded legacy-seed backfill. It applies only when
+the current published page and its sole published version both match the
+original Careers seed content, with no linked roles or later edits. Timestamps
+alone do not establish seed provenance. The backfill updates the introduction
+and links the seeded roles; it does not delete records or read
+`applicants.json`.
 
 The seed currently transfers the structured collection sources, page
 introductions, Home FAQ/impact content, startup/partner/person identities, the
 four Events page featured cards and their ordered page relationship, the
 Careers page's ordered relationship to seeded roles, and site settings. Page
 relationships are included when the page is first created. The Careers
-relationship backfill only touches an unchanged, published page with no draft
-or existing listings; other existing pages remain unchanged. Page-specific
+relationship backfill only touches the unchanged original seeded publication
+with no draft or existing listings; other existing pages remain unchanged.
+Page-specific
 long-form sections remain in code and stay the public source of truth until
 the content-transfer work connects and verifies each template.
 
