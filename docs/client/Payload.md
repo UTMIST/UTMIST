@@ -34,28 +34,49 @@ profile](auth/Misty.md).
 
 ## Editor permissions
 
-Enable `MISTMatch` for account linking and CMS membership, and provision the
-website gateway key with `cms:read` alongside its login scopes. A VP grants
-roles in Misty using `/cms-access grant`. On CMS authentication the website
+Enable [CMS-Access](#availability-flag-443) for `/cms` and `MISTMatch` for
+account linking and CMS membership. Provision the website gateway key with
+`cms:read` alongside its login scopes. On CMS authentication the website
 looks up current roles for the stored Misty UUID in the pinned environment.
 An unlinked or inactive person, an unavailable lookup, or the absence of a
 recognized role denies editor access. Use the website profile for account
 management and sign-out.
 
-| Misty role ID | Payload access |
+Each CMS content collection has its own role. A role grants access to the
+entire collection, including every record in Pages for `website-pages`.
+Site Settings is a Payload global with its own role.
+
+| Misty role ID | Payload collection or global |
 | --- | --- |
-| `engineering-page` | Projects |
-| `website-pages` | All records in Pages |
-| `careers`, `events`, `media`, `partners`, `people`, `posts`, `startups` | The corresponding collection |
-| `site-settings` | Site Settings global |
-| `content-sections`, `proofs` | The corresponding operations collection |
+| `engineering-page` | Projects (`projects`) |
+| `website-pages` | Pages (`pages`), all page records |
+| `careers` | Careers (`careers`) |
+| `events` | Events (`events`) |
+| `media` | Media (`media`) |
+| `partners` | Sponsors and partners (`partners`) |
+| `people` | People (`people`) |
+| `posts` | Article links (`posts`) |
+| `startups` | Startup listings (`startups`) |
+| `site-settings` | Site Settings (`site-settings` global) |
+| `content-sections` | Content Sections (`content-sections`) |
+| `proofs` | CMS Proofs (`proofs`) |
+
+These are the IDs the website accepts. Misty's registry starts empty in each
+environment. A Misty operator registers each role against an existing team's
+UUID. The owning team determines which VPs can manage grants. The role ID
+determines what content the editor can access. For example, registering
+`engineering-page` to Engineering lets its VPs grant access to Projects.
+
+Once a role is registered, the owning team's active executives or a Misty
+superuser can use `/cms-access grant` and `/cms-access revoke` with the
+member's Discord account and the role ID. The editor links Misty from their
+website profile, then opens `/cms`.
 
 Navigation shows collections covered by current grants. Payload enforces the
 same scope on draft reads, version history, saves, publishing, and deletes,
 including direct API calls. Published public content continues to use anonymous
-access. A role on one collection does not extend to its related collections.
-Coordinate role IDs and owning teams with the Misty operator before granting
-access. Revocation or unlinking affects the next request.
+access. Related collections require their own roles. Revocation or unlinking
+affects the next request.
 
 Payload creates an internal account row on the first successful editor request
 to support preferences and account IDs. It uses the website user ID as a stable

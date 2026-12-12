@@ -2,6 +2,9 @@
 
 The **Misty account** card on `/profile` lets someone link their Misty membership to an existing website account. They sign in with Supabase, enter their primary Misty email, then submit the six-digit code from that mailbox in the same website session. Linking keeps the same Supabase user ID and any records associated with it. Website sign-up, sign-in, password reset, and recruitment operate independently of the gateway.
 
+CMS editors use the same linked website account to open `/cms`. Access depends
+on their current [Misty grants for each collection](../Payload.md#editor-permissions).
+
 `/api/auth/misty` exchanges the code over Misty's server-to-server API. Start, confirm, and status responses must match the environment's pinned issuer. Confirmation also requires a fresh active status for the returned Misty person UUID. The endpoint checks the same-origin browser POST and uses Vercel's `x-vercel-forwarded-for` for the client IP on hosted deployments. [Misty gateway contract](https://github.com/UTMIST/Misty/blob/main/services/gateway/docs/API.md#email-login)
 
 ## Link lifecycle
