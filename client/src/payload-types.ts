@@ -78,7 +78,6 @@ export interface Config {
     startups: Startup;
     'cms-users': CmsUser;
     'content-sections': ContentSection;
-    proofs: Proof;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -97,7 +96,6 @@ export interface Config {
     startups: StartupsSelect<false> | StartupsSelect<true>;
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
     'content-sections': ContentSectionsSelect<false> | ContentSectionsSelect<true>;
-    proofs: ProofsSelect<false> | ProofsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -578,18 +576,6 @@ export interface ContentSection {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "proofs".
- */
-export interface Proof {
-  id: number;
-  title: string;
-  message: string;
-  status: 'draft' | 'published';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -655,10 +641,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'content-sections';
         value: number | ContentSection;
-      } | null)
-    | ({
-        relationTo: 'proofs';
-        value: number | Proof;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1111,17 +1093,6 @@ export interface ContentSectionsSelect<T extends boolean = true> {
         description?: T;
         id?: T;
       };
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "proofs_select".
- */
-export interface ProofsSelect<T extends boolean = true> {
-  title?: T;
-  message?: T;
   status?: T;
   updatedAt?: T;
   createdAt?: T;

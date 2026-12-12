@@ -77,7 +77,7 @@ or session is reused. OAuth provider/SMTP secrets are not copied by branching;
 configure testing providers separately if a feature needs them.
 
 For CMS content, an authorized testing administrator bootstraps an editor and
-uses the existing proof/content collections. The hosted editor/access/flag
+uses synthetic records in editorial collections. The hosted editor/access/flag
 walkthrough remains in [#495](https://github.com/UTMIST/UTMIST/issues/495).
 Keep Production CMS access Off during that foundation work.
 

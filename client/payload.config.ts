@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { buildConfig } from "payload";
 
 import { PayloadUsers } from "./src/cms/collections/PayloadUsers.ts";
-import { Proofs } from "./src/cms/collections/Proofs.ts";
 import { ContentSections } from "./src/cms/collections/ContentSections.ts";
 import { Careers } from "./src/cms/collections/Careers.ts";
 import { Events } from "./src/cms/collections/Events.ts";
@@ -48,7 +47,6 @@ export default buildConfig({
     Startups,
     PayloadUsers,
     ContentSections,
-    Proofs,
   ],
   bin: [
     {
