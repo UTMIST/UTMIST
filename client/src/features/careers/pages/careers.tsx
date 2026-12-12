@@ -1,6 +1,17 @@
 import "@/styles/careers.css";
-import Link from "next/link";
 import Image from "next/image";
+import {
+  BookOpen,
+  CalendarDays,
+  Code2,
+  FlaskConical,
+  Handshake,
+  Megaphone,
+  Newspaper,
+  Rocket,
+  Server,
+  Users,
+} from "lucide-react";
 
 import { FlutedGlassBackground, PillLink, Section } from "@/shared/ui";
 import {
@@ -11,6 +22,19 @@ import {
 import { partitionCareerListings, readCareersPage } from "@/features/careers/lib/careers-page";
 import { isWebRedesignEnabled } from "@/shared/lib/server";
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
+
+const departmentIcons = [
+  BookOpen,
+  Code2,
+  Server,
+  FlaskConical,
+  Rocket,
+  CalendarDays,
+  Users,
+  Handshake,
+  Newspaper,
+  Megaphone,
+] as const;
 
 export default async function CareersPage() {
     if (!(await isWebRedesignEnabled())) {
@@ -122,20 +146,25 @@ export default async function CareersPage() {
                 <p>Explore the teams that make our community and programs possible.</p>
             </div>
             <div className="careers-departments__grid">
-                {careerDepartments.map((department, index) => (
-                    <article
-                        className={`careers-department-card careers-department-card--${(index % 3) + 1}`}
-                        key={department.name}
-                    >
-                        <div>
-                            <h3>{department.name}</h3>
-                            <p>{department.description}</p>
-                        </div>
-                        <a href="#open-positions" aria-label={`Explore ${department.name} roles`}>
-                            Explore roles <span aria-hidden="true">↗</span>
-                        </a>
-                    </article>
-                ))}
+                {careerDepartments.map((department, index) => {
+                    const DepartmentIcon = departmentIcons[index];
+                    return (
+                        <article className="careers-department-card" key={department.name}>
+                            <header className={`careers-department-card__header careers-department-card__header--${(index % 3) + 1}`}>
+                                <span className="careers-department-card__icon">
+                                    <DepartmentIcon size={22} strokeWidth={1.7} aria-hidden="true" />
+                                </span>
+                                <h3>{department.name}</h3>
+                            </header>
+                            <div className="careers-department-card__body">
+                                <p>TBD</p>
+                                <span className="careers-department-card__destination">
+                                    Learn more — TBD
+                                </span>
+                            </div>
+                        </article>
+                    );
+                })}
             </div>
         </Section>
 
@@ -192,9 +221,9 @@ export default async function CareersPage() {
                         community.
                     </p>
                 </div>
-                <Link className="careers-general__link" href="/events">
-                    Explore events
-                </Link>
+                <span className="careers-general__destination">
+                    Registration link: TBD
+                </span>
             </div>
         </Section>
 
@@ -209,9 +238,30 @@ export default async function CareersPage() {
                     <li key={period}>
                         <span className="careers-timeline__number">0{index + 1}</span>
                         <h3>{period}</h3>
+                        <dl>
+                            <div>
+                                <dt>Roles</dt>
+                                <dd>TBD</dd>
+                            </div>
+                            <div>
+                                <dt>Application steps</dt>
+                                <dd>TBD</dd>
+                            </div>
+                        </dl>
                     </li>
                 ))}
             </ol>
+        </Section>
+
+        <Section className="careers-faq" aria-labelledby="careers-faq-title">
+            <div className="careers-section-heading">
+                <p className="careers-eyebrow">Questions</p>
+                <h2 id="careers-faq-title">Frequently Asked Questions</h2>
+            </div>
+            <details className="careers-faq__item">
+                <summary>FAQ content: TBD</summary>
+                <p>Approved question and answer copy: TBD</p>
+            </details>
         </Section>
     </main>
 }

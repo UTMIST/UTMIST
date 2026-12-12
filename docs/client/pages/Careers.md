@@ -49,10 +49,12 @@ submission in Payload. If there are no open roles, the page displays a
 check-back message; any closed roles remain visible below it. With no listings,
 the closed section is omitted.
 
-The page also presents the Careers design's team introduction, department
-directory, general-member events link, and recruitment timeline. Department
-cards link to the current open-positions section; applicant profiles and
-submissions are not collected on this route.
+The redesigned page also presents the team introduction and department
+directory, a general-member registration callout, a recruitment timeline, and a
+native FAQ disclosure. Department destinations, the registration destination,
+recruitment roles and application steps, and FAQ copy are explicitly marked
+`TBD` until approved; placeholder destinations are not clickable. Applicant
+profiles and submissions are not collected on this route.
 
 ## Accessibility and presentation
 

@@ -2,8 +2,10 @@
 
 `src/styles/careers.css` styles the public `/careers` route. The page uses a
 branded image-backed hero, responsive community-photo strip, two-column team
-introduction, gradient department cards, open and closed position rows, a
-general-member callout, and a recruitment timeline.
+introduction, gradient department card headers with white copy panels, open and
+closed position rows, a general-member callout, recruitment timeline, and FAQ
+disclosure. Unconfirmed destination and content placeholders are non-clickable
+and visibly marked `TBD`.
 
 When `Web-Redesign` is off, `src/styles/careers-legacy.css` scopes the retained
 static Careers presentation to its route.

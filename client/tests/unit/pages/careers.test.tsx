@@ -72,10 +72,17 @@ describe('Careers Page', () => {
   });
 
   it('reads and renders the redesigned Careers page when Web-Redesign is enabled', async () => {
-    render(await CareersPage());
+    const { container, getByRole, getByText } = render(await CareersPage());
 
     expect(mockReadCareersPage).toHaveBeenCalledTimes(1);
     expect(mockIsWebRedesignEnabled).toHaveBeenCalledTimes(1);
+    expect(container.querySelectorAll('.careers-department-card')).toHaveLength(10);
+    expect(container.querySelectorAll('.careers-department-card__destination')).toHaveLength(10);
+    expect(container.querySelectorAll('.careers-department-card a')).toHaveLength(0);
+    expect(getByText('Registration link: TBD')).toBeInTheDocument();
+    expect(getByRole('heading', { name: 'Frequently Asked Questions' })).toBeInTheDocument();
+    expect(getByText('FAQ content: TBD')).toBeInTheDocument();
+    expect(container.querySelectorAll('.careers-timeline__list dd')).toHaveLength(2);
   });
 
   it('renders the open-positions empty state when no positions are available', async () => {
