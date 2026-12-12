@@ -524,4 +524,62 @@ describe("fixture recruitment adapter", () => {
     });
     expect(available.map((slot) => slot.id)).toContain(engineeringOpenSlotId);
   });
+
+  it("allows booking a new interview after a completed interview while preserving the prior record", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2026-09-26T12:00:00.000Z"),
+    });
+
+    await adapter.transitionApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+      stage: ApplicationStage.Interviewed,
+    });
+    await adapter.transitionApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+      stage: ApplicationStage.Waitlisted,
+    });
+
+    const slots = await adapter.listAvailability({
+      candidateId: caseyId,
+      applicationId: caseyApplicationId,
+    });
+    expect(slots.map((slot) => slot.id)).toContain(engineeringOpenSlotId);
+
+    const nextBooking = await adapter.bookInterview({
+      candidateId: caseyId,
+      applicationId: caseyApplicationId,
+      slotId: engineeringOpenSlotId,
+    });
+    expect(nextBooking.slotId).toBe(engineeringOpenSlotId);
+    expect(nextBooking.status).toBe(InterviewBookingStatus.Confirmed);
+
+    // Both reviewer and candidate views surface the new October booking as current.
+    const reviewerView = await adapter.getReviewerApplication({
+      reviewerId: engineeringReviewerId,
+      applicationId: caseyApplicationId,
+    });
+    expect(reviewerView.application.stage).toBe(
+      ApplicationStage.InterviewScheduled,
+    );
+    expect(reviewerView.interview?.id).toBe(nextBooking.id);
+    expect(reviewerView.interview?.slotId).toBe(engineeringOpenSlotId);
+
+    const candidateViews = await adapter.listCandidateApplications(caseyId);
+    const caseyView = candidateViews.find(
+      (view) => view.id === caseyApplicationId,
+    );
+    expect(caseyView?.interview?.id).toBe(nextBooking.id);
+    expect(caseyView?.interview?.slotId).toBe(engineeringOpenSlotId);
+
+    // The completed September booking remains preserved as a started record (Conflict, not NotFound).
+    await expect(
+      adapter.cancelInterview({
+        candidateId: caseyId,
+        applicationId: caseyApplicationId,
+        bookingId: caseyBookingId,
+      }),
+    ).rejects.toMatchObject({ code: RecruitmentErrorCode.Conflict });
+  });
 });
