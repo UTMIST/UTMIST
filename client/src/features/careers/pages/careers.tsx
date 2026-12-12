@@ -79,7 +79,7 @@ export default async function CareersPage() {
         <section className="careers-hero" aria-labelledby="careers-title">
             <FlutedGlassBackground
                 className="careers-hero-backdrop"
-                motionToggleClassName="careers-hero-motion-toggle absolute bottom-4 right-4 z-10"
+                motionToggleClassName="careers-hero-motion-toggle absolute right-4 top-4 z-10"
                 priority
                 showMotionToggle
             />
