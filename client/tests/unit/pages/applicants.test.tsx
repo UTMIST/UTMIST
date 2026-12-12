@@ -90,6 +90,45 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
   });
 
+  it("keeps applicant rows visible when Apply filters is clicked twice with identical values", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
+
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+
+    // Clicking Apply filters on the unchanged default filters must not stick on Loading
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText("Alice Candidate")).toBeInTheDocument();
+    expect(screen.queryByText(/loading applications/i)).not.toBeInTheDocument();
+
+    // Applying a search once, then clicking Apply filters a second time with the same search
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "Casey" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(await screen.findByText("Casey Candidate")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText("Casey Candidate")).toBeInTheDocument();
+    expect(screen.queryByText(/loading applications/i)).not.toBeInTheDocument();
+  });
+
+  it("initializes the queue from initialReviewerId so returning from detail preserves department scope", async () => {
+    const adapter = createTestAdapter();
+    render(
+      <ApplicantsDashboard
+        adapter={adapter}
+        initialReviewerId={recruitmentFixtureSeed.reviewers[1].id}
+      />,
+    );
+
+    expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
+    expect(screen.getByText(/reviewing as/i)).toHaveTextContent(
+      /adrian academic/i,
+    );
+  });
+
   it("renders the empty state for unmatched filters and restores results on Clear filters", async () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);

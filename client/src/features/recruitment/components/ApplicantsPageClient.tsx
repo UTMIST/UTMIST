@@ -25,12 +25,14 @@ import {
 export interface ApplicantsPageClientProps {
   adapter?: RecruitmentAdapter;
   reviewerId?: ReviewerId;
+  initialReviewerId?: ReviewerId;
   reviewers?: readonly ReviewerProfile[];
 }
 
 export default function ApplicantsPageClient({
   adapter,
   reviewerId,
+  initialReviewerId,
   reviewers = recruitmentFixtureSeed.reviewers,
 }: ApplicantsPageClientProps) {
   const resolvedAdapter = useMemo(
@@ -39,7 +41,7 @@ export default function ApplicantsPageClient({
   );
 
   const [activeReviewerId, setActiveReviewerId] = useState<ReviewerId>(
-    reviewerId ?? reviewers[0]?.id ?? DEFAULT_FIXTURE_REVIEWER_ID,
+    reviewerId ?? initialReviewerId ?? reviewers[0]?.id ?? DEFAULT_FIXTURE_REVIEWER_ID,
   );
   const [searchInput, setSearchInput] = useState("");
   const [stageInput, setStageInput] = useState<ApplicationStage | "all">("all");
@@ -57,6 +59,9 @@ export default function ApplicantsPageClient({
   const [applications, setApplications] = useState<
     readonly ReviewerApplicationView[]
   >([]);
+  const [knownPostings, setKnownPostings] = useState<
+    readonly { id: PostingId; title: string }[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -68,14 +73,6 @@ export default function ApplicantsPageClient({
     () => getReviewerDepartmentNames(activeReviewer),
     [activeReviewer],
   );
-
-  const availablePostings = useMemo(() => {
-    const byId = new Map<PostingId, string>();
-    for (const view of applications) {
-      byId.set(view.posting.id, view.posting.title);
-    }
-    return Array.from(byId.entries()).map(([id, title]) => ({ id, title }));
-  }, [applications]);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +90,18 @@ export default function ApplicantsPageClient({
           return;
         }
         setApplications(results);
+        setKnownPostings((prev) => {
+          const byId = new Map<PostingId, string>(
+            prev.map((posting) => [posting.id, posting.title]),
+          );
+          for (const view of results) {
+            byId.set(view.posting.id, view.posting.title);
+          }
+          return Array.from(byId.entries()).map(([id, title]) => ({
+            id,
+            title,
+          }));
+        });
         setLoadError(null);
       } catch (error) {
         if (!active) {
@@ -127,7 +136,11 @@ export default function ApplicantsPageClient({
     appliedPostingId !== "all";
 
   const handleReviewerChange = (nextReviewerId: ReviewerId) => {
+    if (nextReviewerId === activeReviewerId) {
+      return;
+    }
     setActiveReviewerId(nextReviewerId);
+    setKnownPostings([]);
     setPostingInput("all");
     setAppliedPostingId("all");
     setIsLoading(true);
@@ -136,22 +149,38 @@ export default function ApplicantsPageClient({
 
   const handleApplyFilters = (e: React.FormEvent) => {
     e.preventDefault();
+    const unchanged =
+      searchInput === appliedSearch &&
+      stageInput === appliedStage &&
+      postingInput === appliedPostingId;
+    if (unchanged && !loadError) {
+      return;
+    }
     setIsLoading(true);
     setLoadError(null);
     setAppliedSearch(searchInput);
     setAppliedStage(stageInput);
     setAppliedPostingId(postingInput);
+    setReloadNonce((n) => n + 1);
   };
 
   const handleResetFilters = () => {
+    const alreadyReset =
+      appliedSearch === "" &&
+      appliedStage === "all" &&
+      appliedPostingId === "all";
     setSearchInput("");
     setStageInput("all");
     setPostingInput("all");
+    if (alreadyReset && !loadError) {
+      return;
+    }
     setIsLoading(true);
     setLoadError(null);
     setAppliedSearch("");
     setAppliedStage("all");
     setAppliedPostingId("all");
+    setReloadNonce((n) => n + 1);
   };
 
   const handleRetry = () => {
@@ -277,7 +306,7 @@ export default function ApplicantsPageClient({
             className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
           >
             <option value="all">All postings</option>
-            {availablePostings.map((posting) => (
+            {knownPostings.map((posting) => (
               <option key={posting.id} value={posting.id}>
                 {posting.title}
               </option>

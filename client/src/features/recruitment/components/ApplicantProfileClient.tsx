@@ -130,6 +130,8 @@ export default function ApplicantProfileClient({
     );
   };
 
+  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -142,7 +144,7 @@ export default function ApplicantProfileClient({
           </h1>
         </div>
         <Link
-          href="/applicants"
+          href={backHref}
           className="inline-flex items-center rounded-lg border border-[var(--secondary)] bg-white px-4 py-2 text-sm font-semibold text-[var(--secondary)] transition hover:bg-[var(--accent)]"
         >
           &larr; Back to applicants

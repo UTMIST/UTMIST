@@ -61,7 +61,24 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
     expect(screen.getByText("Evelyn Engineer")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /back to applicants/i }),
-    ).toHaveAttribute("href", "/applicants");
+    ).toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering");
+  });
+
+  it("preserves the Academics reviewer scope in the Back to applicants link", async () => {
+    const adapter = createTestAdapter();
+    mockUseParams.mockReturnValue({ profile: "application-bob" });
+
+    render(
+      <ApplicantProfileClient
+        adapter={adapter}
+        reviewerId={recruitmentFixtureSeed.reviewers[1].id}
+      />,
+    );
+
+    expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /back to applicants/i }),
+    ).toHaveAttribute("href", "/applicants?reviewer=reviewer-academics");
   });
 
   it("transitions application stages through the adapter and locks terminal stages", async () => {
