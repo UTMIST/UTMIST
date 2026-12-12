@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MistyMembership } from "@/shared/lib";
 import { Button } from "@/shared/ui";
@@ -100,12 +101,19 @@ export default function MistyAccountCard() {
 
       {membership?.linked ? (
         <>
-          <Button type="button" variant="destructive" className="my-0" onClick={() => {
-            setError("");
-            unlinkDialog.current?.showModal();
-          }}>
-            Unlink Misty account
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {membership.status === "active" && membership.canEditWebsite && (
+              <Button asChild className="my-0">
+                <Link href="/cms" prefetch={false}>Edit website</Link>
+              </Button>
+            )}
+            <Button type="button" variant="destructive" className="my-0" onClick={() => {
+              setError("");
+              unlinkDialog.current?.showModal();
+            }}>
+              Unlink Misty account
+            </Button>
+          </div>
           <dialog
             ref={unlinkDialog}
             aria-labelledby="misty-unlink-title"

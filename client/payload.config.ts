@@ -24,7 +24,10 @@ const dirname = path.dirname(filename);
 
 export default buildConfig({
   admin: {
-    components: { beforeLogin: ["/src/cms/MistyCmsLogin#MistyCmsLogin"] },
+    components: {
+      beforeLogin: ["/src/cms/MistyCmsLogin#MistyCmsLogin"],
+      logout: { Button: "/src/cms/MistyCmsLogout#MistyCmsLogout" },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
       importMapFile: path.resolve(

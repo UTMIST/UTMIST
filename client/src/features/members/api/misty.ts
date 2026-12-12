@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { CMS_ROLES } from "@/cms/access";
+import type { MistyMembership } from "@/shared/lib";
 import {
   confirmMistyLink,
   evaluateFlag,
+  getMistyCmsAccess,
   getMistyMembership,
   isWebsiteOrigin,
   MistyLinkError,
@@ -23,10 +26,18 @@ function errorResponse(error: unknown) {
   return json({ error: "Misty verification is temporarily unavailable. Please try again later." }, 503);
 }
 
+async function includeWebsiteEditorAccess(membership: MistyMembership): Promise<MistyMembership> {
+  if (membership.status !== "active" || !(await evaluateFlag("CMS-Access"))) return membership;
+  const access = await getMistyCmsAccess();
+  return CMS_ROLES.some((role) => access?.roles.includes(role))
+    ? { ...membership, canEditWebsite: true }
+    : membership;
+}
+
 export async function GET() {
   if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
   try {
-    return json(await getMistyMembership());
+    return json(await includeWebsiteEditorAccess(await getMistyMembership()));
   } catch (error) {
     return errorResponse(error);
   }
@@ -48,7 +59,9 @@ export async function POST(request: Request) {
       case "start":
         return json(await startMistyLink(input.data.email, request), 202);
       case "confirm":
-        return json(await confirmMistyLink(input.data.challengeId, input.data.code, request));
+        return json(await includeWebsiteEditorAccess(
+          await confirmMistyLink(input.data.challengeId, input.data.code, request),
+        ));
       case "unlink":
         await unlinkMistyAccount();
         return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });

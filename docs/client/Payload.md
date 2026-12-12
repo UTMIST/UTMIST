@@ -29,8 +29,9 @@ Posts, People and Startups. **Operations** holds the foundation collections
 | `/cms-graphql-playground` | Payload GraphQL playground |
 
 The recruitment dashboard stays at `/admin`. Website editors sign in with
-their existing website account and open `/cms` after [linking Misty on their
-profile](auth/Misty.md).
+their existing website account and choose **Edit website** on `/profile` to
+open `/cms`. The link appears after they [link Misty on their profile](auth/Misty.md)
+and Misty confirms a recognized CMS role.
 
 ## Editor permissions
 
@@ -40,7 +41,8 @@ account linking and CMS membership. Provision the website gateway key with
 looks up current roles for the stored Misty UUID in the pinned environment.
 An unlinked or inactive person, an unavailable lookup, or the absence of a
 recognized role denies editor access. Use the website profile for account
-management and sign-out.
+management. The CMS **Log out** control ends the website session and takes
+you to the website sign-in page. Reopening `/cms` requires signing in again.
 
 Each CMS content collection has its own role. A role grants access to the
 entire collection, including every record in Pages for `website-pages`.
