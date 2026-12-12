@@ -30,7 +30,19 @@ const createFakePayload = (initialGlobalVersions: unknown[] = []) => {
           record.collection === collection &&
           record.data[field] === condition.equals,
       );
-      return { docs: match ? [{ id: records.indexOf(match) + 1 }] : [] };
+      return {
+        docs: match
+          ? [{ id: records.indexOf(match) + 1, ...match.data }]
+          : [],
+      };
+    },
+    async update({ collection, id, data }) {
+      const record = records[Number(id) - 1];
+      if (!record || record.collection !== collection) {
+        throw new Error("Missing seed record");
+      }
+      record.data = { ...record.data, ...data };
+      return record.data;
     },
     async findGlobalVersions() {
       return { docs: globalVersions.slice(0, 1) };
@@ -94,8 +106,16 @@ describe("Payload public content seed", () => {
       ({ collection, data }) =>
         collection === "pages" && data.slug === "events",
     );
+    const careersPage = fake.records.find(
+      ({ collection, data }) =>
+        collection === "pages" && data.slug === "careers",
+    );
+    const careerIds = fake.records.flatMap((record, index) =>
+      record.collection === "careers" ? [index + 1] : [],
+    );
     expect(featuredEventIds).toHaveLength(4);
     expect(eventsPage?.data.featuredEvents).toEqual(featuredEventIds);
+    expect(careersPage?.data.careerListings).toEqual(careerIds);
     const eventResources = fake.records
       .filter(({ collection }) => collection === "events")
       .flatMap(({ data }) =>
@@ -142,6 +162,104 @@ describe("Payload public content seed", () => {
       expect.objectContaining({ slug: "front-row-ventures", showOnHome: false }),
       expect.objectContaining({ slug: "forum-ventures", showOnHome: false }),
     ]));
+  });
+
+  it("updates the default Careers copy and relationship only on an untouched published page", async () => {
+    const fake = createFakePayload();
+    const originalPage = {
+      title: "Careers",
+      slug: "careers",
+      template: "careers",
+      introduction: {
+        heading: "Careers",
+        description: "Help shape the future of AI and ML at UTMIST",
+      },
+      careerListings: [],
+      _status: "published",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    await fake.payload.create({
+      collection: "pages",
+      data: originalPage,
+      draft: false,
+      overrideAccess: true,
+    });
+
+    const result = await seedPublicContent(fake.payload);
+    const careersPage = fake.records.find(
+      ({ collection, data }) =>
+        collection === "pages" && data.slug === "careers",
+    );
+    const careerIds = fake.records.flatMap((record, index) =>
+      record.collection === "careers" ? [index + 1] : [],
+    );
+
+    expect(result.updated).toBe(1);
+    expect(careersPage?.data).toMatchObject({
+      ...originalPage,
+      introduction: {
+        heading: "Join the Team",
+        description: "Learn, build, and explore the world of machine intelligence with us.",
+      },
+      careerListings: careerIds,
+    });
+  });
+
+  it("preserves edited Careers pages during relationship backfill", async () => {
+    const editedPage = {
+      title: "Careers",
+      slug: "careers",
+      template: "careers",
+      introduction: { heading: "Edited title", description: "Edited description" },
+      careerListings: [],
+      _status: "published",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    };
+    const fake = createFakePayload();
+    await fake.payload.create({
+      collection: "pages",
+      data: editedPage,
+      draft: false,
+      overrideAccess: true,
+    });
+
+    const result = await seedPublicContent(fake.payload);
+    const careersPage = fake.records.find(
+      ({ collection, data }) =>
+        collection === "pages" && data.slug === "careers",
+    );
+
+    expect(result.updated).toBe(0);
+    expect(careersPage?.data).toMatchObject(editedPage);
+  });
+
+  it("does not backfill an unpublished Careers draft", async () => {
+    const draftPage = {
+      title: "Careers",
+      slug: "careers",
+      template: "careers",
+      introduction: { heading: "Draft title", description: "Draft description" },
+      careerListings: [],
+      _status: "draft",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    const fake = createFakePayload();
+    await fake.payload.create({
+      collection: "pages",
+      data: draftPage,
+      draft: false,
+      overrideAccess: true,
+    });
+
+    const result = await seedPublicContent(fake.payload);
+
+    expect(result.updated).toBe(0);
+    expect(fake.records.find(
+      ({ collection, data }) => collection === "pages" && data.slug === "careers",
+    )?.data).toMatchObject(draftPage);
   });
 
   it("creates stable kebab-case identifiers", () => {

@@ -29,9 +29,12 @@ return readCmsContent({
 ```
 
 The optional reader selects the collection adapter, not a new environment or
-flag policy. Omit it for `content-sections`. Use `payloadPageReader` for Home.
-Both return the same `ContentReader` result contract and initialize Payload
-lazily. Only the Payload connection pool is reused; content is queried anew.
+flag policy. Omit it for `content-sections`. Use `payloadPageReader` for Home
+and `payloadCareersPageReader` for Careers. The Careers adapter resolves the
+published, editor-ordered `careerListings` relationship against published
+Careers documents. All adapters return the same `ContentReader` result
+contract and initialize Payload lazily. Only the Payload connection pool is
+reused; content is queried anew.
 
 ## Collections and access
 
@@ -39,6 +42,7 @@ lazily. Only the Payload connection pool is reused; content is queried anew.
 | --- | --- | --- |
 | Default section reader | `content-sections.key` | `status: published` |
 | `payloadPageReader` | `pages.slug` | `_status: published`, `draft: false` |
+| `payloadCareersPageReader` | `pages.slug` and related `careers.id` | Both collections: `_status: published`, `draft: false` |
 
 Both use `overrideAccess: false` and no request, user or editor
 cookie. The Home adapter populates published event relationships and queries
