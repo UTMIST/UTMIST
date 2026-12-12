@@ -1,178 +1,441 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
+import {
+  APPLICATION_STAGES,
+  ApplicationStage,
+  type PostingId,
+  type RecruitmentAdapter,
+  type ReviewerApplicationView,
+  type ReviewerId,
+  type ReviewerProfile,
+} from "@/features/recruitment/types";
+import { StageBadge } from "@/features/recruitment/components/reviewer/StageBadge";
+import {
+  APPLICATION_STAGE_LABELS,
+  DEFAULT_FIXTURE_REVIEWER_ID,
+  describeReviewerError,
+  formatReviewerDateTime,
+  getDefaultReviewerFixtureAdapter,
+  getReviewerDepartmentNames,
+} from "@/features/recruitment/components/reviewer/reviewer-utils";
 
-import ApplicantRow from "@/features/recruitment/components/ApplicantRow";
-import { Applicant } from "@/features/recruitment/types/admin";
+export interface ApplicantsPageClientProps {
+  adapter?: RecruitmentAdapter;
+  reviewerId?: ReviewerId;
+  initialReviewerId?: ReviewerId;
+  reviewers?: readonly ReviewerProfile[];
+}
 
-const LIMIT = 20;
+export default function ApplicantsPageClient({
+  adapter,
+  reviewerId,
+  initialReviewerId,
+  reviewers = recruitmentFixtureSeed.reviewers,
+}: ApplicantsPageClientProps) {
+  const resolvedAdapter = useMemo(
+    () => adapter ?? getDefaultReviewerFixtureAdapter(),
+    [adapter],
+  );
 
-export default function ApplicantsPageClient() {
-	const [nameSearch, setNameSearch] = useState("");
-	const [roleSearch, setRoleSearch] = useState("");
-	const [applicationStatusFilter, setApplicationStatusFilter] = useState("All");
-	const [interviewStatusFilter, setInterviewStatusFilter] = useState("All");
+  const [activeReviewerId, setActiveReviewerId] = useState<ReviewerId>(
+    reviewerId ?? initialReviewerId ?? reviewers[0]?.id ?? DEFAULT_FIXTURE_REVIEWER_ID,
+  );
+  const [searchInput, setSearchInput] = useState("");
+  const [stageInput, setStageInput] = useState<ApplicationStage | "all">("all");
+  const [postingInput, setPostingInput] = useState<PostingId | "all">("all");
 
-	const [applicants, setApplicants] = useState<Applicant[]>([]);
-	const [page, setPage] = useState(1);
-	const [totalPages, setTotalPages] = useState(1);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [appliedStage, setAppliedStage] = useState<ApplicationStage | "all">(
+    "all",
+  );
+  const [appliedPostingId, setAppliedPostingId] = useState<PostingId | "all">(
+    "all",
+  );
+  const [reloadNonce, setReloadNonce] = useState(0);
 
-	const applicationStatusOptions = ["All", "Accepted", "Rejected", "Pending/Waitlisted"];
+  const [applications, setApplications] = useState<
+    readonly ReviewerApplicationView[]
+  >([]);
+  const [knownPostings, setKnownPostings] = useState<
+    readonly { id: PostingId; title: string }[]
+  >([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-	// Derive interview status options from current page results (may change across pages)
-	const interviewStatusOptions = [
-		"All",
-		...Array.from(new Set(applicants.map((a) => a.interviewStatus).filter(Boolean)))
-	];
+  const activeReviewer = useMemo(
+    () => reviewers.find((r) => r.id === activeReviewerId),
+    [reviewers, activeReviewerId],
+  );
+  const departmentNames = useMemo(
+    () => getReviewerDepartmentNames(activeReviewer),
+    [activeReviewer],
+  );
 
-	async function fetchApplications(p = page) {
-		setLoading(true);
-		setError(null);
-		try {
-			const params = new URLSearchParams();
-			if (nameSearch) params.append("name", nameSearch);
-			if (roleSearch) params.append("role", roleSearch);
-			if (applicationStatusFilter) params.append("applicationStatus", applicationStatusFilter);
-			if (interviewStatusFilter) params.append("interviewStatus", interviewStatusFilter);
-			params.append("page", String(p));
-			params.append("limit", String(LIMIT));
+  useEffect(() => {
+    let active = true;
 
-			const res = await fetch(`/api/applications?${params.toString()}`);
-			if (!res.ok) throw new Error(`API error: ${res.status}`);
-			const data = await res.json();
+    async function loadApplications() {
+      try {
+        const results = await resolvedAdapter.listReviewerApplications({
+          reviewerId: activeReviewerId,
+          search: appliedSearch.trim() || undefined,
+          stages: appliedStage === "all" ? undefined : [appliedStage],
+          postingId: appliedPostingId === "all" ? undefined : appliedPostingId,
+        });
 
-			setApplicants(data.applications || []);
-			setTotalPages(data.totalPages || 1);
-			setPage(data.page || p);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to load applications");
-		} finally {
-			setLoading(false);
-		}
-	}
+        if (!active) {
+          return;
+        }
+        setApplications(results);
+        setKnownPostings((prev) => {
+          const byId = new Map<PostingId, string>(
+            prev.map((posting) => [posting.id, posting.title]),
+          );
+          for (const view of results) {
+            byId.set(view.posting.id, view.posting.title);
+          }
+          return Array.from(byId.entries()).map(([id, title]) => ({
+            id,
+            title,
+          }));
+        });
+        setLoadError(null);
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+        setApplications([]);
+        setLoadError(describeReviewerError(error).message);
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    }
 
-	useEffect(() => {
-		fetchApplications(page);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [page]);
+    void loadApplications();
 
-	function handleApplyFilters() {
-		setPage(1);
-		fetchApplications(1);
-	}
+    return () => {
+      active = false;
+    };
+  }, [
+    resolvedAdapter,
+    activeReviewerId,
+    appliedSearch,
+    appliedStage,
+    appliedPostingId,
+    reloadNonce,
+  ]);
 
-	return (
-		<div className="p-8 px-[15em] justify-center center">
-			<h1 className="text-2xl font-bold mb-6">Applicants Dashboard</h1>
+  const hasActiveFilters =
+    Boolean(appliedSearch.trim()) ||
+    appliedStage !== "all" ||
+    appliedPostingId !== "all";
 
-			<div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 p-4 border-2 border-[#e0e0e0] rounded-lg">
-				<div>
-					<label htmlFor="nameSearch" className="block text-sm font-medium text-gray-700">Search Name</label>
-					<input
-						type="text"
-						id="nameSearch"
-						placeholder="Filter by name..."
-						value={nameSearch}
-						onChange={(e) => setNameSearch(e.target.value)}
-						className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-					/>
-				</div>
-				<div>
-					<label htmlFor="roleSearch" className="block text-sm font-medium text-gray-700">Search Role</label>
-					<input
-						type="text"
-						id="roleSearch"
-						placeholder="Filter by role..."
-						value={roleSearch}
-						onChange={(e) => setRoleSearch(e.target.value)}
-						className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-					/>
-				</div>
-				<div>
-					<label htmlFor="appStatusFilter" className="block text-sm font-medium text-gray-700">Application Status</label>
-					<select
-						id="appStatusFilter"
-						value={applicationStatusFilter}
-						onChange={(e) => setApplicationStatusFilter(e.target.value)}
-						className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-					>
-						{applicationStatusOptions.map((status) => (
-							<option key={status} value={status}>{status}</option>
-						))}
-					</select>
-				</div>
-				<div>
-					<label htmlFor="interviewStatusFilter" className="block text-sm font-medium text-gray-700">Interview Status</label>
-					<select
-						id="interviewStatusFilter"
-						value={interviewStatusFilter}
-						onChange={(e) => setInterviewStatusFilter(e.target.value)}
-						className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-					>
-						{interviewStatusOptions.map((status) => (
-							<option key={status} value={status}>{status}</option>
-						))}
-					</select>
-				</div>
+  const handleReviewerChange = (nextReviewerId: ReviewerId) => {
+    if (nextReviewerId === activeReviewerId) {
+      return;
+    }
+    setActiveReviewerId(nextReviewerId);
+    setKnownPostings([]);
+    setPostingInput("all");
+    setAppliedPostingId("all");
+    setIsLoading(true);
+    setLoadError(null);
+  };
 
-				<div className="md:col-span-4 flex justify-end mt-2">
-					<button
-						onClick={handleApplyFilters}
-						className="px-4 py-2 bg-[#6b66e3] text-white rounded-md shadow-sm cursor-pointer hover:opacity-95"
-					>
-						Apply Filters
-					</button>
-				</div>
-			</div>
+  const handleApplyFilters = (e: React.FormEvent) => {
+    e.preventDefault();
+    const unchanged =
+      searchInput === appliedSearch &&
+      stageInput === appliedStage &&
+      postingInput === appliedPostingId;
+    if (unchanged && !loadError) {
+      return;
+    }
+    setIsLoading(true);
+    setLoadError(null);
+    setAppliedSearch(searchInput);
+    setAppliedStage(stageInput);
+    setAppliedPostingId(postingInput);
+    setReloadNonce((n) => n + 1);
+  };
 
-			<div className="mb-4">
-				{loading && <div>Loading applications...</div>}
-				{error && <div className="text-red-600">{error}</div>}
-			</div>
+  const handleResetFilters = () => {
+    const alreadyReset =
+      appliedSearch === "" &&
+      appliedStage === "all" &&
+      appliedPostingId === "all";
+    setSearchInput("");
+    setStageInput("all");
+    setPostingInput("all");
+    if (alreadyReset && !loadError) {
+      return;
+    }
+    setIsLoading(true);
+    setLoadError(null);
+    setAppliedSearch("");
+    setAppliedStage("all");
+    setAppliedPostingId("all");
+    setReloadNonce((n) => n + 1);
+  };
 
-			<table className="min-w-full border-2 border-[#6b66e3] border-collapse rounded-lg overflow-hidden">
-				<thead className="bg-gray-100">
-					<tr className="divide-x-2 divide-[#6b66e3]">
-						<th className="px-4 py-2 text-left">Name</th>
-						<th className="px-4 py-2 text-left">Role Applied</th>
-						<th className="px-4 py-2 text-left">Interview Status</th>
-						<th className="px-4 py-2 text-left">Application Status</th>
-					</tr>
-				</thead>
-				<tbody className="bg-white">
-					{applicants.length === 0 && !loading ? (
-						<tr>
-							<td colSpan={4} className="px-4 py-6 text-center text-gray-500">No applications found.</td>
-						</tr>
-					) : (
-						applicants.map((applicant) => (
-							<ApplicantRow key={applicant.id} applicant={applicant} />
-						))
-					)}
-				</tbody>
-			</table>
+  const handleRetry = () => {
+    setIsLoading(true);
+    setLoadError(null);
+    setReloadNonce((n) => n + 1);
+  };
 
-			<div className="flex items-center justify-center mt-4">
-				<div className="flex items-center justify-center gap-6 space-x-2">
-					<button
-						onClick={() => setPage((p) => Math.max(1, p - 1))}
-						disabled={page <= 1}
-						className="px-3 py-1 bg-white border rounded disabled:opacity-50"
-					>
-						Previous
-					</button>
-					<span className="text-sm">Page {page} of {totalPages}</span>
-					<button
-						onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-						disabled={page >= totalPages}
-						className="px-3 py-1 bg-white border rounded disabled:opacity-50"
-					>
-						Next
-					</button>
-				</div>
-			</div>
-		</div>
-	);
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
+            Reviewer queue · Fixture data
+          </span>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Applicants Dashboard
+          </h1>
+          <p className="text-sm text-[var(--muted-foreground)]">
+            {activeReviewer ? (
+              <>
+                Reviewing as{" "}
+                <span className="font-semibold text-gray-900">
+                  {activeReviewer.name}
+                </span>{" "}
+                — Department scope:{" "}
+                <span className="font-semibold text-gray-900">
+                  {departmentNames.join(", ")}
+                </span>
+              </>
+            ) : (
+              "Department-scoped reviewer queue"
+            )}
+          </p>
+        </div>
+
+        {reviewers.length > 1 && !reviewerId && (
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="reviewerScopeSelect"
+              className="text-xs font-medium text-[var(--muted-foreground)]"
+            >
+              Preview reviewer scope
+            </label>
+            <select
+              id="reviewerScopeSelect"
+              value={activeReviewerId}
+              onChange={(e) =>
+                handleReviewerChange(e.target.value as ReviewerId)
+              }
+              className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+            >
+              {reviewers.map((reviewer) => (
+                <option key={reviewer.id} value={reviewer.id}>
+                  {reviewer.name} (
+                  {getReviewerDepartmentNames(reviewer).join(", ")})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </header>
+
+      {/* Filters */}
+      <form
+        onSubmit={handleApplyFilters}
+        className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm md:grid-cols-4"
+      >
+        <div className="md:col-span-2">
+          <label
+            htmlFor="reviewerSearch"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Search candidate or posting
+          </label>
+          <input
+            id="reviewerSearch"
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Filter by candidate name, email, or posting..."
+            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="stageFilter"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Stage
+          </label>
+          <select
+            id="stageFilter"
+            value={stageInput}
+            onChange={(e) =>
+              setStageInput(e.target.value as ApplicationStage | "all")
+            }
+            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+          >
+            <option value="all">All stages</option>
+            {APPLICATION_STAGES.map((stage) => (
+              <option key={stage} value={stage}>
+                {APPLICATION_STAGE_LABELS[stage]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="postingFilter"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Posting
+          </label>
+          <select
+            id="postingFilter"
+            value={postingInput}
+            onChange={(e) =>
+              setPostingInput(e.target.value as PostingId | "all")
+            }
+            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+          >
+            <option value="all">All postings</option>
+            {knownPostings.map((posting) => (
+              <option key={posting.id} value={posting.id}>
+                {posting.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-4">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="rounded-lg border border-[var(--border)] bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-[var(--muted)]"
+            >
+              Reset filters
+            </button>
+          )}
+          <button
+            type="submit"
+            style={{ background: "var(--button-gradient)" }}
+            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
+          >
+            Apply filters
+          </button>
+        </div>
+      </form>
+
+      {/* Error state */}
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Results table */}
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-sm">
+        {isLoading ? (
+          <div
+            role="status"
+            className="p-8 text-center text-sm text-[var(--muted-foreground)]"
+          >
+            Loading applications...
+          </div>
+        ) : applications.length === 0 ? (
+          <div
+            role="status"
+            className="space-y-3 p-8 text-center text-sm text-[var(--muted-foreground)]"
+          >
+            <p>
+              {hasActiveFilters
+                ? "No applications match your current filters."
+                : "No applications found in your department queue."}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="rounded-lg border border-[var(--secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--secondary)] hover:bg-[var(--accent)]"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-[var(--border)] text-left text-sm">
+              <thead className="bg-[var(--muted)] text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                <tr>
+                  <th className="px-5 py-3">Candidate</th>
+                  <th className="px-5 py-3">Posting &amp; Department</th>
+                  <th className="px-5 py-3">Stage</th>
+                  <th className="px-5 py-3">Notes</th>
+                  <th className="px-5 py-3">Updated</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] bg-white">
+                {applications.map((view) => {
+                  const detailHref = `/applicants/${encodeURIComponent(view.application.id)}?reviewer=${encodeURIComponent(activeReviewerId)}`;
+                  return (
+                    <tr
+                      key={view.application.id}
+                      className="transition hover:bg-[var(--muted)]"
+                    >
+                      <td className="px-5 py-4">
+                        <Link
+                          href={detailHref}
+                          className="font-semibold text-[var(--secondary)] hover:underline"
+                        >
+                          {view.candidate.name}
+                        </Link>
+                        <div className="text-xs text-[var(--muted-foreground)]">
+                          {view.candidate.email}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="font-medium text-gray-900">
+                          {view.posting.title}
+                        </div>
+                        <div className="text-xs text-[var(--muted-foreground)]">
+                          {view.posting.department.name}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <StageBadge stage={view.application.stage} />
+                      </td>
+                      <td className="px-5 py-4 text-gray-700">
+                        {view.notes.length}
+                      </td>
+                      <td className="px-5 py-4 text-xs text-[var(--muted-foreground)]">
+                        {formatReviewerDateTime(view.application.updatedAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
