@@ -1,15 +1,17 @@
-import type { Access, CollectionConfig } from "payload";
+import type { CollectionConfig } from "payload";
 
-const isEditor: Access = ({ req }) => req.user?.collection === "cms-users";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
+
+const isEditor = cmsEditor("content-sections");
 
 export const ContentSections: CollectionConfig = {
   slug: "content-sections",
-  admin: { hidden: true, useAsTitle: "key", defaultColumns: ["key", "heading", "status", "updatedAt"] },
+  admin: { group: "Operations", hidden: hideWithoutCmsRole("content-sections"), useAsTitle: "key", defaultColumns: ["key", "heading", "status", "updatedAt"] },
   access: {
     create: isEditor,
     update: isEditor,
     delete: isEditor,
-    read: ({ req }) => req.user?.collection === "cms-users" || { status: { equals: "published" } },
+    read: publishedOrCmsEditor("content-sections", "status"),
   },
   fields: [
     {

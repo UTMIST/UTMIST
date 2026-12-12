@@ -1,22 +1,23 @@
 import type { CollectionConfig } from "payload";
 
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateRecordWebsite, validateSlug } from "../fields.ts";
 
 export const Partners: CollectionConfig = {
   slug: "partners",
   labels: { singular: "Sponsor or partner", plural: "Sponsors and partners" },
   admin: {
+    hidden: hideWithoutCmsRole("partners"),
     group: "Sponsorship",
     defaultColumns: ["name", "showOnHome", "_status"],
     useAsTitle: "name",
   },
   access: {
-    create: isCmsEditor,
-    delete: isCmsEditor,
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    create: cmsEditor("partners"),
+    delete: cmsEditor("partners"),
+    read: publishedOrCmsEditor("partners"),
+    readVersions: cmsEditor("partners"),
+    update: cmsEditor("partners"),
   },
   fields: [
     { name: "name", type: "text", required: true },

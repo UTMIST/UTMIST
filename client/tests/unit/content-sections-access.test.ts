@@ -7,7 +7,8 @@ describe("content sections permissions", () => {
     [null, false],
     [{ id: "member", collection: "members" }, false],
     [{ id: "forged-user", role: "admin" }, false],
-    [{ id: "editor", collection: "cms-users" }, true],
+    [{ id: "legacy", collection: "cms-users" }, false],
+    [{ id: "editor", collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["content-sections"] }, true],
   ])("allows only dedicated CMS editors to write (%j)", async (user, allowed) => {
     const args = { req: { user } } as AccessArgs;
     for (const operation of ["create", "update", "delete"] as const) {

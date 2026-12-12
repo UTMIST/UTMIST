@@ -1,21 +1,22 @@
 import type { CollectionConfig } from "payload";
 
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validatePublicAsset } from "../fields.ts";
 
 export const Media: CollectionConfig = {
   slug: "media",
   admin: {
+    hidden: hideWithoutCmsRole("media"),
     group: "Website",
     defaultColumns: ["title", "kind", "source", "updatedAt"],
     useAsTitle: "title",
   },
   access: {
-    create: isCmsEditor,
-    delete: isCmsEditor,
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    create: cmsEditor("media"),
+    delete: cmsEditor("media"),
+    read: publishedOrCmsEditor("media"),
+    readVersions: cmsEditor("media"),
+    update: cmsEditor("media"),
   },
   fields: [
     { name: "title", type: "text", required: true },

@@ -1,7 +1,7 @@
 import type { CollectionConfig, Condition } from "payload";
 
 import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
 import { homeSections } from "../home-sections.ts";
 
@@ -24,16 +24,17 @@ const otherTemplates: Condition = (_, siblingData) => siblingData.template !== "
 export const Pages: CollectionConfig = {
   slug: "pages",
   admin: {
+    hidden: hideWithoutCmsRole("website-pages"),
     group: "Website",
     defaultColumns: ["title", "slug", "template", "updatedAt"],
     useAsTitle: "title",
   },
   access: {
-    create: isCmsEditor,
-    delete: isCmsEditor,
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    create: cmsEditor("website-pages"),
+    delete: cmsEditor("website-pages"),
+    read: publishedOrCmsEditor("website-pages"),
+    readVersions: cmsEditor("website-pages"),
+    update: cmsEditor("website-pages"),
   },
   hooks: {
     beforeValidate: [

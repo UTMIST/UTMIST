@@ -79,11 +79,11 @@ public reads, so a CMS-enabled homepage then shows the explicit missing-content
 failure. Review the page before publishing; editor login does not make the
 public website display drafts.
 
-Only authenticated `cms-users` can write pages, read drafts, or read version
-history. Anonymous reads filter `_status: published`. The public adapter uses
+Linked website editors need the `website-pages` Misty role to write pages,
+read drafts, or read version history. Anonymous reads filter `_status: published`. The public adapter uses
 `draft: false`, `overrideAccess: false`, and no user, request, or editor cookie.
 The `CMS-Access` gate additionally protects the editor, REST, GraphQL and
-server actions. Supabase membership is not CMS editor authorization.
+server actions. See [editor permissions](Payload.md#editor-permissions).
 
 ## Initial content and migrations
 
