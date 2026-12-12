@@ -45,7 +45,7 @@ procedure are recorded in [CMS collections and seed](CMSCollections.md).
 | Careers | Careers — `careers` | Internal opening, department, description, application link, and opening/closing information |
 | Content | Startup listings — `startups` | Company names, descriptions, and logos currently embedded in the [Startups page](../../client/src/features/public-site/pages/startups.tsx). No individual startup route. |
 | Website | Media — `media` | Shared images/documents and descriptive metadata |
-| Operations | CMS proofs — `proofs`, Content Sections — `content-sections` | Foundation and legacy content records |
+| Operations | Content Sections — `content-sections` | Transitional content for the Home reader |
 
 ## Page records
 
@@ -163,10 +163,8 @@ readers. The table records open questions, not additional settled requirements.
 | [#514 — Editor access][access] | Agree, implement, and verify permissions |
 | [#515 — Publishing handoff](https://github.com/UTMIST/UTMIST/issues/515) | Verify owner workflows and record the production rollout decision |
 
-Retain original content until its replacement is verified. Move `proofs` and
-superseded `content-sections` out of normal editor navigation after their
-consumers migrate; changing navigation does not imply deleting records.
-Keep rollout evidence and progress updates in the issues and PRs.
+Retain original content until its replacement is verified. Keep rollout
+evidence and progress updates in the issues and PRs.
 
 ## Payload references
 

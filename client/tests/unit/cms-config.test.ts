@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { AccessArgs } from "payload";
 
+import { MISTY_CMS_STRATEGY } from "@/cms/access";
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
-import { Proofs } from "@/cms/collections/Proofs";
 import { PAYLOAD_DATABASE_SCHEMA, PAYLOAD_ROUTES } from "@/cms/config";
 
 describe("Payload CMS foundation", () => {
@@ -38,36 +38,17 @@ describe("Payload CMS foundation", () => {
     expect(PayloadUsers.admin?.useAsTitle).toBe("email");
   });
 
-  it("defines the editable proof content contract", () => {
-    expect(Proofs.slug).toBe("proofs");
-    expect(Proofs.admin?.useAsTitle).toBe("title");
-    expect(Proofs.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: "title", type: "text", required: true }),
-        expect.objectContaining({
-          name: "message",
-          type: "textarea",
-          required: true,
-        }),
-        expect.objectContaining({
-          name: "status",
-          type: "select",
-          required: true,
-        }),
-      ]),
-    );
-  });
-
-  it("restricts account provisioning and proof editing to the proper boundary", async () => {
-    const user = { id: 7, collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["proofs"] };
+  it("limits Misty editors to reading their own CMS account", async () => {
+    const user = { id: 7, collection: "cms-users", _strategy: MISTY_CMS_STRATEGY, cmsRoles: ["events"] };
     const args = { req: { user } } as unknown as AccessArgs;
-    const legacy = { req: { user: { id: 7, collection: "cms-users" } } } as unknown as AccessArgs;
+    expect(await PayloadUsers.access?.read?.(args)).toEqual({ id: { equals: user.id } });
     for (const operation of ["create", "update", "delete"] as const) {
       expect(await PayloadUsers.access?.[operation]?.(args)).toBe(false);
-      expect(await Proofs.access?.[operation]?.(args)).toBe(true);
-      expect(await Proofs.access?.[operation]?.(legacy)).toBe(false);
     }
-    expect(await PayloadUsers.access?.read?.(args)).toEqual({ id: { equals: 7 } });
-    expect(await Proofs.access?.read?.(legacy)).toEqual({ status: { equals: "published" } });
+  });
+
+  it.each([null, { id: 7, collection: "cms-users" }])("denies account reads without a Misty editor session", async (user) => {
+    const args = { req: { user } } as unknown as AccessArgs;
+    expect(await PayloadUsers.access?.read?.(args)).toBe(false);
   });
 });

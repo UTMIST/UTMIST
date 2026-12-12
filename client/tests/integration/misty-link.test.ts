@@ -326,6 +326,7 @@ it("reads fresh CMS roles for the linked website account and denies stale or una
 it.each([
   { active: true, roles: ["engineering-page"], enabled: true, canEdit: true },
   { active: true, roles: ["unknown-role"], enabled: true, canEdit: false },
+  { active: true, roles: ["proofs"], enabled: true, canEdit: false },
   { active: true, roles: [], enabled: true, canEdit: false },
   { active: false, roles: [], enabled: true, canEdit: false },
   { active: true, roles: ["engineering-page"], enabled: false, canEdit: false },
@@ -361,7 +362,7 @@ it("provisions a Payload identity only for recognized live grants", async () => 
   const find = jest.fn().mockResolvedValue({ docs: [] });
   const create = jest.fn().mockResolvedValue({ id: 7, email: `${userId}@website-account.invalid` });
   const args = { payload: { find, create }, headers: new Headers() } as unknown as Parameters<typeof authenticate>[0];
-  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: ["unknown-role"] }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, roles: ["proofs"] }));
   await expect(authenticate(args)).resolves.toEqual({ user: null });
   expect(find).not.toHaveBeenCalled();
   expect(create).not.toHaveBeenCalled();
