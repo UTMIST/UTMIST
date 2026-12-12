@@ -26,7 +26,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
-| `proofs` and the transitional `content-sections` collection | CMS foundation/Home reader proof | Existing transitional collections; no new public surface | Infrastructure |
+| `content-sections` | Transitional Home reader | Existing collection; no new public surface | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
 seeded. Wishlist papers, podcasts, hosted article bodies, and individual
@@ -51,8 +51,8 @@ write. See the [admin groups](Payload.md) and [access issue #514](https://github
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-The older `proofs` and `content-sections` slugs remain registered so existing
-foundation data remains available for review. They are hidden from editor navigation.
+The transitional `content-sections` collection remains registered and is hidden
+from editor navigation.
 
 ## Media and document rules
 

@@ -15,8 +15,8 @@ continues using static content under the reader policy.
 The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
-Posts, People and Startups. **Administration** holds CMS users. The foundation
-collections `proofs` and `content-sections` are hidden from the admin navigation.
+Posts, People and Startups. **Administration** holds CMS users. The transitional
+`content-sections` collection is hidden from admin navigation.
 
 Group labels organize the dashboard. Existing `cms-users` access applies
 across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
@@ -77,9 +77,8 @@ values, and stale cached definitions deny access. Keep the existing
 definitions cannot become a fallback.
 
 When enabled, Payload's editor authentication and collection permissions still
-apply. `Proofs.access.read` permits anonymous reads, including drafts; it is
-the original foundation smoke-test collection. `content-sections` exposes only
-published records to anonymous/non-editor readers. Only authenticated
+apply. `content-sections` exposes only published records to anonymous/non-editor
+readers. Only authenticated
 `cms-users` editors may create, update, or delete content sections; they may
 also read drafts. The public reader always uses anonymous access, even when
 the visitor has an editor cookie. See [read and write policy](ContentReader.md#read-and-write-policy).
@@ -107,7 +106,7 @@ and follows its provider value.
 
 ### Isolated preview verification
 
-Use an approved isolated CMS database with synthetic proof records and an
+Use an approved isolated CMS database with synthetic event records and an
 isolated flag environment before changing dashboard values. The shared Preview
 flag value applies to every Preview using that environment. Clear Explorer
 overrides, keep the deployment unchanged, and:
@@ -117,8 +116,8 @@ overrides, keep the deployment unchanged, and:
    queries/mutations and OPTIONS, and playground GET/HEAD. Expect 404, no CMS
    content, and no Payload/database calls in the runtime logs.
 2. Set On; record the time until subsequent requests render the editor login.
-   Authenticate a synthetic editor and read/write a synthetic proof. Confirm an
-   unauthenticated write still fails through Payload's collection permissions.
+   Sign in as a synthetic editor, create a draft event, and read it back. Confirm
+   an unauthenticated write still fails through Payload's collection permissions.
 3. Leave that editor open and set Off. Record propagation time; repeat direct
    API requests with the same session and submit an action from the open editor.
    Also try switching the editor's language to exercise Payload's built-in action.
@@ -307,8 +306,7 @@ editorial collections from the dashboard.
 Records can be created directly in the dashboard. To load the existing public
 content into an empty local database, apply migrations and run
 `npm run payload:seed`; the command is create-only and preserves existing
-editor changes. See the [seed procedure](CMSCollections.md#local-seed). The
-original `CMS proofs` collection is not used by public content readers.
+editor changes. See the [seed procedure](CMSCollections.md#local-seed).
 
 ## Generated files and commands
 

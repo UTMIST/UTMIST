@@ -3,7 +3,6 @@ import path from "node:path";
 import type { AccessArgs } from "payload";
 
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
-import { Proofs } from "@/cms/collections/Proofs";
 import { PAYLOAD_DATABASE_SCHEMA, PAYLOAD_ROUTES } from "@/cms/config";
 
 describe("Payload CMS foundation", () => {
@@ -38,34 +37,10 @@ describe("Payload CMS foundation", () => {
     expect(PayloadUsers.admin?.useAsTitle).toBe("email");
   });
 
-  it("defines the editable proof content contract", () => {
-    expect(Proofs.slug).toBe("proofs");
-    expect(Proofs.admin?.useAsTitle).toBe("title");
-    expect(Proofs.fields).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: "title", type: "text", required: true }),
-        expect.objectContaining({
-          name: "message",
-          type: "textarea",
-          required: true,
-        }),
-        expect.objectContaining({
-          name: "status",
-          type: "select",
-          required: true,
-        }),
-      ]),
-    );
-  });
-
   it.each([null, { id: "synthetic-editor" }])("retains collection permissions for user %j", async (user) => {
     const args = { req: { user } } as AccessArgs;
     for (const operation of ["create", "read", "update", "delete"] as const) {
       expect(await PayloadUsers.access?.[operation]?.(args)).toBe(Boolean(user));
     }
-    for (const operation of ["create", "update", "delete"] as const) {
-      expect(await Proofs.access?.[operation]?.(args)).toBe(Boolean(user));
-    }
-    expect(await Proofs.access?.read?.(args)).toBe(true);
   });
 });
