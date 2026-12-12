@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import ApplicantRow from "@/features/recruitment/components/ApplicantRow";
-import { Applicant } from "@/features/recruitment/types/admin";
+import type { ApplicantSummary } from "@/features/recruitment/types/admin";
 
 const LIMIT = 20;
 
@@ -13,11 +13,12 @@ export default function ApplicantsPageClient() {
 	const [applicationStatusFilter, setApplicationStatusFilter] = useState("All");
 	const [interviewStatusFilter, setInterviewStatusFilter] = useState("All");
 
-	const [applicants, setApplicants] = useState<Applicant[]>([]);
+	const [applicants, setApplicants] = useState<ApplicantSummary[]>([]);
 	const [page, setPage] = useState(1);
 	const [totalPages, setTotalPages] = useState(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const currentRequest = useRef<AbortController | null>(null);
 
 	const applicationStatusOptions = ["All", "Accepted", "Rejected", "Pending/Waitlisted"];
 
@@ -28,6 +29,9 @@ export default function ApplicantsPageClient() {
 	];
 
 	async function fetchApplications(p = page) {
+		currentRequest.current?.abort();
+		const request = new AbortController();
+		currentRequest.current = request;
 		setLoading(true);
 		setError(null);
 		try {
@@ -39,22 +43,26 @@ export default function ApplicantsPageClient() {
 			params.append("page", String(p));
 			params.append("limit", String(LIMIT));
 
-			const res = await fetch(`/api/applications?${params.toString()}`);
+			const res = await fetch(`/api/applications?${params.toString()}`, { signal: request.signal });
 			if (!res.ok) throw new Error(`API error: ${res.status}`);
 			const data = await res.json();
+			if (request.signal.aborted) return;
 
 			setApplicants(data.applications || []);
 			setTotalPages(data.totalPages || 1);
 			setPage(data.page || p);
 		} catch (err) {
+			if (request.signal.aborted) return;
+			setApplicants([]);
 			setError(err instanceof Error ? err.message : "Failed to load applications");
 		} finally {
-			setLoading(false);
+			if (!request.signal.aborted) setLoading(false);
 		}
 	}
 
 	useEffect(() => {
 		fetchApplications(page);
+		return () => currentRequest.current?.abort();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [page]);
 

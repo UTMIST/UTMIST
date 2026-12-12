@@ -3,6 +3,7 @@ import {
   confirmMistyLink,
   evaluateFlag,
   getMistyMembership,
+  isWebsiteOrigin,
   MistyLinkError,
   startMistyLink,
   unlinkMistyAccount,
@@ -13,16 +14,6 @@ const action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("confirm"), challengeId: z.string().uuid(), code: z.string().trim().regex(/^[0-9]{6}$/) }).strict(),
   z.object({ action: z.literal("unlink") }).strict(),
 ]);
-const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-function isWebsiteOrigin(request: Request) {
-  const header = request.headers.get("origin");
-  const origin = URL.parse(header ?? "");
-  // Next.js can construct request.url with its internal address. Host is the browser-facing authority.
-  return origin && origin.origin === header && origin.host === request.headers.get("host") &&
-    (origin.protocol === "https:" || (origin.protocol === "http:" && loopbackHosts.has(origin.hostname)));
-}
-
 function json(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }

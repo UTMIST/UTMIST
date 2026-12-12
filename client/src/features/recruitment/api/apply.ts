@@ -7,8 +7,6 @@ export async function POST(req: NextRequest) {
     const body: ApplicationFormData = await req.json();
     const { personalInfo, locationInfo, educationInfo, whyJoin } = body;
 
-    console.log(educationInfo, whyJoin);
-
     // Validate personalInfo
     if (!personalInfo || !personalInfo.firstName || !personalInfo.lastName || !personalInfo.email || !personalInfo.areaCode || !personalInfo.phoneNumber) {
       return NextResponse.json({ error: 'Missing required personal information.' }, { status: 400 });

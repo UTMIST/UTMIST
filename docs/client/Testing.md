@@ -377,7 +377,7 @@ When in doubt, copy the closest existing test:
 | has a form with validation | [`apply.test.tsx`](../../client/tests/unit/pages/apply.test.tsx), [`reset-password.test.tsx`](../../client/tests/unit/pages/reset-password.test.tsx), [`auth.test.tsx`](../../client/tests/unit/pages/auth.test.tsx) |
 | is auth-gated and redirects | [`dashboard.test.tsx`](../../client/tests/unit/pages/dashboard.test.tsx), [`profile.test.tsx`](../../client/tests/unit/pages/profile.test.tsx) |
 | is an async server component | [`admin.test.tsx`](../../client/tests/unit/pages/admin.test.tsx) |
-| uses a dynamic route param | [`applicants-profile.test.tsx`](../../client/tests/unit/pages/applicants-profile.test.tsx) |
+| checks department access for a dynamic route param | [`applications.test.ts`](../../client/tests/unit/api/applications.test.ts) |
 | reads an env var at import time | [`eigenai.test.tsx`](../../client/tests/unit/pages/eigenai.test.tsx) |
 | has a tabbed/modal interaction | [`ai2.test.tsx`](../../client/tests/unit/pages/ai2.test.tsx), [`ml-fundamentals.test.tsx`](../../client/tests/unit/pages/ml-fundamentals.test.tsx) |
 

@@ -25,7 +25,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/features/public-site/data/ml-fundamentals.ts`, `src/features/public-site/pages/ml-fundamentals.tsx` | `/ml-fundamentals` | `pages` (`ml-fundamentals`), `people`, and linked resources on the page/event | Website |
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
-| `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
+| Application and reviewer routes | Recruitment only | [Recruitment applicant system](pages/RecruitmentAccess.md) | Recruitment |
 | `proofs` and the transitional `content-sections` collection | CMS foundation/Home reader proof | Existing transitional collections; no new public surface | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
@@ -88,7 +88,7 @@ backup before reconciling that database.
 The seed imports the public JSON/TypeScript data listed in
 `src/cms/seed-data.ts`. It creates published records only when their stable key
 is absent. Re-running it reports existing records and never overwrites editor
-changes. It does not delete records and never reads `applicants.json`.
+changes. It does not delete records or import recruitment applications.
 
 The seed currently transfers the structured collection sources, page
 introductions, Home FAQ/impact content, startup/partner/person identities, the

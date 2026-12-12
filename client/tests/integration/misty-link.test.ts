@@ -1,7 +1,7 @@
 /** @jest-environment node */
 
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
-import { evaluateFlag } from "@/shared/lib/server";
+import { evaluateFlag, getMistyRecruitmentDepartments } from "@/shared/lib/server";
 import { createClient } from "@/shared/lib/supabase/server";
 
 jest.mock("server-only", () => ({}), { virtual: true });
@@ -10,6 +10,7 @@ jest.mock("@/shared/lib/server", () => ({
   evaluateFlag: jest.fn(),
   ...jest.requireActual("@/shared/lib/auth/misty-membership"),
   ...jest.requireActual("@/shared/lib/auth/misty-gateway"),
+  ...jest.requireActual("@/shared/lib/auth/website-origin"),
 }));
 
 const origin = "https://preview.example.test";
@@ -151,6 +152,43 @@ it("links the current website user using a code and serves only the verified sta
   expect(JSON.stringify(rows.get(userId))).not.toMatch(/004321|member@example\.com|gw_test|admin/);
   expect((await confirm()).status).toBe(400);
   expect(gateway).toHaveBeenCalledTimes(5);
+});
+
+it("resolves fresh grants from the signed-in admin's verified link", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer, linked_at: "fixture", revision: "linked" });
+  gateway.mockImplementation(async (request) => {
+    expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/recruitment-access`);
+    return Response.json({ issuer, active: true, department_ids: ["research"] });
+  });
+  jest.mocked(evaluateFlag).mockResolvedValue(false);
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual(["research"]);
+  expect(await getMistyRecruitmentDepartments(otherUserId)).toEqual([]);
+  expect(gateway).toHaveBeenCalledTimes(1);
+
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, department_ids: [] }));
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  expect(gateway).toHaveBeenCalledTimes(2);
+});
+
+it("denies missing, mismatched, invalid, and concurrently unlinked grants", async () => {
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  expect(gateway).not.toHaveBeenCalled();
+  rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production", linked_at: "fixture", revision: "linked" });
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  expect(gateway).not.toHaveBeenCalled();
+
+  rows.set(userId, { user_id: userId, person_id: personId, issuer, linked_at: "fixture", revision: "linked" });
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, department_ids: ["research"] }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer: "misty:production", active: true, department_ids: ["research"] }));
+  gateway.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
+  gateway.mockImplementationOnce(async () => {
+    rows.get(userId)!.revision = "unlinked";
+    return Response.json({ issuer, active: true, department_ids: ["research"] });
+  });
+  expect(await getMistyRecruitmentDepartments(userId)).toEqual([]);
 });
 
 it("rejects signed-out access and requests from another origin", async () => {

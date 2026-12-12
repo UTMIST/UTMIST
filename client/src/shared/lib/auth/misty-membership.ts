@@ -117,6 +117,28 @@ export async function getMistyMembership(): Promise<MistyMembership> {
   }
 }
 
+/** Resolve grants for the same authenticated user who passed the website admin guard. */
+export async function getMistyRecruitmentDepartments(adminId: string): Promise<string[]> {
+  try {
+    const { userId } = await getWebsiteSession();
+    if (userId !== adminId) return [];
+    const table = getLinkTable();
+    const link = await readLink(table, userId);
+    if (!link?.person_id || !link.linked_at) return [];
+
+    const gateway = getMistyGateway();
+    if (link.issuer !== gateway.issuer) return [];
+    const access = await gateway.recruitmentAccess(link.person_id);
+    if (!access.active || !access.department_ids.length) return [];
+
+    // An unlink or relink while the request was in flight invalidates the lookup.
+    const current = await readLink(getLinkTable(), userId);
+    return current?.revision === link.revision ? access.department_ids : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function startMistyLink(email: string, request: Request) {
   const { userId, sessionId } = await getChallengeSession();
   const gateway = getMistyGateway();

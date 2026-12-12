@@ -84,7 +84,7 @@ in App Router route handlers under
 | --- | --- |
 | `api/auth/set-cookie` | Establishes the session cookie after sign-in |
 | `api/auth/signout` | Clears the session |
-| `api/applications` | Applicant records — admin only |
+| `api/applications` | [Department-scoped applicant review](../docs/client/pages/RecruitmentAccess.md) for website admins |
 | `api/drive_upload` | Pushes uploaded resumes to Google Drive |
 | `api/umami/overview` | Traffic stats for the `/admin` dashboard |
 

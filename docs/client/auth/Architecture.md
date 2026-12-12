@@ -59,9 +59,11 @@ against. As implemented today:
 | Surface | Kind | Guard used |
 | --- | --- | --- |
 | `/admin` | server component | `requireAdmin()` |
-| `/applicants` | server component | `requireAdmin()` |
-| `/applicants/[profile]` | server component | `requireAdmin()` |
-| `GET /api/applications` | route handler | `getAdminUser()` (403 if absent) |
+| `/applicants` | server component | `requireAdmin()` and a verified recruitment grant |
+| `/applicants/[profile]` | server component | `requireAdmin()` and a grant for the posting's department |
+| `GET /api/applications` | route handler | `getAdminUser()` and a verified grant; query is filtered by granted departments |
+| `PATCH /api/applications/[profile]` | route handler | `getAdminUser()`, same origin, and a grant for the posting's department |
+| `GET /api/applications/[profile]/resume` | route handler | `getAdminUser()` and a grant for the posting's department |
 | `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields and returns a response. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
 | `/api/auth/misty` | route handler | `MISTMatch` availability flag. Supabase Auth user, plus a verified session ID for code requests and confirmations. |
@@ -69,6 +71,9 @@ against. As implemented today:
 A page or route calling a guard becomes dynamically rendered. `npm run build`
 output shows `ƒ` (Dynamic) rather than `○` (Static) next to a gated route —
 that's the quick way to confirm a surface is actually gated.
+
+See [Recruitment access](../pages/RecruitmentAccess.md) for the posting
+identifier, grant operators, and database policy.
 
 ## Flows
 

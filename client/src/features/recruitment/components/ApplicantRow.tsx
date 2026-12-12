@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Applicant } from "@/features/recruitment/types/admin";
+import type { ApplicantSummary } from "@/features/recruitment/types/admin";
 
 
-export default function ApplicantRow({applicant}: {applicant: Applicant}) {
+export default function ApplicantRow({applicant}: {applicant: ApplicantSummary}) {
     
     return(
         

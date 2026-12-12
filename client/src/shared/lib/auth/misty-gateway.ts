@@ -11,6 +11,9 @@ const challenge = issuer.extend({
 });
 const confirmation = issuer.extend({ person_id: z.string().uuid() });
 const eligibility = issuer.extend({ active: z.boolean() });
+const recruitmentAccess = eligibility.extend({
+  department_ids: z.array(z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)),
+}).strict().refine(({ active, department_ids }) => active || department_ids.length === 0);
 
 export class MistyLinkError extends Error {
   constructor(readonly status: number, message: string) {
@@ -105,5 +108,8 @@ export function getMistyGateway() {
       "/v1/auth/email/confirm", confirmation, 200, { challenge_id: challengeId, code, client_ip: clientIp },
     ),
     status: (personId: string) => request(`/v1/auth/people/${encodeURIComponent(personId)}/status`, eligibility, 200),
+    recruitmentAccess: (personId: string) => request(
+      `/v1/auth/people/${encodeURIComponent(personId)}/recruitment-access`, recruitmentAccess, 200,
+    ),
   };
 }
