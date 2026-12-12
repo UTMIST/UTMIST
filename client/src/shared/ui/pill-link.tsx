@@ -10,6 +10,8 @@ interface PillLinkProps {
   children: ReactNode;
   tone?: "light" | "dark";
   className?: string;
+  target?: "_blank";
+  ariaLabel?: string;
 }
 
 /** Shared CTA sizing and secondary-colour arrow circle on every surface. */
@@ -18,7 +20,27 @@ export function PillLink({
   children,
   tone = "light",
   className,
+  target,
+  ariaLabel,
 }: PillLinkProps) {
+  const content = (
+    <>
+      {children}
+      <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+        <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className="size-5" />
+      </span>
+    </>
+  );
+  const destination = target ? (
+    <a href={href} target={target} rel="noopener noreferrer" aria-label={ariaLabel}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} aria-label={ariaLabel}>
+      {content}
+    </Link>
+  );
+
   return (
     <Button asChild variant="outline" size="sm" data-ui-tone={tone}
       className={cn(
@@ -28,12 +50,7 @@ export function PillLink({
           : "border-[var(--border-brand)] text-primary hover:bg-[var(--surface-hover)]",
         className,
       )}>
-      <Link href={href}>
-        {children}
-        <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-          <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className="size-5" />
-        </span>
-      </Link>
+      {destination}
     </Button>
   );
 }

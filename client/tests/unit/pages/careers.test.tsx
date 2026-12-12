@@ -2,15 +2,25 @@ import { render } from '@testing-library/react';
 
 const mockReadCareersPage = jest.fn();
 const mockPartitionCareerListings = jest.fn();
+const mockIsWebRedesignEnabled = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
   partitionCareerListings: (...args: unknown[]) => mockPartitionCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
+}));
+jest.mock('@/shared/lib/server', () => ({
+  isWebRedesignEnabled: () => mockIsWebRedesignEnabled(),
+}));
+jest.mock('@/shared/ui/fluted-glass-background', () => ({
+  FlutedGlassBackground: () => <div data-testid="careers-glass-backdrop" />,
 }));
 
 import CareersPage from '@/app/(frontend)/careers/page';
 
 describe('Careers Page', () => {
   beforeEach(() => {
+    mockReadCareersPage.mockClear();
+    mockIsWebRedesignEnabled.mockClear();
+    mockIsWebRedesignEnabled.mockResolvedValue(true);
     mockPartitionCareerListings.mockImplementation((listings: unknown[]) => ({
       open: listings,
       closed: [],
@@ -48,6 +58,24 @@ describe('Careers Page', () => {
     expect(getByRole('heading', { name: 'Open Positions' })).toBeInTheDocument();
     const researcher = getByRole('heading', { name: 'ML Researcher' }).closest('.position-card');
     expect(researcher?.querySelector('.position-details')).not.toHaveTextContent('•');
+  });
+
+  it('keeps the existing Careers page when Web-Redesign is disabled', async () => {
+    mockIsWebRedesignEnabled.mockResolvedValue(false);
+
+    const { container, getByRole } = render(await CareersPage());
+
+    expect(container.querySelector('.careers-legacy')).toBeInTheDocument();
+    expect(getByRole('heading', { name: 'Careers' })).toBeInTheDocument();
+    expect(container.querySelectorAll('.careers-legacy .position-card')).toHaveLength(2);
+    expect(mockReadCareersPage).not.toHaveBeenCalled();
+  });
+
+  it('reads and renders the redesigned Careers page when Web-Redesign is enabled', async () => {
+    render(await CareersPage());
+
+    expect(mockReadCareersPage).toHaveBeenCalledTimes(1);
+    expect(mockIsWebRedesignEnabled).toHaveBeenCalledTimes(1);
   });
 
   it('renders the open-positions empty state when no positions are available', async () => {

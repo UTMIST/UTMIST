@@ -1,5 +1,6 @@
 .careers-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   padding: clamp(5rem, 11vw, 9rem) 1.5rem 6rem;
   color: #fff;
@@ -10,9 +11,14 @@
 .careers-hero::before {
   position: absolute;
   inset: 0;
-  background: url("/home-redesign/hero-background.webp") center / cover no-repeat;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 42%, rgb(0 0 0 / 45%), rgb(0 0 0 / 14%) 55%, transparent 80%);
   content: "";
-  opacity: 0.22;
+  pointer-events: none;
+}
+
+.careers-hero-backdrop:not(:has(canvas[data-ready="true"])) + .careers-hero-motion-toggle {
+  display: none;
 }
 
 .careers-hero__content {
@@ -51,7 +57,6 @@
   opacity: 0.85;
 }
 
-.careers-hero__link,
 .careers-general__link {
   display: inline-flex;
   min-height: 46px;
@@ -59,18 +64,11 @@
   justify-content: center;
   margin-top: 1.75rem;
   padding: 0 1.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 999px;
   color: inherit;
   font-weight: 650;
   text-decoration: none;
   transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.careers-hero__link:hover {
-  transform: translateY(-2px);
-  background: #fff;
-  color: var(--primary);
 }
 
 .careers-photo-strip {
@@ -314,36 +312,13 @@
 }
 
 .apply-button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 1.25rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--gradient-b2);
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 650;
-  text-decoration: none;
+  flex: 0 0 auto;
   white-space: nowrap;
-  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.apply-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0.5rem 1rem rgb(30 25 177 / 20%);
-}
-
-.apply-button:focus-visible,
 .careers-general__link:focus-visible,
 .careers-department-card a:focus-visible {
   outline: 3px solid var(--focus-on-light);
-  outline-offset: 3px;
-}
-
-.careers-hero__link:focus-visible {
-  outline: 3px solid var(--focus-on-dark);
   outline-offset: 3px;
 }
 
@@ -470,10 +445,7 @@
     width: fit-content;
   }
 
-  .apply-button {
-    grid-column: 2;
-    grid-row: 2;
-  }
+  .apply-button { grid-column: 2; grid-row: 2; }
 }
 
 @media (max-width: 560px) {
@@ -521,14 +493,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .careers-hero__link,
   .careers-department-card,
   .careers-general__link,
-  .apply-button {
-    transition: none;
-  }
-
-  .careers-hero__link:hover,
   .careers-department-card:hover,
   .careers-general__link:hover,
   .apply-button:hover {

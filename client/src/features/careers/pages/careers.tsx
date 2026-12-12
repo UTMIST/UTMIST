@@ -2,15 +2,21 @@ import "@/styles/careers.css";
 import Link from "next/link";
 import Image from "next/image";
 
-import { Section } from "@/shared/ui";
+import { FlutedGlassBackground, PillLink, Section } from "@/shared/ui";
 import {
   careerCommunityPhotos,
   careerDepartments,
   recruitmentTimeline,
 } from "@/features/careers/lib/careers-content";
 import { partitionCareerListings, readCareersPage } from "@/features/careers/lib/careers-page";
+import { isWebRedesignEnabled } from "@/shared/lib/server";
+import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
 
 export default async function CareersPage() {
+    if (!(await isWebRedesignEnabled())) {
+        return <LegacyCareersPage />;
+    }
+
     const content = await readCareersPage();
     const { open, closed } = partitionCareerListings(content.careerListings);
     const renderPosition = (
@@ -34,27 +40,36 @@ export default async function CareersPage() {
                 </div>
             </div>
             {isClosed && <span className="position-status">Closed</span>}
-            <a
+            <PillLink
                 href={position.applicationUrl}
                 className="apply-button"
                 target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Apply for ${position.title}`}
+                ariaLabel={`Apply for ${position.title}`}
             >
                 Apply Now
-            </a>
+            </PillLink>
         </article>
     );
 
     return <main>
         <section className="careers-hero" aria-labelledby="careers-title">
+            <FlutedGlassBackground
+                className="careers-hero-backdrop"
+                motionToggleClassName="careers-hero-motion-toggle absolute bottom-4 right-4 z-10"
+                priority
+                showMotionToggle
+            />
             <div className="careers-hero__content">
                 <p className="careers-eyebrow">Careers at UTMIST</p>
                 <h1 id="careers-title">{content.introduction.heading}</h1>
                 <p>{content.introduction.description}</p>
-                <a className="careers-hero__link" href="#open-positions">
+                <PillLink
+                    className="careers-hero__link"
+                    href="#open-positions"
+                    tone="dark"
+                >
                     Explore open positions
-                </a>
+                </PillLink>
             </div>
         </section>
 
