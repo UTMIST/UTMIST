@@ -27,6 +27,12 @@ contracts defined in [Contracts.md](Contracts.md).
 
 ## Adapter composition and fixture preview
 
+Normal visits to `/apply` continue to render `LegacyApplicationForm` (which
+submits to `/api/apply`) until live persistence replaces it in
+[#378](https://github.com/UTMIST/UTMIST/issues/378). The fixture-backed
+`CandidateApplicationFlow` is isolated to non-production previews via
+`/apply?fixture=1` (`VERCEL_ENV === "production"` always ignores `?fixture=1`).
+
 `CandidateApplicationFlow` accepts optional `adapter`, `candidateId`, and
 `initialPostingId` props. When omitted, it creates an isolated in-memory
 `createFixtureRecruitmentAdapter` pinned to `2026-11-01T15:00:00.000Z` (inside

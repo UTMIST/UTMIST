@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import ApplyPage from "@/app/(frontend)/apply/page";
 import {
   createFixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
 } from "@/features/recruitment/adapters";
 import {
+  CandidateApplicationFlow,
   DEFAULT_FIXTURE_CANDIDATE_ID,
   DEFAULT_FIXTURE_PREVIEW_NOW,
 } from "@/features/recruitment/components/candidate/CandidateApplicationFlow";
@@ -21,11 +23,87 @@ function createTestAdapter() {
   });
 }
 
-describe("Apply Page (candidate profile & application UI)", () => {
+describe("Apply route mode selection", () => {
+  const originalVercelEnv = process.env.VERCEL_ENV;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (global.fetch as jest.Mock)?.mockReset?.();
+    global.alert = jest.fn();
+    delete process.env.VERCEL_ENV;
+  });
+
+  afterAll(() => {
+    if (originalVercelEnv === undefined) {
+      delete process.env.VERCEL_ENV;
+    } else {
+      process.env.VERCEL_ENV = originalVercelEnv;
+    }
+  });
+
+  it("renders the legacy submission form by default and POSTs to /api/apply", async () => {
+    (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({ ok: true });
+    const element = await ApplyPage({});
+    const { container } = render(element);
+
+    expect(
+      screen.queryByText(/candidate application preview/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(container.querySelector("#firstName")!, {
+      target: { value: "Ada" },
+    });
+    fireEvent.change(container.querySelector("#email")!, {
+      target: { value: "a@b.com" },
+    });
+    fireEvent.click(container.querySelector('button[type="submit"]')!);
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/apply",
+        expect.objectContaining({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    });
+  });
+
+  it("renders the fixture application flow when ?fixture=1 is requested outside production", async () => {
+    const element = await ApplyPage({
+      searchParams: Promise.resolve({ fixture: "1" }),
+    });
+    render(element);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/full name/i)).toHaveValue(
+        "Alice Candidate",
+      );
+    });
+    expect(
+      screen.getByRole("radio", { name: /platform developer/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("ignores ?fixture=1 in production deployments and keeps the legacy form", async () => {
+    process.env.VERCEL_ENV = "production";
+    const element = await ApplyPage({
+      searchParams: Promise.resolve({ fixture: "1" }),
+    });
+    const { container } = render(element);
+
+    expect(container.querySelector("#firstName")).not.toBeNull();
+    expect(
+      screen.queryByText(/candidate application preview/i),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("CandidateApplicationFlow (fixture candidate profile & application UI)", () => {
   it("loads candidate profile, open postings, and candidate-safe applications from the adapter", async () => {
     const adapter = createTestAdapter();
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -53,31 +131,38 @@ describe("Apply Page (candidate profile & application UI)", () => {
     expect(screen.getByText("Under review")).toBeInTheDocument();
   });
 
-  it("updates application questions when the candidate selects different postings", async () => {
+  it("switches postings and updates questions via keyboard arrow keys on the native radio group", async () => {
+    const user = userEvent.setup();
     const adapter = createTestAdapter();
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
-    const workshopRadio = await screen.findByRole("radio", {
-      name: /workshop developer/i,
-    });
-    fireEvent.click(workshopRadio);
-
-    expect(
-      screen.getByLabelText(/what would you like to teach\?/i),
-    ).toBeInTheDocument();
-
-    const platformRadio = screen.getByRole("radio", {
+    const platformRadio = await screen.findByRole("radio", {
       name: /platform developer/i,
     });
-    fireEvent.click(platformRadio);
+    const workshopRadio = screen.getByRole("radio", {
+      name: /workshop developer/i,
+    });
 
+    expect(platformRadio).toHaveAttribute("type", "radio");
+    expect(platformRadio).toHaveAttribute("name", "selectedPosting");
+    expect(workshopRadio).toHaveAttribute("name", "selectedPosting");
+
+    await user.click(platformRadio);
+    expect(platformRadio).toBeChecked();
     expect(
       screen.getByLabelText(/why do you want to join engineering\?/i),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{ArrowRight}");
+    expect(workshopRadio).toHaveFocus();
+    expect(workshopRadio).toBeChecked();
+    expect(
+      screen.getByLabelText(/what would you like to teach\?/i),
     ).toBeInTheDocument();
   });
 
@@ -86,7 +171,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
     const submitSpy = jest.spyOn(adapter, "submitApplication");
 
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -142,7 +227,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
   it("formats phone input and saves edited candidate profile fields through the adapter", async () => {
     const adapter = createTestAdapter();
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -171,7 +256,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
     const submitSpy = jest.spyOn(adapter, "submitApplication");
 
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -228,7 +313,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
   it("surfaces conflict errors when submitting a duplicate application for the same posting", async () => {
     const adapter = createTestAdapter();
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={adapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -284,7 +369,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
     };
 
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={closingAdapter}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
@@ -342,7 +427,7 @@ describe("Apply Page (candidate profile & application UI)", () => {
     };
 
     render(
-      <ApplyPage
+      <CandidateApplicationFlow
         adapter={flakyAdapter}
         candidateId={recruitmentFixtureSeed.candidates[0].id}
       />,
