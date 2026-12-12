@@ -337,13 +337,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     const application = this.assertCandidateApplication(input);
     const posting = this.requirePosting(application.postingId);
     const slot = this.requireAvailableSlot(input.slotId, posting.department.id);
-    if (
-      this.bookings.some(
-        (booking) =>
-          booking.applicationId === application.id &&
-          booking.status === InterviewBookingStatus.Confirmed,
-      )
-    ) {
+    if (this.activeBookingFor(application.id)) {
       throw new RecruitmentAdapterError(
         RecruitmentErrorCode.Conflict,
         "This application already has an interview booking",
@@ -423,11 +417,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     application: ApplicationRecord,
   ): CandidateApplicationView {
     const stage = toCandidateStage(application.stage);
-    const interview = this.bookings.find(
-      (booking) =>
-        booking.applicationId === application.id &&
-        booking.status === InterviewBookingStatus.Confirmed,
-    );
+    const interview = this.currentBookingFor(application.id);
 
     return clone({
       id: application.id,
@@ -442,11 +432,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
   }
 
   private reviewerView(application: ApplicationRecord): ReviewerApplicationView {
-    const booking = this.bookings.find(
-      (candidateBooking) =>
-        candidateBooking.applicationId === application.id &&
-        candidateBooking.status === InterviewBookingStatus.Confirmed,
-    );
+    const booking = this.currentBookingFor(application.id);
     return clone({
       application,
       candidate: this.requireCandidate(application.candidateId),
@@ -457,6 +443,37 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
       stageHistory: this.stageHistory[application.id] ?? [],
       interview: booking,
     });
+  }
+
+  private activeBookingFor(
+    applicationId: ApplicationId,
+  ): InterviewBooking | undefined {
+    return this.bookings.find(
+      (booking) =>
+        booking.applicationId === applicationId &&
+        booking.status === InterviewBookingStatus.Confirmed &&
+        !this.hasStarted(booking),
+    );
+  }
+
+  private currentBookingFor(
+    applicationId: ApplicationId,
+  ): InterviewBooking | undefined {
+    const active = this.activeBookingFor(applicationId);
+    if (active) {
+      return active;
+    }
+
+    let latest: InterviewBooking | undefined;
+    for (const booking of this.bookings) {
+      if (
+        booking.applicationId === applicationId &&
+        booking.status === InterviewBookingStatus.Confirmed
+      ) {
+        latest = booking;
+      }
+    }
+    return latest;
   }
 
   private candidateAvailabilitySlot(
