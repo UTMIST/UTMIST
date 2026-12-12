@@ -69,9 +69,12 @@ is cancelled and its slot returns to `available`. Leaving a future confirmed
 booking behind would strand the slot and block later scheduling actions. A
 booking that has already started is left alone as the record of an interview
 that happened, and candidate cancellation or rescheduling is rejected with
-`conflict` once the original booking has started. Rescheduling also requires the
-application to still be in `interview_scheduled`, using a candidate-safe
-`conflict` message that does not expose internal stages.
+`conflict` once the original booking has started. A historical (started)
+booking does not block scheduling a new interview if the application later
+moves through `waitlisted` back into `interview_scheduled`, and candidate and
+reviewer views surface the active upcoming booking as current. Rescheduling
+also requires the application to still be in `interview_scheduled`, using a
+candidate-safe `conflict` message that does not expose internal stages.
 
 Candidate availability (`listAvailability`) returns `CandidateAvailabilitySlot`
 (omitting `interviewerId`) so reviewer identities stay private from candidates.
