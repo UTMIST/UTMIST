@@ -35,8 +35,8 @@ startup/article routes are not current surfaces and do not get collections.
 ## Collection map
 
 Every public collection uses Payload drafts and versions. Anonymous reads are
-restricted to published records; authenticated `cms-users` can read drafts and
-write. See the [admin groups](Payload.md) and [access issue #514](https://github.com/UTMIST/UTMIST/issues/514).
+restricted to published records. A linked editor needs the [Misty role for
+the collection](Payload.md#editor-permissions) to read drafts or write.
 
 | Slug | Stable identity | Fields and relationships |
 | --- | --- | --- |
@@ -51,8 +51,8 @@ write. See the [admin groups](Payload.md) and [access issue #514](https://github
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-The transitional `content-sections` collection remains registered and is hidden
-from editor navigation.
+Editors with the `content-sections` role see the transitional Content Sections
+collection under **Operations**.
 
 ## Media and document rules
 

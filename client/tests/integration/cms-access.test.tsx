@@ -160,6 +160,16 @@ describe("CMS page routing", () => {
     }
   });
 
+  it("rejects cross-origin cookie-authenticated REST and GraphQL mutations", async () => {
+    flagResult(true);
+    for (const testCase of apiCases.filter(({ method }) => method === "POST")) {
+      const response = await testCase.handler(requestFor(testCase, "https://other.example"), testCase.args);
+      expect(response.status).toBe(403);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    }
+    for (const mock of payloadMocks) expect(mock).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["missing definition", false, "HIT", "error"],
     ["stale enabled fallback", true, "STALE", "fallthrough"],
@@ -225,10 +235,10 @@ const apiCases = [
   })),
 ];
 
-function requestFor(testCase: typeof apiCases[number]) {
+function requestFor(testCase: typeof apiCases[number], origin = "http://localhost") {
   return new Request(`http://localhost${testCase.path}`, {
     method: testCase.method,
-    headers: { cookie: "payload-token=existing-editor-session", "Content-Type": "application/json" },
+    headers: { cookie: "payload-token=existing-editor-session", "Content-Type": "application/json", Host: "localhost", Origin: origin },
     body: testCase.body ? JSON.stringify({ query: testCase.body }) : undefined,
   });
 }

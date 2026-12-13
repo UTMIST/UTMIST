@@ -14,7 +14,9 @@ it("submits the correct challenge and lets the user retry a code", async () => {
     .mockResolvedValueOnce({ ok: true, json: async () => ({ linked: false, status: "unlinked" }) } as Response)
     .mockResolvedValueOnce({ ok: true, json: async () => ({ challengeId: "challenge" }) } as Response)
     .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Invalid or expired code" }) } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ linked: true, status: "active" }) } as Response);
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      linked: true, status: "active", canEditWebsite: true,
+    }) } as Response);
   render(<MistyAccountCard />);
 
   await browser.type(await screen.findByLabelText("Misty email address"), "member@example.com");
@@ -35,6 +37,7 @@ it("submits the correct challenge and lets the user retry a code", async () => {
     body: JSON.stringify({ action: "confirm", challengeId: "challenge", code: "004321" }),
   }));
   expect(await screen.findByRole("status")).toHaveTextContent("UTMIST membership verified.");
+  expect(screen.getByRole("link", { name: "Edit website" })).toHaveAttribute("href", "/cms");
 }, 15_000);
 
 it("can submit the first code after requesting a second one", async () => {
@@ -60,18 +63,22 @@ it("can submit the first code after requesting a second one", async () => {
     body: JSON.stringify({ action: "confirm", challengeId: "original", code: "004321" }),
   }));
   expect(await screen.findByRole("status")).toHaveTextContent("UTMIST membership verified.");
+  expect(screen.queryByRole("link", { name: "Edit website" })).not.toBeInTheDocument();
 }, 15_000);
 
 it("only unlinks after dialog confirmation and allows a retry if the request fails", async () => {
   const browser = userEvent.setup();
   const request = jest.mocked(fetch);
   request
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ linked: true, status: "active" }) } as Response)
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      linked: true, status: "active", canEditWebsite: true,
+    }) } as Response)
     .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Unlink failed" }) } as Response)
     .mockResolvedValueOnce({ ok: true } as Response);
   render(<MistyAccountCard />);
 
   const trigger = await screen.findByRole("button", { name: "Unlink Misty account" });
+  expect(screen.getByRole("link", { name: "Edit website" })).toHaveAttribute("href", "/cms");
   const dialog = screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
   // JSDOM lacks the native dialog methods.
   dialog.showModal = () => { dialog.open = true; };
@@ -94,5 +101,6 @@ it("only unlinks after dialog confirmation and allows a retry if the request fai
     body: JSON.stringify({ action: "unlink" }),
   }));
   expect(await screen.findByLabelText("Misty email address")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Edit website" })).not.toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 }, 15_000);

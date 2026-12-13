@@ -1,21 +1,22 @@
 import type { CollectionConfig } from "payload";
 
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateHttpUrl, validateSlug } from "../fields.ts";
 
 export const Projects: CollectionConfig = {
   slug: "projects",
   admin: {
+    hidden: hideWithoutCmsRole("engineering-page"),
     group: "Content",
     defaultColumns: ["name", "category", "updatedAt"],
     useAsTitle: "name",
   },
   access: {
-    create: isCmsEditor,
-    delete: isCmsEditor,
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    create: cmsEditor("engineering-page"),
+    delete: cmsEditor("engineering-page"),
+    read: publishedOrCmsEditor("engineering-page"),
+    readVersions: cmsEditor("engineering-page"),
+    update: cmsEditor("engineering-page"),
   },
   fields: [
     { name: "name", type: "text", required: true },

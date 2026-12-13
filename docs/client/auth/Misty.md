@@ -2,6 +2,9 @@
 
 The **Misty account** card on `/profile` lets someone link their Misty membership to an existing website account. They sign in with Supabase, enter their primary Misty email, then submit the six-digit code from that mailbox in the same website session. Linking keeps the same Supabase user ID and any records associated with it. Website sign-up, sign-in, password reset, and recruitment operate independently of the gateway.
 
+CMS editors use the same linked website account to open `/cms`. Access depends
+on their current [Misty grants for each collection](../Payload.md#editor-permissions).
+
 `/api/auth/misty` exchanges the code over Misty's server-to-server API. Start, confirm, and status responses must match the environment's pinned issuer. Confirmation also requires a fresh active status for the returned Misty person UUID. The endpoint checks the same-origin browser POST and uses Vercel's `x-vercel-forwarded-for` for the client IP on hosted deployments. [Misty gateway contract](https://github.com/UTMIST/Misty/blob/main/services/gateway/docs/API.md#email-login)
 
 ## Link lifecycle
@@ -22,7 +25,7 @@ Platform and Misty maintainers review the model, recovery, unlinking, and offboa
 | --- | --- |
 | `MISTY_GATEWAY_URL` | Environment-specific gateway origin. Hosted origins use HTTPS. |
 | `MISTY_EXPECTED_ISSUER` | `misty:staging` for Vercel Preview and `misty:production` for Production. Loopback development uses `misty:local`. |
-| `MISTY_GATEWAY_API_KEY` | Dedicated server credential issued by Misty for this website environment with `auth:email` and `auth:status`. |
+| `MISTY_GATEWAY_API_KEY` | Dedicated server credential issued by Misty for this website environment with `auth:email`, `auth:status`, and `cms:read` for [website CMS editing](../Payload.md#editor-permissions). |
 | `SUPABASE_MISTY_SECRET_KEY` | Dedicated server secret key for the Supabase target in `NEXT_PUBLIC_SUPABASE_URL`. Supabase grants it the `service_role` privileges used by the link table. |
 
 1. Confirm the Supabase target. Apply the link-table and resend migrations in order to the isolated Preview database using its SQL editor or deployment tooling. Set the environment's website Supabase URL and keys to that same target. Apply to Production only through the approved rollout. [Environment guide](../Environments.md)

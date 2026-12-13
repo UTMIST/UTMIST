@@ -30,7 +30,10 @@ export async function POST() {
     );
     
     // Sign out the user on the server side to clear cookies
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      return NextResponse.json({ error: 'Failed to sign out' }, { status: 500 });
+    }
     
     console.log('User signed out and cookies cleared');
     
@@ -39,4 +42,4 @@ export async function POST() {
     console.error('Error during sign out:', error);
     return NextResponse.json({ error: 'Failed to sign out' }, { status: 500 });
   }
-} 
+}

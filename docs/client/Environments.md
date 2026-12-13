@@ -76,9 +76,9 @@ The profile trigger creates its application profile. No production Auth user
 or session is reused. OAuth provider/SMTP secrets are not copied by branching;
 configure testing providers separately if a feature needs them.
 
-For CMS content, an authorized testing administrator bootstraps an editor and
-uses synthetic records in editorial collections. The hosted editor/access/flag
-walkthrough remains in [#495](https://github.com/UTMIST/UTMIST/issues/495).
+For CMS testing, link a test website account to Misty, grant it the role for
+the collection under test, and use synthetic records in that collection. The hosted
+editor/access/flag walkthrough remains in [#495](https://github.com/UTMIST/UTMIST/issues/495).
 Keep Production CMS access Off during that foundation work.
 
 Apply reviewed schema changes explicitly to testing before Production. Do not
