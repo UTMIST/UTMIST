@@ -16,8 +16,10 @@ Reduced-motion preferences show the content immediately. See
 The redesigned layout uses the checked-in copy by default. With `CMS-Access`
 On in standalone development or Vercel Preview, it reads the published Sponsors
 page and its relationships from Payload. Missing or invalid required page
-content shows the app's error state. Turning `Web-Redesign` Off returns to the
-legacy experience without querying Payload, regardless of `CMS-Access`.
+content shows the app's error state. With `Web-Redesign` Off, the legacy page
+reads the introduction and sponsorship packages from Payload when CMS access is
+enabled, including the contact heading, description and email; otherwise it
+uses the checked-in content and contact destination.
 
 Edit content under **Website → Pages → Sponsors**.
 
@@ -31,6 +33,7 @@ Edit content under **Website → Pages → Sponsors**.
   - **Additional partnership options and related links** holds the partnership
     copy and the links under “Learn more about UTMIST.”
   - **Contact** holds the closing copy, partnerships email and email button label.
+    The heading, description and email also control the legacy contact form.
 - **Partners** selects organizations in display order. Publish each Partner and
   its linked Media record before publishing the page. The Partner supplies the
   name and website. Media supplies the logo source and alt text. A missing,
@@ -38,6 +41,8 @@ Edit content under **Website → Pages → Sponsors**.
   place. Draft partners are omitted. Multiple placements can reuse one logo. The
   **Show on Home** checkbox controls only the separately managed Home listing.
 - **Sponsorship packages** retains the existing priced tiers.
+- **Metadata** remains available for SEO. Unused shared fields such as FAQ,
+  featured content, listings, and people are hidden on the Sponsors editor.
 
 The [legacy package cards](../../../client/src/features/public-site/components/cards/sponsor-card.tsx)
 read packages from [`sponsors.json`](../../../client/src/assets/sponsors.json).
@@ -49,7 +54,7 @@ opens a `mailto:` draft containing the email address in the subject and the
 message in the body. Homepage logos are managed separately; see
 [homepage sponsors](../components/Sponsors.md).
 
-The Desktop 10 migration fills the new fields on existing Sponsors records and
+The Sponsors migration fills the new fields on existing Sponsors records and
 their versions while preserving earlier copy, packages, relationships, and
 publication status. On a fresh database, the public-content seed supplies the
 same new fields. Select the confirmed sponsor roster in Payload before rollout.
@@ -60,6 +65,6 @@ Off, the static redesign with only `Web-Redesign` On, and the published CMS
 experience with both flags On. Check that a newer draft stays private. Use
 Tab to reach sponsor links and the email CTA on desktop and mobile.
 
-[Desktop 10](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=529-617) ·
+[Re-design](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=529-617) ·
 [Payload setup](../Payload.md) ·
 [Content reader](../ContentReader.md)

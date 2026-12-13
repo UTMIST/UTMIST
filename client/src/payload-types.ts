@@ -327,8 +327,17 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Also used by the legacy contact form.
+     */
     contactHeading?: string | null;
+    /**
+     * Also used by the legacy contact form.
+     */
     contactDescription?: string | null;
+    /**
+     * Also used by the legacy contact form as its email destination.
+     */
     contactEmail?: string | null;
     contactButtonLabel?: string | null;
   };

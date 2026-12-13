@@ -4,12 +4,14 @@ import staticContent from '@/features/public-site/data/sponsors-redesign.json';
 
 const mockRedesign = jest.fn();
 const mockReadSponsors = jest.fn();
+const mockReadLegacySponsors = jest.fn();
 
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockRedesign(),
 }));
 jest.mock('@/features/public-site/lib/sponsors-page', () => ({
   readSponsorsPage: () => mockReadSponsors(),
+  readLegacySponsorsPage: () => mockReadLegacySponsors(),
 }));
 jest.mock('@/shared/ui/fluted-glass-background', () => ({ FlutedGlassBackground: () => null }));
 
@@ -30,7 +32,9 @@ jest.mock('@/features/public-site/components/cards/sponsor-card', () => ({
 
 jest.mock('@/features/public-site/components/cards/contact-us-card', () => ({
   __esModule: true,
-  default: () => <div data-testid="contact-us-card" />,
+  default: ({ heading, description, destination }: { heading: string; description: string; destination: string }) => (
+    <div data-testid="contact-us-card">{heading} {description} {destination}</div>
+  ),
 }));
 
 jest.mock('@/assets/sponsors.json', () => [
@@ -43,11 +47,18 @@ import SponsorsPage from '@/app/(frontend)/sponsors/page';
 describe('Sponsors Page', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('renders the legacy packages and skips CMS content with Web-Redesign off', async () => {
+  it('renders packages supplied by the legacy content reader with Web-Redesign off', async () => {
     mockRedesign.mockResolvedValue(false);
+    mockReadLegacySponsors.mockResolvedValue({ introduction: { heading: 'Edited introduction', description: 'Edited copy' }, sponsors: { contactHeading: 'Edited contact', contactDescription: 'Contact text', contactEmail: 'contact@example.org' }, sponsorshipPackages: [
+      { name: 'Gold', price: 5000, benefits: [{ benefit: 'Logo on website' }] },
+      { name: 'Silver', price: 2000, benefits: [] },
+    ] });
     render(await SponsorsPage());
     const cards = screen.getAllByTestId('sponsor-card');
     expect(cards).toHaveLength(2);
+    expect(screen.getByRole('heading', { name: 'Gold' })).toBeInTheDocument();
+    expect(screen.getByTestId('contact-us-card')).toHaveTextContent('Edited contact Contact text contact@example.org');
+    expect(mockReadLegacySponsors).toHaveBeenCalled();
     expect(mockReadSponsors).not.toHaveBeenCalled();
   });
 

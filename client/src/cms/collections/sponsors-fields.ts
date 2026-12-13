@@ -79,9 +79,9 @@ export const sponsorsRedesign: GroupField = {
       label: "Contact",
       admin: { initCollapsed: true },
       fields: [
-        { name: "contactHeading", type: "text" },
-        { name: "contactDescription", type: "textarea" },
-        { name: "contactEmail", type: "email" },
+        { name: "contactHeading", type: "text", admin: { description: "Also used by the legacy contact form." } },
+        { name: "contactDescription", type: "textarea", admin: { description: "Also used by the legacy contact form." } },
+        { name: "contactEmail", type: "email", admin: { description: "Also used by the legacy contact form as its email destination." } },
         { name: "contactButtonLabel", label: "Email button label", type: "text" },
       ],
     },

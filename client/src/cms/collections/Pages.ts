@@ -21,6 +21,8 @@ const pageTemplates = [
 ].map((value) => ({ label: value, value }));
 
 const otherTemplates: Condition = (_, siblingData) => siblingData.template !== "home";
+const otherNonSponsorTemplates: Condition = (_, siblingData) =>
+  siblingData.template !== "home" && siblingData.template !== "sponsors";
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -103,7 +105,7 @@ export const Pages: CollectionConfig = {
     sponsorsRedesign,
     {
       name: "faq",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "array",
       fields: [
         { name: "question", type: "text", required: true },
@@ -112,35 +114,35 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "featuredEvents",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "relationship",
       relationTo: "events",
       hasMany: true,
     },
     {
       name: "featuredProjects",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "relationship",
       relationTo: "projects",
       hasMany: true,
     },
     {
       name: "featuredPosts",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "relationship",
       relationTo: "posts",
       hasMany: true,
     },
     {
       name: "careerListings",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "relationship",
       relationTo: "careers",
       hasMany: true,
     },
     {
       name: "startupListings",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "relationship",
       relationTo: "startups",
       hasMany: true,
@@ -159,7 +161,10 @@ export const Pages: CollectionConfig = {
         {
           name: "context",
           type: "text",
-          admin: { description: "For example, sponsorship package or tier." },
+          admin: {
+            condition: (data) => data.template !== "sponsors",
+            description: "For example, sponsorship package or tier.",
+          },
         },
       ],
     },
@@ -179,7 +184,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "people",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherNonSponsorTemplates },
       type: "array",
       fields: [
         {

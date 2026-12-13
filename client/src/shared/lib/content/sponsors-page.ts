@@ -4,6 +4,16 @@ import { normalizePublishedRecordLink } from "./links.ts";
 import { sponsorAssetsBySource } from "./page-assets.ts";
 
 const copy = z.string().trim().min(1);
+export const legacySponsorsSchema = z.object({
+  introduction: z.object({ heading: copy, description: copy }),
+  sponsors: z.object({ contactHeading: copy, contactDescription: copy, contactEmail: z.string().email() }),
+  sponsorshipPackages: z.array(z.object({
+    name: copy,
+    price: z.number().nonnegative(),
+    benefits: z.array(z.object({ benefit: copy })).nullish(),
+  })).min(1),
+});
+export type LegacySponsorsContent = z.infer<typeof legacySponsorsSchema>;
 const destination = z.string().transform((value) => normalizePublishedRecordLink(value))
   .pipe(z.string());
 

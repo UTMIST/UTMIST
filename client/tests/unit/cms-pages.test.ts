@@ -64,6 +64,25 @@ it.each(["introduction", "faq", "featuredEvents", "partners", "metadata"])(
   },
 );
 
+it.each(["faq", "featuredEvents", "featuredProjects", "featuredPosts", "careerListings", "startupListings", "people"])(
+  "hides %s on Sponsors while retaining it on other pages",
+  (name) => {
+    const field = Pages.fields.find(field => "name" in field && field.name === name);
+    const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
+    expect(field?.admin?.condition?.({}, { template: "sponsors" }, context)).toBe(false);
+    expect(field?.admin?.condition?.({}, { template: "events" }, context)).toBe(true);
+  },
+);
+
+it.each(["introduction", "partners", "metadata", "sponsorshipPackages", "sponsors"])(
+  "keeps %s visible on Sponsors",
+  (name) => {
+    const field = Pages.fields.find(field => "name" in field && field.name === name);
+    const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
+    expect(field?.admin?.condition?.({}, { template: "sponsors" }, context)).toBe(true);
+  },
+);
+
 it("shows an alt text field for image artwork within a Home event placement", () => {
   const events = homeSections.find(block => block.slug === "events");
   const placements = events?.fields.find(field => field.type === "array" && field.name === "items");

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { readSponsorsPage } from "@/features/public-site/lib/sponsors-page";
+import { readLegacySponsorsPage, readSponsorsPage } from "@/features/public-site/lib/sponsors-page";
 import staticContent from "@/features/public-site/data/sponsors-redesign.json";
 
 const mockFind = jest.fn();
@@ -29,6 +29,33 @@ it("uses static redesign content without opening Payload when CMS-Access is off"
   await expect(readSponsorsPage()).resolves.toMatchObject({ sponsors: staticContent.sponsors });
   expect(mockEvaluate).toHaveBeenCalledWith("CMS-Access");
   expect(mockFind).not.toHaveBeenCalled();
+});
+
+it("uses static legacy packages when CMS-Access is off", async () => {
+  mockEvaluate.mockResolvedValue(false);
+  const content = await readLegacySponsorsPage();
+  expect(content.sponsorshipPackages[0]).toMatchObject({ name: "Bronze", price: 5000 });
+  expect(content.sponsors.contactEmail).toBe("utorontomist@gmail.com");
+  expect(mockFind).not.toHaveBeenCalled();
+});
+
+it("uses published legacy introduction and packages from Payload", async () => {
+  mockFind.mockResolvedValue({ docs: [{
+    introduction: { heading: "Updated introduction", description: "Updated description" },
+    sponsors: { contactHeading: "Contact heading", contactDescription: "Contact description", contactEmail: "edit@example.org" },
+    sponsorshipPackages: [{ name: "Custom", price: 1234, benefits: [{ benefit: "Updated benefit" }] }],
+  }] });
+  await expect(readLegacySponsorsPage()).resolves.toMatchObject({
+    introduction: { heading: "Updated introduction" },
+    sponsors: { contactHeading: "Contact heading", contactDescription: "Contact description", contactEmail: "edit@example.org" },
+    sponsorshipPackages: [{ name: "Custom", price: 1234, benefits: [{ benefit: "Updated benefit" }] }],
+  });
+  expect(mockFind).toHaveBeenCalledWith(expect.objectContaining({ draft: false, overrideAccess: false }));
+});
+
+it("reports missing legacy CMS content rather than silently using static packages", async () => {
+  mockFind.mockResolvedValue({ docs: [] });
+  await expect(readLegacySponsorsPage()).rejects.toThrow("CMS content");
 });
 
 it("reads the published page with placement and logo relationships in page order", async () => {
