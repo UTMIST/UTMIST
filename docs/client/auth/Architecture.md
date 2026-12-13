@@ -24,7 +24,9 @@ in `middleware.ts` or in a route handler / server component.
    USER_PATHS = ["/dashboard", "/api", "/admin", "/applicants"]
    ```
 
-   `/api/auth/misty` handles signed-out requests in its route and returns a JSON 401.
+   The Misty and recruitment profile handlers check their own sessions and return
+   JSON to signed-out callers. Recruitment posting reads are public. Posting
+   edits check `getAdminUser()` and the database admin policy.
 
    Middleware only knows signed-in vs. signed-out. It cannot tell an admin
    from an ordinary member — the file says so in its own comment.

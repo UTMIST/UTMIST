@@ -230,6 +230,8 @@ export interface ApplicationQuestion {
 
 export interface Posting {
   id: PostingId;
+  /** Required for publication; legacy fixtures may omit the destination. */
+  applicationUrl?: string;
   department: DepartmentSummary;
   title: string;
   summary: string;

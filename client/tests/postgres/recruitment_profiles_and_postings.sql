@@ -1,0 +1,122 @@
+-- Run with psql -X on a fresh, disposable PostgreSQL 15+ cluster.
+\set ON_ERROR_STOP on
+-- Refuse to initialize an existing application database.
+do $$ begin
+  if to_regnamespace('auth') is not null or to_regclass('public."user"') is not null then
+    raise exception 'Use an empty disposable database';
+  end if;
+  if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
+  if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+end $$;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as
+$$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema auth to anon, authenticated;
+
+-- Reproduce the relevant pre-migration schema and grants, including the
+-- Applicants foreign key and the existing admin-only Jobs policy.
+create table public."user" (
+  id uuid primary key, email text, name text, year text, admin boolean not null default false,
+  created_at timestamptz default now(), updated_at timestamp, resume_upload timestamptz,
+  bio text, title text, linkedin text, github text, twitter text, discord text,
+  organization text, avatar text, calendly text
+);
+create table public.department_page (id uuid primary key, name text not null);
+create table public."Jobs" (
+  id uuid primary key default gen_random_uuid(), job_title text not null,
+  created_at timestamptz default now(), description text not null, questions jsonb
+);
+create table public."Applicants" (job_id uuid references public."Jobs"(id));
+grant all on public."user", public."Jobs" to anon, authenticated;
+alter table public."user" enable row level security;
+create policy "Users can view own record" on public."user" for select using (auth.uid() = id);
+create policy "Users can update own record" on public."user" for update using (auth.uid() = id);
+create policy "Users cannot change admin" on public."user" for update to authenticated
+  using (true) with check (admin = (select u.admin from public."user" u where u.id = u.id));
+alter table public."Jobs" enable row level security;
+create policy "Authenticated Access" on public."Jobs" for all to authenticated
+  using (exists (select 1 from public."user" where id = auth.uid() and admin))
+  with check (exists (select 1 from public."user" where id = auth.uid() and admin));
+
+insert into public."user" (id, name, admin) values
+  ('00000000-0000-4000-8000-000000000001','Candidate',false),
+  ('00000000-0000-4000-8000-000000000002','Editor',true);
+insert into public.department_page values ('00000000-0000-4000-8000-000000000003','Academics');
+insert into public."Jobs" (id, job_title, description, questions) values
+  ('00000000-0000-4000-8000-000000000004','Researcher','Research role','{"legacy":"question"}');
+insert into public."Applicants" values ('00000000-0000-4000-8000-000000000004');
+
+\ir ../../supabase/migrations/20261213000000_recruitment_profiles_and_postings.sql
+
+begin;
+create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
+begin
+  if ok is distinct from true then raise exception 'Failed: %', label; end if;
+end $$;
+
+select pg_temp.expect((select count(*) = 1 from public."Applicants" a join public."Jobs" j
+  on j.id = a.job_id where j.questions = '{"legacy":"question"}' and j.status = 'draft'),
+  'existing job, legacy questions, and applicant relationship survive');
+
+select pg_temp.expect(not public.valid_recruitment_destination('https://999.999.999.999/apply')
+  and not public.valid_recruitment_destination('https://forms..example.org/apply')
+  and public.valid_recruitment_destination('https://forms.example.org:8443/apply')
+  and public.valid_recruitment_destination('https://[::1]:8443/apply'),
+  'validate DNS names, IP literals and ports');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+update public."user" set name = 'New name', phone = '555-0100';
+select pg_temp.expect((select count(*) = 1 and min(name) = 'New name' from public."user"),
+  'candidate reads and updates own row only');
+select pg_temp.expect(not has_column_privilege(current_user, 'public.user', 'admin', 'UPDATE')
+  and not has_column_privilege(current_user, 'public.user', 'id', 'UPDATE')
+  and not has_table_privilege(current_user, 'public.user', 'INSERT')
+  and not has_table_privilege(current_user, 'public.recruitment_departments', 'INSERT'),
+  'identity, admin and department writes are unavailable');
+select pg_temp.expect((select count(*) = 0 from public."Jobs"), 'candidate cannot read draft');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select pg_temp.expect((select name = 'Editor' from public."user"), 'other profile preserved');
+update public."Jobs" set department_id = '00000000-0000-4000-8000-000000000003';
+select pg_temp.expect((select questions = '{"legacy":"question"}' and status = 'draft'
+  from public."Jobs"), 'assigning a department preserves unpublished legacy content');
+update public."Jobs" set summary = 'Open job', status = 'open', questions = '[{"id":"why","prompt":"Why?","required":true}]',
+  opens_at = now() - interval '1 day', closes_at = now() + interval '1 day',
+  application_url = 'https://example.org/apply?role=research';
+insert into public."Jobs" (job_title, description, status, department_id, questions,
+  summary, opens_at, closes_at, application_url)
+select s, s, 'open', department_id, questions, summary, starts, ends, application_url
+from public."Jobs" cross join (values
+  ('future', now() + interval '1 day', now() + interval '2 days'),
+  ('ended', now() - interval '2 days', now())
+) windows(s, starts, ends);
+select pg_temp.expect((select count(*) = 1 from public.open_recruitment_postings),
+  'admin public view also observes the application window');
+do $$
+begin
+  begin
+    update public."Jobs" set department_id = null;
+    raise exception 'Published job accepted a missing department';
+  exception when check_violation then null; end;
+  begin
+    update public."Jobs" set application_url = 'invalid';
+    raise exception 'Published job accepted an invalid destination';
+  exception when check_violation then null; end;
+  begin
+    update public."Jobs" set questions = '[{"id":"x","prompt":"Q","required":true},{"id":"x","prompt":"R","required":false}]';
+    raise exception 'Published job accepted duplicate question IDs';
+  exception when check_violation then null; end;
+end $$;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+with edits as (update public."Jobs" set summary = 'member edit' returning id)
+select pg_temp.expect(count(*) = 0, 'ordinary member cannot edit an open job') from edits;
+set local role anon;
+select pg_temp.expect((select count(*) = 1 from public."Jobs"), 'public table reads respect the window');
+select pg_temp.expect((select count(*) = 1 and min(department->>'name') = 'Academics'
+  and min("applicationUrl") = 'https://example.org/apply?role=research'
+  from public.open_recruitment_postings), 'public posting has its department and destination');
+select pg_temp.expect(not has_table_privilege(current_user, 'public.user', 'SELECT')
+  and not has_table_privilege(current_user, 'public."Jobs"', 'UPDATE'),
+  'anonymous users only have posting reads');
+rollback;

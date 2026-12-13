@@ -34,7 +34,7 @@ export interface CandidateProfileExtensions {
 }
 
 export function userProfileToCandidate(
-  user: UserProfile,
+  user: Omit<UserProfile, "resume_upload"> & { resume_upload?: Date | string },
   extensions: CandidateProfileExtensions = {},
 ): CandidateProfile {
   return {
@@ -108,6 +108,7 @@ export function legacyJobToPosting(
     id: fields.id,
     department: fields.department,
     title: job.title,
+    applicationUrl: job.applicationLink ?? undefined,
     summary: fields.summary,
     description: fields.description,
     status: fields.status,

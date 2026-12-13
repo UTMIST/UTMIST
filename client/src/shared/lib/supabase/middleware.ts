@@ -44,12 +44,11 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (
-    !user &&
-    // The Misty route verifies its own session and returns JSON for signed-out requests.
-    request.nextUrl.pathname !== "/api/auth/misty" &&
-    USER_PATHS.some((path) => request.nextUrl.pathname.startsWith(path))
-  ) {
+  const { pathname } = request.nextUrl;
+  // These handlers own their access checks and return JSON to signed-out callers.
+  const handlesApiAccess = pathname === "/api/auth/misty" ||
+    /^\/api\/recruitment\/(?:profile|postings(?:\/[^/]+)?)$/.test(pathname);
+  if (!user && !handlesApiAccess && USER_PATHS.some((path) => pathname.startsWith(path))) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth";
