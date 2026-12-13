@@ -289,6 +289,49 @@ export interface Page {
     heading: string;
     description: string;
   };
+  /**
+   * Use Introduction for the partnership intro and Partners for the sponsor logo roster.
+   */
+  sponsors?: {
+    heroHeading?: string | null;
+    heroDescription?: string | null;
+    /**
+     * This button appears below the partnership introduction and jumps to the contact section.
+     */
+    sponsorButtonLabel?: string | null;
+    networkHeading?: string | null;
+    networkDescription?: string | null;
+    optionsHeading?: string | null;
+    /**
+     * Group related benefits in the order they should appear on the page.
+     */
+    optionGroups?:
+      | {
+          name: string;
+          benefits?:
+            | {
+                benefit: string;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+    flexibleHeading?: string | null;
+    flexibleDescription?: string | null;
+    learnMoreHeading?: string | null;
+    relatedLinks?:
+      | {
+          label: string;
+          href: string;
+          id?: string | null;
+        }[]
+      | null;
+    contactHeading?: string | null;
+    contactDescription?: string | null;
+    contactEmail?: string | null;
+    contactButtonLabel?: string | null;
+  };
   faq?:
     | {
         question: string;
@@ -840,6 +883,42 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         heading?: T;
         description?: T;
+      };
+  sponsors?:
+    | T
+    | {
+        heroHeading?: T;
+        heroDescription?: T;
+        sponsorButtonLabel?: T;
+        networkHeading?: T;
+        networkDescription?: T;
+        optionsHeading?: T;
+        optionGroups?:
+          | T
+          | {
+              name?: T;
+              benefits?:
+                | T
+                | {
+                    benefit?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        flexibleHeading?: T;
+        flexibleDescription?: T;
+        learnMoreHeading?: T;
+        relatedLinks?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              id?: T;
+            };
+        contactHeading?: T;
+        contactDescription?: T;
+        contactEmail?: T;
+        contactButtonLabel?: T;
       };
   faq?:
     | T

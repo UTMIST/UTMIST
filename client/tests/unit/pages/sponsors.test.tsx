@@ -1,4 +1,17 @@
 import { render, screen } from '@testing-library/react';
+import { sponsorsPageSchema } from '@/shared/lib';
+import staticContent from '@/features/public-site/data/sponsors-redesign.json';
+
+const mockRedesign = jest.fn();
+const mockReadSponsors = jest.fn();
+
+jest.mock('@/shared/lib/server', () => ({
+  isWebRedesignEnabled: () => mockRedesign(),
+}));
+jest.mock('@/features/public-site/lib/sponsors-page', () => ({
+  readSponsorsPage: () => mockReadSponsors(),
+}));
+jest.mock('@/shared/ui/fluted-glass-background', () => ({ FlutedGlassBackground: () => null }));
 
 jest.mock('@/shared/ui/heroSection', () => ({
   __esModule: true,
@@ -28,9 +41,43 @@ jest.mock('@/assets/sponsors.json', () => [
 import SponsorsPage from '@/app/(frontend)/sponsors/page';
 
 describe('Sponsors Page', () => {
-  it('renders one sponsor card per tier from the data file', () => {
-    render(<SponsorsPage />);
+  beforeEach(() => jest.clearAllMocks());
+
+  it('renders the legacy packages and skips CMS content with Web-Redesign off', async () => {
+    mockRedesign.mockResolvedValue(false);
+    render(await SponsorsPage());
     const cards = screen.getAllByTestId('sponsor-card');
     expect(cards).toHaveLength(2);
+    expect(mockReadSponsors).not.toHaveBeenCalled();
+  });
+
+  it('renders the redesign and its destinations with Web-Redesign on', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      partners: [{ partner: { name: 'Published sponsor', _status: 'published', website: 'https://example.org' } }],
+    }));
+
+    render(await SponsorsPage());
+
+    expect(screen.getByRole('heading', { name: 'Become a Sponsor', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sponsor Us' })).toHaveAttribute('href', '#contact-us');
+    expect(screen.getByRole('region', { name: 'Get in touch with us' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('link', { name: 'Explore our projects' })).toHaveAttribute('href', '/projects');
+    expect(screen.getByRole('link', { name: 'Explore our events' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: 'Send an email' })).toHaveAttribute('href', 'mailto:partnerships@utmist.skule.ca');
+    expect(screen.getByRole('region', { name: 'Join our growing network of sponsors' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Published sponsor' })).toHaveAttribute('href', 'https://example.org/');
+    expect(screen.queryByTestId('sponsor-card')).not.toBeInTheDocument();
+  });
+
+  it('omits the entire sponsor network when there are no published placements', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse(staticContent));
+    render(await SponsorsPage());
+
+    expect(screen.queryByRole('region', { name: 'Join our growing network of sponsors' })).not.toBeInTheDocument();
+    expect(screen.queryByText(staticContent.sponsors.networkDescription)).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Sponsors and partners' })).not.toBeInTheDocument();
   });
 });

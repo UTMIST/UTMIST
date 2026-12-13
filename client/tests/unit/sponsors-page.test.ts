@@ -1,0 +1,79 @@
+/** @jest-environment node */
+import { readSponsorsPage } from "@/features/public-site/lib/sponsors-page";
+import staticContent from "@/features/public-site/data/sponsors-redesign.json";
+
+const mockFind = jest.fn();
+const mockEvaluate = jest.fn();
+
+jest.mock("server-only", () => ({}), { virtual: true });
+jest.mock("next/server", () => ({ connection: jest.fn() }));
+jest.mock("payload", () => ({ getPayload: async () => ({ find: mockFind }) }));
+jest.mock("../../payload.config", () => ({ __esModule: true, default: {} }));
+jest.mock("@/shared/lib/flags/server", () => ({ evaluateFlag: (...args: unknown[]) => mockEvaluate(...args) }));
+jest.mock("@/shared/lib/server", () => ({
+  ...jest.requireActual("@/shared/lib/content/cms"),
+  ...jest.requireActual("@/shared/lib/content/payload"),
+}));
+
+const originalEnv = process.env;
+beforeEach(() => {
+  jest.resetAllMocks();
+  process.env = { ...originalEnv, NODE_ENV: "production", VERCEL_ENV: "preview" };
+  mockEvaluate.mockResolvedValue(true);
+});
+afterEach(() => { process.env = originalEnv; });
+
+it("uses static redesign content without opening Payload when CMS-Access is off", async () => {
+  mockEvaluate.mockResolvedValue(false);
+
+  await expect(readSponsorsPage()).resolves.toMatchObject({ sponsors: staticContent.sponsors });
+  expect(mockEvaluate).toHaveBeenCalledWith("CMS-Access");
+  expect(mockFind).not.toHaveBeenCalled();
+});
+
+it("reads the published page with placement and logo relationships in page order", async () => {
+  const sharedLogo = { _status: "published", kind: "image", source: "/shared.svg", altText: "Shared logo" };
+  const placement = (name: string, logo: unknown, status = "published") => ({
+    partner: { name, website: "https://example.org/" + name.toLowerCase(), _status: status, logo },
+  });
+  mockFind.mockResolvedValue({ docs: [{
+    ...staticContent,
+    sponsors: { ...staticContent.sponsors, heroHeading: "Edited Sponsors headline" },
+    partners: [
+      placement("Alpha", sharedLogo),
+      placement("Beta", sharedLogo),
+      placement("Missing", null),
+      placement("Unpublished", { ...sharedLogo, _status: "draft" }),
+      placement("Private", sharedLogo, "draft"),
+      { partner: 42 },
+    ],
+  }] });
+
+  const content = await readSponsorsPage();
+
+  expect(content.sponsors.heroHeading).toBe("Edited Sponsors headline");
+  expect(content.partners).toEqual([
+    { name: "Alpha", href: "https://example.org/alpha", logo: { src: "/shared.svg", altText: "Shared logo" } },
+    { name: "Beta", href: "https://example.org/beta", logo: { src: "/shared.svg", altText: "Shared logo" } },
+    { name: "Missing", href: "https://example.org/missing" },
+    { name: "Unpublished", href: "https://example.org/unpublished" },
+  ]);
+  expect(mockFind).toHaveBeenCalledTimes(1);
+  expect(mockFind).toHaveBeenCalledWith({
+    collection: "pages",
+    where: { and: [
+      { slug: { equals: "sponsors" } },
+      { template: { equals: "sponsors" } },
+      { _status: { equals: "published" } },
+    ] },
+    draft: false, overrideAccess: false, depth: 2, limit: 1, pagination: false,
+  });
+});
+
+it.each([
+  { outcome: "missing", docs: [] },
+  { outcome: "invalid", docs: [{ ...staticContent, sponsors: { ...staticContent.sponsors, contactEmail: "" } }] },
+])("reports $outcome CMS content with no static substitution", async ({ docs }) => {
+  mockFind.mockResolvedValue({ docs });
+  await expect(readSponsorsPage()).rejects.toThrow("CMS content");
+});

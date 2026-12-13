@@ -10,4 +10,4 @@ export { isMistyLinkingEnabled } from "./flags/misty";
 export { isWebRedesignEnabled } from "./flags/web-redesign";
 export { requireCmsAccess, withCmsAccess } from "./flags/cms";
 export { readCmsContent } from "./content/cms";
-export { payloadPageReader } from "./content/payload";
+export { payloadPageReader, payloadSponsorsPageReader } from "./content/payload";

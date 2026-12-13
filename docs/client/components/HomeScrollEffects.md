@@ -1,17 +1,19 @@
-# Homepage scroll effects
+# Public page scroll effects
 
-`features/public-site/components/home-scroll-effects.tsx` is the client shell
-around the redesigned homepage's server-rendered sections. It only mounts when
-`Web-Redesign` is enabled. The legacy homepage and shared navigation are unaffected.
+`features/public-site/components/page-scroll-effects.tsx` is the client shell
+around the redesigned Home and Sponsors pages. It mounts when `Web-Redesign`
+is enabled for those pages.
 
 `lib/home-motion.ts` holds the shared timing, easing, reveal distances and network
 wave timing. Section copy, headings, impact tiles, event cards, startup benefits
 and FAQ rows all use the same 700ms entrance, moving up 16px on desktop or 8px on
 phones. Add `data-home-reveal` to an element to use this preset without a wrapper.
-Card grids use `data-home-stagger="row"`; the sponsor mosaic uses `"diagonal"`.
+Card grids use `data-home-stagger="row"`. Sponsor mosaics use `"diagonal"`.
 The controller measures the rendered grid to stagger by 70ms per column (and row
-for the mosaic), capped at 420ms. Only occupied sponsor tiles animate; empty cells
-remain as unpainted spacing.
+for the mosaic), capped at 420ms. On Home, the occupied sponsor tiles animate.
+On Sponsors, the decorative squares and partner tiles enter together.
+Linked sponsor tiles use Home's raised CardLink hover and keyboard focus
+effects and keep their purple background.
 Each item enters independently, so long grids still reveal as you scroll on phones.
 
 All selection-style highlights (`.home-selection`)

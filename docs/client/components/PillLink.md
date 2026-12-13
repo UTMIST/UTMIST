@@ -1,7 +1,9 @@
 # Pill link
 
-Import `PillLink` from `@/shared/ui`. It composes `Button` with Next `Link` and
-has exactly two appearances: `tone="light"` (default) and `tone="dark"`.
+Import `PillLink` from `@/shared/ui`. It composes `Button` with Next `Link`
+for navigation and supports `tone="light"` (default) and `tone="dark"`.
+For same-page fragments such as `#contact-us`, it uses a native anchor so
+focus can move to a target with `tabIndex={-1}`.
 
 ```tsx
 <PillLink href="/projects">Our projects</PillLink>

@@ -56,7 +56,7 @@ needed by that page's approved layout.
 | --- | --- | --- |
 | Home | `/` | Hero, about, impact, mission, community copy, startup benefits, FAQ, and featured selections |
 | Departments | `/departments` | Department copy and public team rosters |
-| Sponsors | `/sponsors` | Introduction, advertised sponsorship packages, contact CTA, and sponsor selections |
+| Sponsors | `/sponsors` | Introduction, customizable benefits, contact CTA, sponsor selections, and legacy priced packages. See [Sponsors](pages/Sponsors.md). |
 | Projects | `/projects` | Introduction and project listing configuration |
 | Blog | `/blog` | Introduction and featured/recent/archive selections from Article links |
 | Startups | `/startups` | Program copy, gallery, startup selections, and partner selections |

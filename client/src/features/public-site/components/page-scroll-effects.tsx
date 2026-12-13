@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties } from "react";
 
 import { homeMotion } from "@/features/public-site/lib/home-motion";
 import { createHomeScrollEffects } from "@/features/public-site/lib/home-scroll-effects";
+import "@/features/public-site/styles/scroll-effects.css";
 
 const motionVariables = {
   "--home-reveal-duration": `${homeMotion.revealMs}ms`,
@@ -16,11 +17,11 @@ const motionVariables = {
 } as CSSProperties;
 
 /** Shared enhancement for the page's server-rendered sections and cards. */
-export default function HomeScrollEffects({ children }: { children: ReactNode }) {
+export default function PageScrollEffects({ children, ...props }: Omit<ComponentPropsWithoutRef<"main">, "style">) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     if (root.current) return createHomeScrollEffects(root.current);
   }, []);
 
-  return <main ref={root} className="home-redesign ui-surface" data-ui-tone="light" data-homepage="redesign" style={motionVariables}>{children}</main>;
+  return <main {...props} ref={root} data-page-scroll-effects data-ui-tone="light" style={motionVariables}>{children}</main>;
 }

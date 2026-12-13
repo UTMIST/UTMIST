@@ -4,6 +4,7 @@ import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
 import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
 import { homeSections } from "../home-sections.ts";
+import { sponsorsRedesign } from "./sponsors-fields.ts";
 
 const pageTemplates = [
   "home",
@@ -99,6 +100,7 @@ export const Pages: CollectionConfig = {
         { name: "description", type: "textarea", required: true },
       ],
     },
+    sponsorsRedesign,
     {
       name: "faq",
       admin: { condition: otherTemplates },
