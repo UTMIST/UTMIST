@@ -1,6 +1,7 @@
 import type { AccessArgs, Payload } from "payload";
 
 import { Pages } from "@/cms/collections/Pages";
+import { SPONSORS_DISPLAY_LIMIT } from "@/shared/lib";
 import { validateRecordDestination, validateRecordWebsite } from "@/cms/fields";
 import { homeSections } from "@/cms/home-sections";
 import { validateContentLink } from "@/cms/page-fields";
@@ -82,6 +83,16 @@ it.each(["introduction", "partners", "metadata", "sponsorshipPackages", "sponsor
     expect(field?.admin?.condition?.({}, { template: "sponsors" }, context)).toBe(true);
   },
 );
+
+it("limits Sponsors partner selections without limiting other page templates", async () => {
+  const field = Pages.fields.find(field => "name" in field && field.name === "partners");
+  if (field?.type !== "array" || typeof field.validate !== "function") throw new Error("Missing partner validation");
+  const validate = field.validate;
+  const args = (template: string) => ({ data: { template } }) as unknown as Parameters<typeof validate>[1];
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT), args("sponsors"))).toBe(true);
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT + 1), args("sponsors"))).toContain("at most");
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT + 1), args("events"))).toBe(true);
+});
 
 it("shows an alt text field for image artwork within a Home event placement", () => {
   const events = homeSections.find(block => block.slug === "events");

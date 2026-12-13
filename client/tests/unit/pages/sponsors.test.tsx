@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { sponsorsPageSchema } from '@/shared/lib';
+import { SPONSORS_DISPLAY_LIMIT, sponsorsPageSchema } from '@/shared/lib';
 import staticContent from '@/features/public-site/data/sponsors-redesign.json';
 
 const mockRedesign = jest.fn();
@@ -90,5 +90,19 @@ describe('Sponsors Page', () => {
     expect(screen.queryByRole('region', { name: 'Join our growing network of sponsors' })).not.toBeInTheDocument();
     expect(screen.queryByText(staticContent.sponsors.networkDescription)).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Sponsors and partners' })).not.toBeInTheDocument();
+  });
+
+  it('limits the visible sponsors to the first selected placements', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      partners: Array.from({ length: SPONSORS_DISPLAY_LIMIT + 2 }, (_, index) => ({
+        partner: { name: `Sponsor ${index}`, _status: 'published', website: `https://example.org/${index}` },
+      })),
+    }));
+    render(await SponsorsPage());
+    expect(screen.getByRole('link', { name: 'Sponsor 0' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: `Sponsor ${SPONSORS_DISPLAY_LIMIT - 1}` })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: `Sponsor ${SPONSORS_DISPLAY_LIMIT}` })).not.toBeInTheDocument();
   });
 });

@@ -58,7 +58,11 @@ The Sponsors migration fills the new fields on existing Sponsors records and
 their versions while preserving earlier copy, packages, relationships, and
 publication status. On a fresh database, the public-content seed supplies the
 same new fields. Select the confirmed sponsor roster in Payload before rollout.
-The checked-in copy has no sponsor placements.
+The static redesign uses the first 11 entries of the shared `sponsors.json`
+roster. CMS-backed Sponsors placements
+are managed independently through the Sponsors page's Partners list. Editors can
+select up to 11 partners; the page displays at most the first 11 published
+partners in the selected order.
 
 For Preview verification, confirm the legacy experience with `Web-Redesign`
 Off, the static redesign with only `Web-Redesign` On, and the published CMS

@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 
 import document from "../../features/public-site/data/home-page.json" with { type: "json" };
+import sponsors from "../../features/public-site/data/sponsors.json" with { type: "json" };
 import { homePagePublishSchema, homePageSchema } from "../../shared/lib/content/home-page.ts";
 
 const homeEventSlugs = {
@@ -29,7 +30,12 @@ export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "u
     where: { and: [{ key: { equals: "home-impact" } }, { status: { equals: "published" } }] },
     overrideAccess: false, depth: 0, limit: 1, pagination: false,
   });
-  const fallback = homePageSchema.parse(document);
+  const fallback = homePageSchema.parse({
+    ...document,
+    sections: document.sections.map(section => section.blockType === "sponsors"
+      ? { ...section, items: sponsors }
+      : section),
+  });
   const events = await Promise.all(fallback.events.items.map(async ({ artwork, category, description, href, imageAlt, title }) => {
     const slug = homeEventSlugs[artwork];
     const matches = await payload.find({

@@ -12,10 +12,10 @@ defaults Off and fails closed; refresh after changing its value. See
 | Source | Responsibility |
 | --- | --- |
 | `data/home-content.ts` | Legacy copy |
-| `data/home-events.ts` | Map event placements to card props and artwork |
-| `data/home-sponsors.ts` | Bundled logo mapping and legacy sponsor list |
-| `data/home-faq.ts` | Legacy FAQ entries from the static page data |
-| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) | Static fallback and initial CMS content |
+| `data/home-events.ts` | Event IDs, titles, descriptions, destinations, categories, and artwork |
+| `data/home-sponsors.ts` | Bundled logo mapping, destinations, and legacy sponsor list |
+| `data/home-faq.ts` | Questions and answers shared by both layouts |
+| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) and `data/sponsors.json` | Static fallback and initial CMS content |
 | `lib/home-page.ts` | Published page through the shared CMS policy |
 | `lib/home-impact.ts` | Legacy layout’s impact section from the same page |
 | `components/home-impact-tiles.tsx` | Linked statistic tiles in a dashboard frame cropped at the mission section |

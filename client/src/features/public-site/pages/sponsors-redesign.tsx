@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { CardLink, ContentContainer, FlutedGlassBackground, PillLink } from "@/shared/ui";
-import type { SponsorsPageContent } from "@/shared/lib";
+import { SPONSORS_DISPLAY_LIMIT, type SponsorsPageContent } from "@/shared/lib";
 import { sponsorAssets } from "@/features/public-site/data/home-sponsors";
 import PageScrollEffects from "@/features/public-site/components/page-scroll-effects";
 import "@/features/public-site/styles/sponsors-redesign.css";
@@ -65,7 +65,8 @@ function SponsorGrid({ partners }: { partners: SponsorsPageContent["partners"] }
 }
 
 export default function RedesignedSponsors({ content }: { content: SponsorsPageContent }) {
-  const { introduction, sponsors, partners } = content;
+  const { introduction, sponsors } = content;
+  const partners = content.partners.slice(0, SPONSORS_DISPLAY_LIMIT);
 
   return (
     <PageScrollEffects id="sponsors-redesign" className="sponsors-redesign bg-background">

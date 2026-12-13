@@ -1,6 +1,8 @@
 /** @jest-environment node */
 import { readLegacySponsorsPage, readSponsorsPage } from "@/features/public-site/lib/sponsors-page";
 import staticContent from "@/features/public-site/data/sponsors-redesign.json";
+import { staticHomeSponsorItems } from "@/features/public-site/data/home-page";
+import { SPONSORS_DISPLAY_LIMIT } from "@/shared/lib";
 
 const mockFind = jest.fn();
 const mockEvaluate = jest.fn();
@@ -26,7 +28,12 @@ afterEach(() => { process.env = originalEnv; });
 it("uses static redesign content without opening Payload when CMS-Access is off", async () => {
   mockEvaluate.mockResolvedValue(false);
 
-  await expect(readSponsorsPage()).resolves.toMatchObject({ sponsors: staticContent.sponsors });
+  const content = await readSponsorsPage();
+  expect(content.sponsors).toMatchObject(staticContent.sponsors);
+  expect(content.partners.map(partner => partner.name)).toEqual(
+    staticHomeSponsorItems.slice(0, SPONSORS_DISPLAY_LIMIT).map(item => item.alt.replace(/ Logo$/, "")),
+  );
+  expect(content.partners).toContainEqual(expect.objectContaining({ name: "AMD", href: "https://www.amd.com/en", logo: { asset: "amd", altText: "AMD Logo" } }));
   expect(mockEvaluate).toHaveBeenCalledWith("CMS-Access");
   expect(mockFind).not.toHaveBeenCalled();
 });

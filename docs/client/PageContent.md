@@ -47,7 +47,8 @@ incomplete while an editor works. Array entries use Payload’s row identities;
 editors do not maintain React keys.
 
 The shared schema is `client/src/shared/lib/content/home-page.ts`. The static
-fallback and seed both use `features/public-site/data/home-page.json`, so there
+fallback and seed use `features/public-site/data/home-page.json` and the shared
+`sponsors.json` roster, so there
 is no separate seed snapshot to refresh. Other pages, including the careers
 and events pages, remain under the #513 inventory.
 

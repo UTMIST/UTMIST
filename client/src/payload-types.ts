@@ -353,6 +353,9 @@ export interface Page {
   featuredPosts?: (number | Post)[] | null;
   careerListings?: (number | Career)[] | null;
   startupListings?: (number | Startup)[] | null;
+  /**
+   * Sponsors pages can select up to 11 partners, displayed in order.
+   */
   partners?:
     | {
         partner: number | Partner;

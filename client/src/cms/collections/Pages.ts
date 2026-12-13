@@ -1,6 +1,7 @@
 import type { CollectionConfig, Condition } from "payload";
 
 import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
+import { SPONSORS_DISPLAY_LIMIT } from "../../shared/lib/content/sponsors-limits.ts";
 import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
 import { homeSections } from "../home-sections.ts";
@@ -149,8 +150,10 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "partners",
-      admin: { condition: otherTemplates },
+      admin: { condition: otherTemplates, description: `Sponsors pages can select up to ${SPONSORS_DISPLAY_LIMIT} partners, displayed in order.` },
       type: "array",
+      validate: (value, { data }) => !data || !("template" in data) || data.template !== "sponsors" || !value || value.length <= SPONSORS_DISPLAY_LIMIT
+        || `Sponsors pages can select at most ${SPONSORS_DISPLAY_LIMIT} partners.`,
       fields: [
         {
           name: "partner",

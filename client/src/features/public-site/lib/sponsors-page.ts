@@ -1,9 +1,17 @@
 import "server-only";
 
-import { sponsorsPageSchema, legacySponsorsSchema } from "@/shared/lib";
+import { SPONSORS_DISPLAY_LIMIT, sponsorsPageSchema, legacySponsorsSchema } from "@/shared/lib";
 import { payloadSponsorsPageReader, readCmsContent } from "@/shared/lib/server";
 import staticContent from "@/features/public-site/data/sponsors-redesign.json";
 import staticPackages from "@/assets/sponsors.json";
+import { staticHomeSponsorItems } from "@/features/public-site/data/home-page";
+
+const staticSponsorsRoster = staticHomeSponsorItems.slice(0, SPONSORS_DISPLAY_LIMIT).map((item) => ({
+  id: undefined,
+  name: item.alt.replace(/ Logo$/, ""),
+  href: item.href,
+  logo: "asset" in item ? { asset: item.asset, altText: item.alt } : { src: item.src, altText: item.alt },
+}));
 
 export function readLegacySponsorsPage() {
   return readCmsContent({
@@ -22,7 +30,10 @@ export function readLegacySponsorsPage() {
 export function readSponsorsPage() {
   return readCmsContent({
     definition: { key: "sponsors", schema: sponsorsPageSchema },
-    fallback: sponsorsPageSchema.parse(staticContent),
+    fallback: {
+      ...sponsorsPageSchema.parse(staticContent),
+      partners: staticSponsorsRoster,
+    },
     reader: payloadSponsorsPageReader,
   });
 }
