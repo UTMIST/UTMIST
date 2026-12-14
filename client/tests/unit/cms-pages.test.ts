@@ -6,6 +6,7 @@ import { validateRecordDestination, validateRecordWebsite } from "@/cms/fields";
 import { homeSections } from "@/cms/home-sections";
 import { validateContentLink } from "@/cms/page-fields";
 import { assertLocalSeedTarget, assertTestingSeedTarget, seedHomePage } from "@/cms/seeds/seed-home";
+import sponsorsContent from "@/features/public-site/data/sponsors-redesign.json";
 
 jest.mock("payload", () => ({
   ValidationError: class extends Error {
@@ -35,6 +36,45 @@ describe("homepage identity", () => {
     const args = { data, originalDoc: home } as unknown as Parameters<typeof validate>[0];
     await expect(validate(args)).resolves.toBe(data);
   });
+});
+
+describe("Sponsors publication", () => {
+  const hook = Pages.hooks?.beforeValidate?.[0];
+  if (!hook) throw new Error("Missing page validation");
+  const originalDoc = { ...sponsorsContent, slug: "sponsors", template: "sponsors", _status: "published",
+    sponsorshipPackages: [{ name: "Gold", price: 100, benefits: [] }],
+  };
+  const validate = (data: Record<string, unknown>) => hook({ data, originalDoc } as unknown as Parameters<typeof hook>[0]);
+
+  it.each(["", "   ", "invalid"])("rejects publishing invalid contact email %j", async (contactEmail) => {
+    await expect(validate({ _status: "published", sponsors: { contactEmail } })).rejects.toThrow();
+  });
+  it("allows incomplete drafts over a published page", async () => {
+    await expect(validate({ _status: "draft", sponsors: { contactEmail: "", optionGroups: [] } })).resolves.toBeDefined();
+  });
+  it("validates existing content on status-only publication and accepts partial valid edits", async () => {
+    await expect(validate({ _status: "published" })).resolves.toBeDefined();
+    await expect(validate({ sponsors: { contactEmail: "new@example.org" } })).resolves.toBeDefined();
+  });
+  it.each([
+    { sponsorshipPackages: [] },
+    { sponsors: { optionGroups: [] } },
+    { sponsors: { contactDescription: "   " } },
+    { introduction: null },
+    { sponsors: null },
+  ])("rejects incomplete published content %j", async (data) => {
+    await expect(validate({ _status: "published", ...data })).rejects.toThrow();
+  });
+  it("allows empty optional sections and rejects network copy missing for selected partners", async () => {
+    const sponsors = { networkHeading: "", networkDescription: "", relatedLinks: [], flexibleHeading: "", flexibleDescription: "", learnMoreHeading: "" };
+    await expect(validate({ sponsors, partners: [] })).resolves.toBeDefined();
+    await expect(validate({ sponsors, partners: [{ partner: 1 }] })).rejects.toThrow();
+  });
+  it.each([{ slug: "partnerships" }, { template: "events" }, { slug: "other", template: "events" }])(
+    "protects Sponsors route identity for %j", async data => {
+      await expect(validate(data)).rejects.toThrow('must keep "sponsors"');
+    },
+  );
 });
 
 describe("page content permissions", () => {

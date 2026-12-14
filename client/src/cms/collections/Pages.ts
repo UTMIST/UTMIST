@@ -2,6 +2,7 @@ import type { CollectionConfig, Condition } from "payload";
 
 import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
 import { SPONSORS_DISPLAY_LIMIT } from "../../shared/lib/content/sponsors-limits.ts";
+import { sponsorsPagePublishSchema } from "../../shared/lib/content/sponsors-page.ts";
 import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
 import { homeSections } from "../home-sections.ts";
@@ -57,6 +58,29 @@ export const Pages: CollectionConfig = {
               message: 'The homepage must keep "home" as its slug and template.',
             }],
           });
+        }
+        const isSponsors = slug === "sponsors" || template === "sponsors"
+          || originalDoc?.slug === "sponsors" || originalDoc?.template === "sponsors";
+        if (isSponsors && (slug !== "sponsors" || template !== "sponsors")) {
+          const { ValidationError } = await import("payload");
+          throw new ValidationError({ collection: "pages", errors: [{
+            path: slug === "sponsors" ? "template" : "slug",
+            message: 'The Sponsors page must keep "sponsors" as its slug and template.',
+          }] });
+        }
+        const status = data?._status ?? originalDoc?._status;
+        if (isSponsors && status === "published") {
+          const result = sponsorsPagePublishSchema.safeParse({
+            ...originalDoc, ...data,
+            introduction: data?.introduction === null ? null : { ...originalDoc?.introduction, ...data?.introduction },
+            sponsors: data?.sponsors === null ? null : { ...originalDoc?.sponsors, ...data?.sponsors },
+          });
+          if (!result.success) {
+            const { ValidationError } = await import("payload");
+            throw new ValidationError({ collection: "pages", errors: result.error.issues.map(issue => ({
+              path: issue.path.join("."), message: issue.message,
+            })) });
+          }
         }
         return data;
       },

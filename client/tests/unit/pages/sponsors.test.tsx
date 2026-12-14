@@ -105,4 +105,30 @@ describe('Sponsors Page', () => {
     expect(screen.getByRole('link', { name: `Sponsor ${SPONSORS_DISPLAY_LIMIT - 1}` })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: `Sponsor ${SPONSORS_DISPLAY_LIMIT}` })).not.toBeInTheDocument();
   });
+
+  it('hides the entire additional partnership panel when related links are empty', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      sponsors: { ...staticContent.sponsors, relatedLinks: [], flexibleHeading: '', flexibleDescription: '', learnMoreHeading: '' },
+    }));
+    render(await SponsorsPage());
+    expect(screen.queryByRole('region', { name: staticContent.sponsors.flexibleHeading })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: staticContent.sponsors.learnMoreHeading })).not.toBeInTheDocument();
+    expect(document.querySelector('.sponsors-redesign-references')).toBeNull();
+  });
+
+  it('names partner links independently when they share one logo', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      partners: ['Alpha', 'Beta'].map(name => ({ partner: {
+        name, _status: 'published', website: `https://example.org/${name}`,
+        logo: { _status: 'published', kind: 'image', source: '/shared.svg', altText: 'Shared logo' },
+      } })),
+    }));
+    render(await SponsorsPage());
+    expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', 'https://example.org/Alpha');
+    expect(screen.getByRole('link', { name: 'Beta' })).toHaveAttribute('href', 'https://example.org/Beta');
+  });
 });

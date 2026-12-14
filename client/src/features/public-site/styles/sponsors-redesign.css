@@ -17,7 +17,6 @@
 
 .sponsors-redesign :where(h1, h2, h3) {
   font-family: inherit;
-  font-weight: 500;
 }
 
 .sponsors-redesign :is(a, button):not(.ui-focus):focus-visible {
@@ -33,23 +32,11 @@
 
 .sponsors-redesign-display {
   font-family: var(--sponsors-display);
-}
-
-.sponsors-redesign-hero-title {
-  font-size: clamp(3rem, 6vw, 5rem);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
 }
 
 .sponsors-redesign-container {
   max-width: 90rem;
-}
-
-.sponsors-redesign-intro-title {
-  max-width: 12ch;
-  font-size: clamp(2.25rem, 3.333vw, 3rem);
-  line-height: 1.24;
 }
 
 .sponsors-redesign-copy {
@@ -59,12 +46,6 @@
 .sponsors-redesign-section {
   border-top: 1px solid var(--sponsors-rule);
   padding-top: clamp(1.25rem, 2.2vw, 1.75rem);
-}
-
-.sponsors-redesign-section-title {
-  font-size: clamp(1.5rem, 2.3vw, 2.03125rem);
-  font-weight: 500;
-  line-height: 1.32;
 }
 
 .sponsors-redesign-mosaic-grid[aria-label] {
@@ -139,19 +120,29 @@
   background: #f5f5ff;
 }
 
+.sponsors-redesign-card-heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 40rem) {
+  .sponsors-redesign-card-heading {
+    font-size: 1.5rem;
+  }
+}
+
 .sponsors-redesign-contact {
   background: linear-gradient(192deg, #424bf033 14%, #1824c833 86%);
 }
 
-.sponsors-redesign-contact-title {
-  font-size: clamp(2.25rem, 4.45vw, 4rem);
-  font-weight: 500;
-  line-height: 1.0625;
-  letter-spacing: -0.04em;
-}
-
 .sponsors-redesign-email {
   box-shadow: 0 20px 48px #00054d40;
+}
+
+.sponsors-redesign-email-address {
+  font-weight: 500;
 }
 
 .sponsors-redesign-glow {

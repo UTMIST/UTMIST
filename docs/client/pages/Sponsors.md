@@ -4,11 +4,22 @@
 Off. Turning it On shows the new layout with customizable benefits
 and an email CTA.
 
-The primary links use Home's shared pill buttons. The content below the hero
+The primary links use Home's shared pill buttons. The hero
+uses Home's font and type scale for its title and subheading. Both hero
+backgrounds use viewport scaling to keep the blue glass ribs the same width.
+The introduction, network, and customization headings use Home's shared
+`ui-section-heading` style; intro and network descriptions use `ui-section-copy`.
+Contact uses those same heading and description styles, including the displayed email.
+Benefit pills use Home's benefit-description size and line height (16px and
+relaxed) while retaining their medium weight at every screen size.
+The desktop sponsor grid has eight columns with larger logos, at most 11
+sponsors spread across three rows, and a fourth fading decorative row. Smaller screens use three or
+five columns.
+The content below the hero
 fades in on scroll, and the sponsor grid reveals its squares diagonally.
 Linked tiles lift on hover and keyboard focus, matching Home's sponsor cards.
-A short roster uses one desktop logo row followed by a decorative row that
-fades out. An empty roster hides the entire sponsor network section.
+The desktop mosaic retains three rows of sponsor slots followed by a decorative
+row that fades out. An empty roster hides the entire sponsor network section.
 Activating **Sponsor Us** moves focus to Contact so Tab reaches **Send an email**.
 Reduced-motion preferences show the content immediately. See
 [public page scroll effects](../components/HomeScrollEffects.md).
@@ -23,6 +34,25 @@ uses the checked-in content and contact destination.
 
 Edit content under **Website → Pages → Sponsors**.
 
+Publishing validates the content required by both layouts. Incomplete drafts
+can be saved. The Sponsors record must retain `sponsors` as its slug and template.
+
+| Content | Publication requirement / empty behavior |
+| --- | --- |
+| Introduction and contact | Non-empty heading and description; valid contact email |
+| Redesign hero and button labels | Non-empty text |
+| Customization | Non-empty section heading, at least one named group and one non-empty benefit per group |
+| Legacy packages | At least one named package with a nonnegative price; benefits optional |
+| Partners and network | Up to 11 selections; network copy required when partners are selected; no published partners hides the network |
+| Additional partnership panel | Optional; no related links hides the entire panel; links require valid destinations, labels and the panel's headings/description |
+| Partner website/logo/alt | Optional; missing website makes a non-linked tile, missing logo shows the partner name, missing alt uses the partner name |
+| Metadata | Optional SEO fields |
+
+Public readers apply the same content rules for their respective layouts.
+Invalid required published content produces an explicit error rather than a
+silent static fallback. Each sponsor link is named for its partner even when
+multiple partners share the same logo.
+
 - **Introduction** holds the partnership heading and description.
 - **Sponsors redesign** groups the editable content into collapsible panels.
   - **Hero and Sponsor Us button** holds the hero heading and description and
@@ -32,6 +62,8 @@ Edit content under **Website → Pages → Sponsors**.
   - **Customize your sponsorship** holds the heading and ordered benefit groups.
   - **Additional partnership options and related links** holds the partnership
     copy and the links under “Learn more about UTMIST.”
+    The entire panel is hidden when there are no related links; its headings and
+    description are only required by the reader when links exist.
   - **Contact** holds the closing copy, partnerships email and email button label.
     The heading, description and email also control the legacy contact form.
 - **Partners** selects organizations in display order. Publish each Partner and

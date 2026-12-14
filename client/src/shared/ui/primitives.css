@@ -17,6 +17,20 @@
   outline-offset: 4px;
 }
 
+.ui-hero-heading {
+  font-family: "Instrument Sans", var(--system-font);
+  font-size: clamp(2rem, 8.5vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+@media (min-width: 64rem) {
+  .ui-hero-heading {
+    font-size: clamp(3rem, 4.5vw, 4.5rem);
+  }
+}
+
 .ui-section-heading {
   @apply text-[2rem] font-semibold leading-[1.15] tracking-[-0.035em] sm:text-4xl lg:text-[2.5rem];
   text-wrap: balance;

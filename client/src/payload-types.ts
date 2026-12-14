@@ -290,7 +290,7 @@ export interface Page {
     description: string;
   };
   /**
-   * Use Introduction for the partnership intro and Partners for the sponsor logo roster.
+   * Use Introduction for the partnership intro and Partners for the sponsor logo roster. Publishing requires complete content for both layouts; incomplete drafts can be saved. Network copy is required when partners are selected. The additional partnership panel is hidden when there are no related links.
    */
   sponsors?: {
     heroHeading?: string | null;

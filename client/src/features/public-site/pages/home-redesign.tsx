@@ -28,7 +28,7 @@ export default async function RedesignedHome() {
             <p className="home-body mx-auto mb-5 max-w-xl">
               {hero.eyebrow}
             </p>
-            <h1 id="home-heading" className="font-medium text-[clamp(2rem,8.5vw,3.75rem)] leading-[1.05] tracking-[-0.045em] lg:text-[clamp(3rem,4.5vw,4.5rem)]">
+            <h1 id="home-heading" className="ui-hero-heading">
               {hero.heading.split("\n").map((line, index) => <span className="block" key={index}>{line}{" "}</span>)}
             </h1>
             <p className="ui-section-copy mx-auto mt-7 max-w-md">
