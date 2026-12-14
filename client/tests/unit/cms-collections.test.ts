@@ -1,3 +1,4 @@
+import { CMS_ROLES, MISTY_CMS_STRATEGY } from "@/cms/access";
 import type { AccessArgs, CollectionConfig } from "payload";
 
 import { Careers } from "@/cms/collections/Careers";
@@ -45,7 +46,7 @@ describe("Payload public content collections", () => {
   it("allows anonymous reads only for published records", async () => {
     const anonymous = { req: { user: null } } as AccessArgs;
     const editor = {
-      req: { user: { collection: "cms-users", id: "synthetic-editor" } },
+      req: { user: { collection: "cms-users", id: "synthetic-editor", _strategy: MISTY_CMS_STRATEGY, cmsRoles: CMS_ROLES } },
     } as unknown as AccessArgs;
 
     for (const collection of publicCollections) {
@@ -68,6 +69,21 @@ describe("Payload public content collections", () => {
     expect(await SiteSettings.access?.readVersions?.(editor)).toBe(true);
     expect(await SiteSettings.access?.update?.(anonymous)).toBe(false);
     expect(await SiteSettings.access?.update?.(editor)).toBe(true);
+  });
+
+  it("limits Engineering to Projects across navigation, drafts, versions, and mutations", async () => {
+    const user = { id: 1, collection: "cms-users", _strategy: MISTY_CMS_STRATEGY, cmsRoles: ["engineering-page"] };
+    const args = { req: { user } } as unknown as AccessArgs;
+    for (const collection of publicCollections) {
+      const allowed = collection.slug === "projects";
+      const hidden = collection.admin?.hidden;
+      expect(typeof hidden === "function" && hidden({ user: user as never })).toBe(!allowed);
+      expect(await collection.access?.read?.(args)).toEqual(allowed ? true : { _status: { equals: "published" } });
+      for (const op of ["create", "update", "delete", "readVersions"] as const) {
+        expect(await collection.access?.[op]?.(args)).toBe(allowed);
+      }
+    }
+    expect(await SiteSettings.access?.update?.(args)).toBe(false);
   });
 
   it("keeps reusable roles and sponsorship context on relationships", () => {

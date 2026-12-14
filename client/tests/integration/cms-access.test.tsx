@@ -83,7 +83,7 @@ beforeEach(() => {
 afterEach(() => { process.env = originalEnv; });
 
 describe("CMS page routing", () => {
-  const cmsPaths = ["/cms", "/cms/login", "/cms/create-first-user", "/cms/collections/proofs", "/cms/unknown", "/cms/unknown.png", "/cms-graphql-playground"];
+  const cmsPaths = ["/cms", "/cms/login", "/cms/create-first-user", "/cms/collections/events", "/cms/unknown", "/cms/unknown.png", "/cms-graphql-playground"];
 
   it.each(cmsPaths.flatMap((path) => ["GET", "HEAD"].map((method) => ({ path, method }))))(
     "rewrites disabled $method $path to the frontend 404", async ({ path, method }) => {
@@ -160,6 +160,16 @@ describe("CMS page routing", () => {
     }
   });
 
+  it("rejects cross-origin cookie-authenticated REST and GraphQL mutations", async () => {
+    flagResult(true);
+    for (const testCase of apiCases.filter(({ method }) => method === "POST")) {
+      const response = await testCase.handler(requestFor(testCase, "https://other.example"), testCase.args);
+      expect(response.status).toBe(403);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    }
+    for (const mock of payloadMocks) expect(mock).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["missing definition", false, "HIT", "error"],
     ["stale enabled fallback", true, "STALE", "fallthrough"],
@@ -180,8 +190,8 @@ describe("CMS page routing", () => {
   });
 
   it.each([
-    { path: "/cms-api/proofs", method: "POST" },
-    { path: "/cms-api/proofs", method: "GET" },
+    { path: "/cms-api/events", method: "POST" },
+    { path: "/cms-api/events", method: "GET" },
     { path: "/cms-api/playground", method: "GET" },
     { path: "/dashboard", method: "GET" },
     { path: "/cms-other", method: "GET" },
@@ -201,10 +211,10 @@ describe("CMS page routing", () => {
 });
 
 const restMethods = ["GET", "HEAD", "POST", "DELETE", "PATCH", "PUT", "OPTIONS"] as const;
-const restPaths = ["proofs", "cms-users/login", "cms-users/init", "cms-users/me"];
+const restPaths = ["events", "cms-users/login", "cms-users/init", "cms-users/me"];
 const graphqlBodies = [
-  "query { Proofs { docs { title status } } }",
-  'mutation { createProof(data: { title: "Synthetic", message: "Test", status: draft }) { id } }',
+  "query { Events { docs { title } } }",
+  'mutation { createEvent(data: { title: "Synthetic", slug: "synthetic-event", kind: event, summary: "Test" }) { id } }',
 ];
 const apiCases = [
   ...restPaths.flatMap((path) => restMethods.map((method) => ({
@@ -225,10 +235,10 @@ const apiCases = [
   })),
 ];
 
-function requestFor(testCase: typeof apiCases[number]) {
+function requestFor(testCase: typeof apiCases[number], origin = "http://localhost") {
   return new Request(`http://localhost${testCase.path}`, {
     method: testCase.method,
-    headers: { cookie: "payload-token=existing-editor-session", "Content-Type": "application/json" },
+    headers: { cookie: "payload-token=existing-editor-session", "Content-Type": "application/json", Host: "localhost", Origin: origin },
     body: testCase.body ? JSON.stringify({ query: testCase.body }) : undefined,
   });
 }
@@ -280,7 +290,7 @@ describe("CMS API availability", () => {
   });
 
   it("follows off → on → off on successive requests using the same editor cookie", async () => {
-    mockRest.GET.mockImplementation(async () => Response.json({ docs: [{ id: "synthetic-proof" }] }));
+    mockRest.GET.mockImplementation(async () => Response.json({ docs: [{ id: "synthetic-event" }] }));
     const testCase = apiCases[0];
     for (const enabled of [false, true, false]) {
       flagResult(enabled);
@@ -295,7 +305,7 @@ function pageArgs(segments: string[]) {
 }
 
 describe("CMS pages, metadata and actions", () => {
-  it.each([[], ["login"], ["create-first-user"], ["collections", "proofs"], ["unknown"]].map((segments) => ({ segments })))(
+  it.each([[], ["login"], ["create-first-user"], ["collections", "events"], ["unknown"]].map((segments) => ({ segments })))(
     "denies page/metadata and not-found rendering before Payload for $segments", async ({ segments }) => {
       const args = pageArgs(segments);
       await expect(CmsPage(args)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
@@ -339,7 +349,7 @@ describe("CMS pages, metadata and actions", () => {
     mockEvaluate.mockRejectedValue(new Error("provider unavailable"));
     await expect(action(args)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(mockServerFunctions).not.toHaveBeenCalled();
-    await expect(CmsPage(pageArgs(["collections", "proofs"]))).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    await expect(CmsPage(pageArgs(["collections", "events"]))).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(mockRootPage).not.toHaveBeenCalled();
   });
 });

@@ -48,7 +48,7 @@ describe("homepage identity", () => {
 
 describe("page content permissions", () => {
   it.each([null, { id: 1, collection: "members" }])("restricts non-editors to published pages: %j", async (user) => {
-    const args = { req: { user } } as AccessArgs;
+    const args = { req: { user } } as unknown as AccessArgs;
     for (const operation of ["create", "update", "delete"] as const) {
       expect(await Pages.access?.[operation]?.(args)).toBe(false);
     }
@@ -56,7 +56,7 @@ describe("page content permissions", () => {
   });
 
   it("allows CMS editors to manage pages and read drafts", async () => {
-    const args = { req: { user: { id: 1, collection: "cms-users" } } } as AccessArgs;
+    const args = { req: { user: { id: 1, collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["website-pages"] } } } as unknown as AccessArgs;
     for (const operation of ["create", "read", "update", "delete"] as const) {
       expect(await Pages.access?.[operation]?.(args)).toBe(true);
     }

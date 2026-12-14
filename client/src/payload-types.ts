@@ -77,7 +77,6 @@ export interface Config {
     people: Person;
     startups: Startup;
     'cms-users': CmsUser;
-    proofs: Proof;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -95,7 +94,6 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     startups: StartupsSelect<false> | StartupsSelect<true>;
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
-    proofs: ProofsSelect<false> | ProofsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -321,6 +319,7 @@ export interface Page {
        * Displayed in Toronto time.
        */
       endAt?: string | null;
+      dateTime?: string | null;
       date?: string | null;
       time?: string | null;
       location: string;
@@ -357,6 +356,7 @@ export interface Page {
          * Displayed in Toronto time.
          */
         endAt?: string | null;
+        dateTime?: string | null;
         date?: string | null;
         time?: string | null;
         location: string;
@@ -652,18 +652,6 @@ export interface CmsUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "proofs".
- */
-export interface Proof {
-  id: number;
-  title: string;
-  message: string;
-  status: 'draft' | 'published';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -725,10 +713,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'cms-users';
         value: number | CmsUser;
-      } | null)
-    | ({
-        relationTo: 'proofs';
-        value: number | Proof;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -960,6 +944,7 @@ export interface PagesSelect<T extends boolean = true> {
               description?: T;
               startAt?: T;
               endAt?: T;
+              dateTime?: T;
               date?: T;
               time?: T;
               location?: T;
@@ -984,6 +969,7 @@ export interface PagesSelect<T extends boolean = true> {
                     description?: T;
                     startAt?: T;
                     endAt?: T;
+                    dateTime?: T;
                     date?: T;
                     time?: T;
                     location?: T;
@@ -1250,17 +1236,6 @@ export interface CmsUsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "proofs_select".
- */
-export interface ProofsSelect<T extends boolean = true> {
-  title?: T;
-  message?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

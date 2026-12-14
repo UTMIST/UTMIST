@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib";
 import { ContentContainer } from "@/shared/ui";
-import HeroLightBackground from "@/features/public-site/components/hero-light-background";
-import type { HeroLightTheme } from "@/features/public-site/lib/hero-light-renderer";
+import HomeHeroBackground from "@/features/public-site/components/home-hero-background";
 
 interface PublicSiteHeroProps {
   headingId: string;
@@ -13,7 +12,7 @@ interface PublicSiteHeroProps {
   description?: ReactNode;
   aside?: ReactNode;
   contentId?: string;
-  theme?: HeroLightTheme;
+  theme?: "home" | "f2f";
   className?: string;
 }
 
@@ -24,8 +23,8 @@ export default function PublicSiteHero({
 }: PublicSiteHeroProps) {
   const isHome = theme === "home";
   return (
-    <section data-public-site-hero data-ui-tone="dark" aria-labelledby={headingId} className={cn("relative isolate overflow-hidden bg-black", isHome ? "min-h-svh" : "min-h-dvh font-eigen-body text-white", className)}>
-      <HeroLightBackground theme={theme} />
+    <section data-public-site-hero data-hero-theme={theme} data-ui-tone="dark" aria-labelledby={headingId} className={cn("relative isolate overflow-hidden bg-black", isHome ? "min-h-svh" : "min-h-dvh font-eigen-body text-white", className)}>
+      <HomeHeroBackground accentColor={isHome ? undefined : "#52d6ab"} />
       <ContentContainer className={cn(isHome ? "min-h-svh" : "min-h-dvh", "grid content-center gap-10 pb-16 pt-28 sm:gap-12 sm:pb-20 sm:pt-32 lg:grid-cols-[minmax(140px,1fr)_minmax(0,760px)_minmax(140px,1fr)] lg:content-stretch lg:items-center lg:gap-8 lg:pb-14 lg:pt-28")}>
         <div id={contentId} className="mx-auto w-full max-w-[760px] text-center lg:col-start-2 lg:row-start-1">
           <p className={cn("mx-auto mb-5 max-w-xl", isHome ? "home-body" : "text-base font-normal leading-relaxed text-white/85")}>{eyebrow}</p>

@@ -34,6 +34,8 @@ const sessionFields = (): Field[] => [
     const start = siblingData && "startAt" in siblingData ? siblingData.startAt : undefined;
     return (typeof start === "string" && new Date(value).getTime() > new Date(start).getTime()) || "End must be after the start.";
   } },
+  // Keep saved schedule text in existing pages and versions.
+  { name: "dateTime", type: "text", admin: { hidden: true } },
   { name: "date", type: "text", admin: { hidden: true } },
   { name: "time", type: "text", admin: { hidden: true } },
   text("location"),

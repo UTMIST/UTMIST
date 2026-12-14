@@ -26,7 +26,6 @@ area responsible for the record, not a code owner or access-control role.
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
-| `proofs` | CMS foundation smoke test | Existing collection | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
 seeded. Wishlist papers, podcasts, hosted article bodies, and individual
@@ -35,8 +34,8 @@ startup/article routes are not current surfaces and do not get collections.
 ## Collection map
 
 Every public collection uses Payload drafts and versions. Anonymous reads are
-restricted to published records; authenticated `cms-users` can read drafts and
-write. See the [admin groups](Payload.md) and [access issue #514](https://github.com/UTMIST/UTMIST/issues/514).
+restricted to published records. A linked editor needs the [Misty role for
+the collection](Payload.md#editor-permissions) to read drafts or write.
 
 | Slug | Stable identity | Fields and relationships |
 | --- | --- | --- |
@@ -51,7 +50,6 @@ write. See the [admin groups](Payload.md) and [access issue #514](https://github
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-The foundation `proofs` collection is hidden from editor navigation.
 
 ## Media and document rules
 

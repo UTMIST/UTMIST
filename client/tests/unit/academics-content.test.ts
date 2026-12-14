@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import type { AccessArgs } from "payload";
+import { MISTY_CMS_STRATEGY } from "@/cms/access";
 import { Pages } from "@/cms/collections/Pages";
 import { academicsContentSchema, academicsImageSchema, academicsLinkSchema } from "@/shared/lib";
 import { academicsContent, academicsDefinition } from "@/features/public-site/data/academics";
@@ -35,9 +36,15 @@ beforeEach(() => {
 afterEach(() => { process.env = originalEnv; });
 
 describe("Academics editorial permissions", () => {
-  it.each([null, { collection: "members" }, { role: "admin" }, { collection: "cms-users" }])("checks editor identity for %j", async (user) => {
+  it.each([
+    [null, false],
+    [{ collection: "members" }, false],
+    [{ role: "admin" }, false],
+    [{ collection: "cms-users" }, false],
+    [{ collection: "cms-users", _strategy: MISTY_CMS_STRATEGY, cmsRoles: ["partners"] }, false],
+    [{ collection: "cms-users", _strategy: MISTY_CMS_STRATEGY, cmsRoles: ["website-pages"] }, true],
+  ])("checks editor identity for %j", async (user, allowed) => {
     const args = { req: { user } } as AccessArgs;
-    const allowed = user?.collection === "cms-users";
     for (const operation of ["create", "update", "delete", "readVersions"] as const) {
       expect(await Pages.access?.[operation]?.(args)).toBe(allowed);
     }

@@ -16,8 +16,8 @@ remain equal even when only the homepage supplies statistics in `aside`. On
 smaller screens, the aside follows the content. Both pages use the same heading
 scale and 56px `PillLink` actions.
 
-`HeroLightBackground` owns the decorative canvas, pause control, and static
-fallback. See [HeroLightBackground](HeroLightBackground.md). The shared navbar
+The shared [FlutedGlassBackground](FlutedGlassBackground.md) provides the
+decorative canvas, pause control, and static fallback. The shared navbar
 remains in the frontend layout and is never rendered inside the hero.
 
 Verify desktop/tablet/mobile alignment in the browser, including longer titles,

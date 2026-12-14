@@ -75,11 +75,11 @@ public reads, so a CMS-enabled homepage then shows the explicit missing-content
 failure. Review the page before publishing; editor login does not make the
 public website display drafts.
 
-Only authenticated `cms-users` can write pages, read drafts, or read version
-history. Anonymous reads filter `_status: published`. The public adapter uses
+Linked website editors need the `website-pages` Misty role to write pages,
+read drafts, or read version history. Anonymous reads filter `_status: published`. The public adapter uses
 `draft: false`, `overrideAccess: false`, and no user, request, or editor cookie.
 The `CMS-Access` gate additionally protects the editor, REST, GraphQL and
-server actions. Supabase membership is not CMS editor authorization.
+server actions. See [editor permissions](Payload.md#editor-permissions).
 
 ## Initial content and migrations
 
@@ -107,6 +107,11 @@ The Home command defaults to standalone loopback Postgres. On an approved
 testing database with the canonical schema and shared records already in place,
 its `--testing` option accepts the scoped CMS login documented in
 [Payload](Payload.md#hosted-migrations).
+
+The Pages relationship cleanup archives saved links and partner rows from
+page records and versions in `payload.retired_section_page_relationships`.
+The migration removes their old tables and preserves the linked collection
+records. Rollback restores the archived rows with their original IDs.
 
 ## Verification
 

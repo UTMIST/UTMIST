@@ -15,8 +15,8 @@ icon; use `className` for positioning, not different sizes or colours.
 
 An accessible name is required. Actions default to `type="button"`, support
 refs, disabled states and keyboard activation through `Button`. `asChild`
-produces a single link and omits button-only `type` attributes. The homepage menu,
-hero pause, scroll-to-top and footer social links share this primitive.
+produces a single link and omits button-only `type` attributes. The redesigned
+mobile menu toggle and homepage hero pause control use this primitive.
 
 The underlying legacy `Button` retains its existing semantic variants. Its
 explicit `iconSize="sm" | "md"` selects 16px or 20px SVGs; `IconButton` owns the

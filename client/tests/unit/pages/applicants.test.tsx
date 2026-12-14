@@ -1,71 +1,197 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  createFixtureRecruitmentAdapter,
+  recruitmentFixtureSeed,
+} from "@/features/recruitment/adapters";
+import { DEFAULT_REVIEWER_PREVIEW_NOW } from "@/features/recruitment/components/reviewer/reviewer-utils";
+import {
+  ApplicationStage,
+  RecruitmentAdapterError,
+  RecruitmentErrorCode,
+  type RecruitmentAdapter,
+} from "@/features/recruitment/types";
 
-jest.mock('@/features/recruitment/components/ApplicantRow', () => ({
-  __esModule: true,
-  default: ({ applicant }: { applicant: { id: string; name: string } }) => (
-    <tr data-testid="applicant-row">
-      <td>{applicant.name}</td>
-    </tr>
-  ),
-}));
-
-// The route's page.tsx is a server component that enforces the admin guard;
+// The route's page.tsx is a server component that enforces requireAdmin();
 // these tests cover the client dashboard it renders.
-import ApplicantsDashboard from '@/features/recruitment/components/ApplicantsPageClient';
+import ApplicantsDashboard from "@/features/recruitment/components/ApplicantsPageClient";
 
-describe('Applicants Dashboard Page', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+function createTestAdapter() {
+  return createFixtureRecruitmentAdapter({
+    now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
+  });
+}
+
+describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  it("loads department-scoped synthetic applications for the active reviewer", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
+
+    expect(screen.getByText(/loading applications/i)).toBeInTheDocument();
+
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+    expect(screen.getByText("Casey Candidate")).toBeInTheDocument();
+    // Bob belongs to Academics, outside Evelyn Engineer's Engineering scope
+    expect(screen.queryByText("Bob Candidate")).not.toBeInTheDocument();
+
+    expect(
+      screen.getByText(/reviewing as/i),
+    ).toHaveTextContent(/evelyn engineer/i);
+    expect(
+      screen.getByRole("link", { name: "Alice Candidate" }),
+    ).toHaveAttribute(
+      "href",
+      "/applicants/application-alice?reviewer=reviewer-engineering",
+    );
   });
 
-  it('renders applicant rows for each result returned', async () => {
-    (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        applications: [
-          { id: '1', name: 'Alice', interviewStatus: 'Pending' },
-          { id: '2', name: 'Bob', interviewStatus: 'Scheduled' },
-        ],
-        totalPages: 1,
-        page: 1,
-      }),
+  it("switches department scope when selecting another preview reviewer", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
+
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.change(screen.getByLabelText(/preview reviewer scope/i), {
+      target: { value: recruitmentFixtureSeed.reviewers[1].id },
     });
 
-    render(<ApplicantsDashboard />);
-    await waitFor(() => expect(screen.getAllByTestId('applicant-row')).toHaveLength(2));
+    expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("table")).getByText("Waitlisted"),
+    ).toBeInTheDocument();
   });
 
-  it('passes name and role search params to the API on Apply Filters', async () => {
-    const fetchMock = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ applications: [], totalPages: 1, page: 1 }),
+  it("filters applications by search query and stage through the adapter", async () => {
+    const adapter = createTestAdapter();
+    const listSpy = jest.spyOn(adapter, "listReviewerApplications");
+
+    render(<ApplicantsDashboard adapter={adapter} />);
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "Casey" },
     });
-    (global.fetch as jest.Mock) = fetchMock;
-
-    const { container } = render(<ApplicantsDashboard />);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-
-    fireEvent.change(container.querySelector('#nameSearch')!, { target: { value: 'Alice' } });
-    fireEvent.change(container.querySelector('#roleSearch')!, { target: { value: 'Dev' } });
-    fireEvent.click(container.querySelector('button')!);
+    fireEvent.change(screen.getByLabelText(/^stage$/i), {
+      target: { value: ApplicationStage.InterviewScheduled },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
 
     await waitFor(() => {
-      const lastCall = fetchMock.mock.calls.at(-1)?.[0] as string;
-      expect(lastCall).toContain('name=Alice');
-      expect(lastCall).toContain('role=Dev');
+      expect(listSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          reviewerId: recruitmentFixtureSeed.reviewers[0].id,
+          search: "Casey",
+          stages: [ApplicationStage.InterviewScheduled],
+        }),
+      );
     });
+
+    expect(screen.getByText("Casey Candidate")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
   });
 
-  it('disables the Previous button on the first page', async () => {
-    (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ applications: [], totalPages: 3, page: 1 }),
-    });
-    const { container } = render(<ApplicantsDashboard />);
+  it("keeps applicant rows visible when Apply filters is clicked twice with identical values", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    const paginationButtons = container.querySelectorAll('table + div button');
-    const prev = paginationButtons[0];
-    expect(prev).toBeDisabled();
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+
+    // Clicking Apply filters on the unchanged default filters must not stick on Loading
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText("Alice Candidate")).toBeInTheDocument();
+    expect(screen.queryByText(/loading applications/i)).not.toBeInTheDocument();
+
+    // Applying a search once, then clicking Apply filters a second time with the same search
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "Casey" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(await screen.findByText("Casey Candidate")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(screen.getByText("Casey Candidate")).toBeInTheDocument();
+    expect(screen.queryByText(/loading applications/i)).not.toBeInTheDocument();
+  });
+
+  it("initializes the queue from initialReviewerId so returning from detail preserves department scope", async () => {
+    const adapter = createTestAdapter();
+    render(
+      <ApplicantsDashboard
+        adapter={adapter}
+        initialReviewerId={recruitmentFixtureSeed.reviewers[1].id}
+      />,
+    );
+
+    expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
+    expect(screen.getByText(/reviewing as/i)).toHaveTextContent(
+      /adrian academic/i,
+    );
+  });
+
+  it("renders the empty state for unmatched filters and restores results on Clear filters", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "NoSuchCandidate" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(
+      await screen.findByText(/no applications match your current filters/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
+
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+  });
+
+  it("shows an error alert when loading fails and recovers on Try again", async () => {
+    const baseAdapter = createTestAdapter();
+    let shouldFail = true;
+
+    const flakyAdapter: RecruitmentAdapter = {
+      ...baseAdapter,
+      getCandidate: (id) => baseAdapter.getCandidate(id),
+      updateCandidate: (id, u) => baseAdapter.updateCandidate(id, u),
+      listOpenPostings: () => baseAdapter.listOpenPostings(),
+      getPosting: (id) => baseAdapter.getPosting(id),
+      submitApplication: (i) => baseAdapter.submitApplication(i),
+      listCandidateApplications: (id) =>
+        baseAdapter.listCandidateApplications(id),
+      listReviewerApplications: async (query) => {
+        if (shouldFail) {
+          throw new RecruitmentAdapterError(
+            RecruitmentErrorCode.Unavailable,
+            "Reviewer queue temporarily unavailable",
+            { retryable: true },
+          );
+        }
+        return baseAdapter.listReviewerApplications(query);
+      },
+      getReviewerApplication: (i) => baseAdapter.getReviewerApplication(i),
+      addReviewerNote: (i) => baseAdapter.addReviewerNote(i),
+      transitionApplication: (i) => baseAdapter.transitionApplication(i),
+      listAvailability: (q) => baseAdapter.listAvailability(q),
+      publishAvailability: (i) => baseAdapter.publishAvailability(i),
+      bookInterview: (i) => baseAdapter.bookInterview(i),
+      rescheduleInterview: (i) => baseAdapter.rescheduleInterview(i),
+      cancelInterview: (i) => baseAdapter.cancelInterview(i),
+    };
+
+    render(<ApplicantsDashboard adapter={flakyAdapter} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /reviewer queue temporarily unavailable/i,
+      );
+    });
+
+    shouldFail = false;
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
   });
 });

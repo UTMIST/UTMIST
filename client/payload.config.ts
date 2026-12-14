@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { buildConfig } from "payload";
 
 import { PayloadUsers } from "./src/cms/collections/PayloadUsers.ts";
-import { Proofs } from "./src/cms/collections/Proofs.ts";
 import { Careers } from "./src/cms/collections/Careers.ts";
 import { Events } from "./src/cms/collections/Events.ts";
 import { Media } from "./src/cms/collections/Media.ts";
@@ -23,6 +22,10 @@ const dirname = path.dirname(filename);
 
 export default buildConfig({
   admin: {
+    components: {
+      beforeLogin: ["/src/cms/MistyCmsLogin#MistyCmsLogin"],
+      logout: { Button: "/src/cms/MistyCmsLogout#MistyCmsLogout" },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
       importMapFile: path.resolve(
@@ -46,7 +49,6 @@ export default buildConfig({
     People,
     Startups,
     PayloadUsers,
-    Proofs,
   ],
   bin: [
     {
