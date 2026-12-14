@@ -12,7 +12,7 @@ import ResumeCard from "@/features/members/components/profile/ResumeCard";
 import AdminCard from "@/features/members/components/profile/AdminCard";
 import MistyAccountCard from "@/features/members/components/profile/MistyAccountCard";
 
-export default function ProfilePageClient({ mistMatchEnabled }: { mistMatchEnabled: boolean }) {
+export default function ProfilePageClient({ mistyLinkingEnabled }: { mistyLinkingEnabled: boolean }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -155,7 +155,7 @@ export default function ProfilePageClient({ mistMatchEnabled }: { mistMatchEnabl
             />
           )}
 
-          {mistMatchEnabled && <MistyAccountCard key={user.id} />}
+          {mistyLinkingEnabled && <MistyAccountCard key={user.id} />}
 
           <SocialCard
             linkedin={profile.linkedin}

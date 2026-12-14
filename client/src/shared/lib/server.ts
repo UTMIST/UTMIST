@@ -6,6 +6,7 @@ export { confirmMistyLink, getMistyCmsAccess, getMistyMembership, startMistyLink
 export { isWebsiteOrigin } from "./auth/website-origin";
 export { MistyLinkError } from "./auth/misty-gateway";
 export * from "./flags/server";
+export { isMistyLinkingEnabled } from "./flags/misty";
 export { isWebRedesignEnabled } from "./flags/web-redesign";
 export { requireCmsAccess, withCmsAccess } from "./flags/cms";
 export { readCmsContent } from "./content/cms";

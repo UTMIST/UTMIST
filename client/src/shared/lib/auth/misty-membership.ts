@@ -121,7 +121,7 @@ export async function getMistyMembership(): Promise<MistyMembership> {
 /** Resolve current CMS grants from the verified website session and stored link. */
 export async function getMistyCmsAccess() {
   try {
-    if (!(await evaluateFlag("MISTMatch"))) return null;
+    if (!(await evaluateFlag("CMS-Access"))) return null;
     const { userId } = await getWebsiteSession();
     const link = await readLink(getLinkTable(), userId);
     if (!link?.person_id) return null;
