@@ -38,8 +38,9 @@ See [Home page](pages/Home.md) for component ownership and content sources.
 
 ## MISTMatch availability
 
-`MISTMatch` gates the Misty account card on `/profile` and the GET and POST handlers on
-`/api/auth/misty`. It defaults Off in code and local fixtures. Enable it for one
+`MISTMatch` or `CMS-Access` enables the Misty account card on `/profile` and the GET
+and POST handlers on `/api/auth/misty`. With both Off, the card is hidden and the
+handlers return 404. Only `CMS-Access` enables the CMS. To test linking, enable either flag for one
 Preview browser through Vercel Toolbar and refresh `/profile`. For local
 development without Vercel credentials, set the `MISTMatch` fixture to `enabled: true`,
 restart the dev server, and restore `false` before committing. Production follows

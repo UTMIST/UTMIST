@@ -34,8 +34,8 @@ and Misty confirms a recognized CMS role.
 
 ## Editor permissions
 
-Enable [CMS-Access](#availability-flag-443) for `/cms` and `MISTMatch` for
-account linking and CMS membership. Provision the website gateway key with
+Enable [CMS-Access](#availability-flag-443) for both `/cms` and Misty account
+linking on `/profile`. `MISTMatch` alone also enables linking. Provision the website gateway key with
 `cms:read` alongside its login scopes. On CMS authentication the website
 looks up current roles for the stored Misty UUID in the pinned environment.
 An unlinked or inactive person, an unavailable lookup, or the absence of a
@@ -62,13 +62,14 @@ Site Settings is a Payload global with its own role.
 | `content-sections` | Content Sections (`content-sections`) |
 
 These are the IDs the website accepts. Misty's registry starts empty in each
-environment. A Misty operator registers each role against an existing team's
-UUID. The owning team determines which VPs can manage grants. The role ID
+environment. A Misty superuser registers each role against an existing team
+with `/cms-assign-team`. The owning team determines which admins can manage grants. The role ID
 determines what content the editor can access. For example, registering
-`engineering-page` to Engineering lets its VPs grant access to Projects.
+`engineering-page` to Engineering lets its directory admins grant access to Projects.
 
-Once a role is registered, the owning team's active executives or a Misty
-superuser can use `/cms-access grant` and `/cms-access revoke` with the
+Active Misty superusers can manage registered roles across all teams. Active
+directory admins can manage roles owned by teams they currently belong to.
+Both use `/cms-access grant` and `/cms-access revoke` with the
 member's Discord account and the role ID. The editor links Misty from their
 website profile, then opens `/cms`.
 
