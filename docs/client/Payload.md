@@ -89,11 +89,9 @@ disabled. Site and recruitment roles follow their existing policies.
 All routes above, including login, first-user setup, collection/auth APIs,
 GraphQL queries and mutations, and the playground, require the server-side
 [`CMS-Access` flag](https://vercel.com/utmist-infrastructure/client/flag/CMS-Access).
-The owner is UTMIST Infrastructure (`utmist-infrastructure/client`); Angela
-Zheng owns the #443 rollout work. Its SDK key is exactly `CMS-Access`, its
-description is “Access to the UTMIST CMS controls”, and its boolean variants
-are `false` (Off) and `true` (On). The code default is **Off in every environment**.
-Offline fixtures default Off and support an explicit local opt-in.
+UTMIST Infrastructure manages the flag in `utmist-infrastructure/client`.
+Its SDK key is `CMS-Access` and its code default is **Off**. Offline fixtures
+support an explicit local opt-in.
 
 This uses the existing [shared flag architecture](flags.md), rather than a
 Payload-specific provider. `requireCmsAccess` and `withCmsAccess` are exported
@@ -129,7 +127,7 @@ definitions cannot become a fallback.
 The flag gates availability. Individual edit permissions come from [current
 Misty grants](#editor-permissions). The public reader runs with anonymous access,
 including for visitors who are also editors. See the [public read
-policy](ContentReader.md#read-and-write-policy).
+policy](ContentReader.md#collections-and-access).
 
 ### Dashboard configuration
 
@@ -169,26 +167,10 @@ overrides, keep the deployment unchanged, and:
    remain `no-store`, and compare the deployment ID to prove no redeploy occurred.
 4. Check `/`, `/eigenai`, and Supabase sign-in/profile flows throughout.
 
-Local automated tests exercise the gate transitions and real SDK fallback
-behavior without credentials. A live isolated Preview timing measurement is
-still required; automated tests do not establish provider propagation latency.
-
-For #443, local verification on Node 24.21.0 passed lint, typecheck, the full
-test suite and the production build using the locked Linux dependencies. HTTP
-checks against that build used a deliberately unreachable synthetic database:
-all CMS pages and supported API methods returned 404, including requests with a
-synthetic editor cookie; API responses were `no-store`. Public pages rendered
-and the existing Supabase-protected paths still redirected signed-out visitors
-to `/auth`. This verifies the disabled runtime without a CMS database, while
-enabled delegation and collection permissions are covered by automated tests.
-
-Run `npm run test:cms-actions` manually after `npm run build`. It invokes the
-real compiled Payload language action with the same synthetic editor cookie
-across Off → On → Off: Off must return `404`/`no-store` without setting
-`payload-lng`, and On must actually set `payload-lng=fr`. This supplements the
-Jest layout mocks so an unguarded built-in action cannot be hidden by them.
-The test uses signed local overrides and an unreachable synthetic database;
-it does not verify live Vercel propagation or require Development keys.
+Run the [server-action check](Testing.md#payload-server-action-runtime-regression)
+after building to exercise the compiled action with synthetic credentials.
+Measure live flag propagation separately on an isolated Preview. Record the
+results and deployment ID in the issue or PR.
 
 ## Database connection
 
@@ -196,7 +178,7 @@ The hosted CMS uses the existing **UTMIST Website** Supabase project.
 Production uses `gqqgsvhzonratwkmjiji`; Preview and Development use its persistent
 `testing` branch, `lrbvknlviodxhhuautfi`. Local development can use either that
 shared testing database or the standalone Compose database described below.
-See [environment setup](Environments.md) for credentials and compute billing.
+See [environment setup](Environments.md) for credentials and database targets.
 
 Payload connects directly through its Postgres adapter, not through the
 Supabase browser API. The adapter is fixed to the `payload` schema. The
@@ -229,13 +211,12 @@ for eligible same-repository PRs, excluding forks and Dependabot. See the
 [environment guide](Environments.md#ci-guard-and-rollout) for target checks and
 the procedure for refreshing deployments after credential changes. The hosted
 editor walkthrough and source selection are documented in the
-[hosted Preview edit proof](ContentReader.md#hosted-preview-edit-proof).
+[hosted Preview edit proof](ContentReader.md#end-to-end-verification).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
 not enable the dashboard. In Preview, enabling the flag also opts the homepage
 into the hosted content reader; Production always keeps static homepage content.
-Keep Production Off until an intended editor has linked their account and
-verified the necessary CMS grants on Preview.
+Verify editor grants on Preview before enabling access in Production.
 
 ### Hosted migrations
 
@@ -306,8 +287,8 @@ openssl rand -base64 32
 
 Paste that command's output between the quotes. Payload uses it to sign its
 authentication tokens. It is unrelated to the local Postgres password and to
-all Supabase keys. Keep it private, do not commit `client/.env`, and use a
-different value in every future hosted environment.
+all Supabase keys. Keep it private, do not commit `client/.env`, and keep
+local credentials separate from the shared testing and Production targets.
 
 `PAYLOAD_DATABASE_URI` can be copied exactly for this local Compose service.
 It contains only development credentials. Do not replace it with
@@ -326,6 +307,11 @@ docker compose -f compose.payload.yml exec -T payload-postgres \
 
 ### Start Payload
 
+If you plan to use the checked-in migrations, [seed public records](CMSCollections.md#local-seed)
+and [import the Home draft](PageContent.md#initial-content-and-migrations)
+before starting the editor on an empty database. Starting Payload in standalone
+development can push the schema automatically on loopback Postgres.
+
 With Postgres healthy and the environment variables saved, start the normal
 application with `npm run dev`. CMS access starts Off without provider credentials.
 For local testing without Vercel access, set the `CMS-Access` entry in
@@ -342,13 +328,11 @@ the local Toolbar on a frontend page to override `CMS-Access` to On. Clear the
 override when finished. A valid signed override can opt in locally even without
 provider credentials; an arbitrary cookie cannot.
 
-Once enabled, sign in to the website, link Misty under `/profile`, and open
-`http://localhost:3000/cms`. The dashboard shows the granted collections.
-
-Records can be created directly in the dashboard. To load the existing public
-content into an empty local database, apply migrations and run
-`npm run payload:seed`; the command is create-only and preserves existing
-editor changes. See the [seed procedure](CMSCollections.md#local-seed).
+Once enabled, sign in to the website, [link Misty](auth/Misty.md) under
+`/profile` and open [the editor](http://localhost:3000/cms). The dashboard
+shows the granted collections. Publish the Home draft before visiting `/`
+with CMS reads enabled. A missing published Home document produces an
+[explicit error](ContentReader.md#shared-policy).
 
 ## Generated files and commands
 
