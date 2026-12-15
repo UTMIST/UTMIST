@@ -1,6 +1,6 @@
 import type { GlobalConfig } from "payload";
 
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import {
   validateRequiredHttpUrl,
   validateRequiredSiteUrl,
@@ -8,12 +8,12 @@ import {
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
-  admin: { group: "Website" },
+  admin: { group: "Website", hidden: hideWithoutCmsRole("site-settings") },
   label: "Site settings",
   access: {
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    read: publishedOrCmsEditor("site-settings"),
+    readVersions: cmsEditor("site-settings"),
+    update: cmsEditor("site-settings"),
   },
   fields: [
     { name: "contactEmail", type: "email", required: true },

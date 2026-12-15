@@ -77,6 +77,7 @@ const createFakePayload = (initialGlobalVersions: unknown[] = []) => {
   return {
     payload,
     records,
+    pageVersions,
     getGlobalVersions: () => globalVersions,
     getSettings: () => settings,
   };
@@ -196,6 +197,8 @@ describe("Payload public content seed", () => {
       },
       careerListings: [],
       _status: "published",
+      metadata: { title: null, description: null, image: null },
+      faq: [],
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.001Z",
     };
@@ -224,6 +227,40 @@ describe("Payload public content seed", () => {
       },
       careerListings: careerIds,
     });
+  });
+
+  it.each([
+    ["a custom FAQ", { faq: [{ question: "Hiring?", answer: "Paused." }] }],
+    ["metadata", { metadata: { title: "Future opportunities" } }],
+    ["a relationship", { featuredEvents: [1] }],
+  ] as const)("preserves %s on the first Careers publication", async (_, edit) => {
+    for (const target of ["page", "version"]) {
+      const fake = createFakePayload();
+      const original = {
+        title: "Careers",
+        slug: "careers",
+        template: "careers",
+        introduction: {
+          heading: "Careers",
+          description: "Help shape the future of AI and ML at UTMIST",
+        },
+        careerListings: [],
+        _status: "published",
+      };
+      await fake.payload.create({
+        collection: "pages",
+        data: target === "page" ? { ...original, ...edit } : original,
+        draft: false,
+        overrideAccess: true,
+      });
+      fake.pageVersions[0].version =
+        target === "version" ? { ...original, ...edit } : original;
+
+      const result = await seedPublicContent(fake.payload);
+
+      expect(result.updated).toBe(0);
+      expect(fake.records[0].data).toMatchObject(original);
+    }
   });
 
   it("preserves edited Careers pages during relationship backfill", async () => {

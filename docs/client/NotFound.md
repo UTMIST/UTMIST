@@ -1,7 +1,8 @@
 # Not-found pages
 
-The default UTMIST 404 lives in `app/(frontend)/not-found.tsx`, inside the public
-site layout with its normal navigation, footer and styles.
+The [frontend 404](../../client/src/app/(frontend)/not-found.tsx) uses the
+[website layout](layouts/Layout.md). The [catch-all route](pages/NotFound.md)
+calls `notFound()` for unknown URLs.
 
 The application has separate frontend and Payload root layouts. When
 `CMS-Access` is Off, `src/middleware.ts` rewrites GET/HEAD requests for `/cms`,
@@ -21,7 +22,7 @@ covers Payload's built-in language action as well as our guarded server-function
 callback, including form submissions without a `Next-Action` header. Enabled
 POSTs continue into the Payload tree; the callback retains its own flag check.
 
-The fallback renders the frontend layout, including its normal EigenAI flag
+The fallback renders the frontend layout, including its `Web-Redesign`
 evaluation, and never invokes Payload. CMS API handlers continue to return
 uncached JSON 404 responses; their methods and server-action gates are documented
 in [Payload availability](Payload.md#availability-flag-443).

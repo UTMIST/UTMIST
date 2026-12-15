@@ -21,6 +21,25 @@ type SeedCollection =
   | "projects"
   | "startups";
 
+interface SeedPage {
+  _status?: string | null;
+  title?: string;
+  slug?: string;
+  template?: string;
+  introduction?: { heading?: string; description?: string };
+  sections?: unknown[] | null;
+  faq?: unknown[] | null;
+  featuredEvents?: unknown[] | null;
+  featuredProjects?: unknown[] | null;
+  featuredPosts?: unknown[] | null;
+  careerListings?: unknown[] | null;
+  startupListings?: unknown[] | null;
+  partners?: unknown[] | null;
+  sponsorshipPackages?: unknown[] | null;
+  people?: unknown[] | null;
+  metadata?: { title?: string | null; description?: string | null; image?: unknown } | null;
+}
+
 export interface SeedPayload {
   create(args: {
     collection: SeedCollection;
@@ -35,15 +54,7 @@ export interface SeedPayload {
     overrideAccess: true;
     where: Record<string, { equals: unknown }>;
   }): Promise<{
-    docs: Array<{
-      id: number | string;
-      _status?: string | null;
-      title?: string;
-      slug?: string;
-      template?: string;
-      introduction?: { heading?: string; description?: string };
-      careerListings?: unknown[] | null;
-    }>;
+    docs: Array<SeedPage & { id: number | string }>;
   }>;
   findVersions(args: {
     collection: "pages";
@@ -52,16 +63,7 @@ export interface SeedPayload {
     pagination: false;
     where: Record<string, { equals: unknown }>;
   }): Promise<{
-    docs: Array<{
-      version: {
-        _status?: string | null;
-        title?: string;
-        slug?: string;
-        template?: string;
-        introduction?: { heading?: string; description?: string };
-        careerListings?: unknown[] | null;
-      };
-    }>;
+    docs: Array<{ version: SeedPage }>;
   }>;
   update(args: {
     collection: "pages";
@@ -107,19 +109,20 @@ const published = <T extends Record<string, unknown>>(data: T) => ({
 
 const isHttpUrl = (value: string) => /^https?:\/\//.test(value);
 
-const isLegacySeededCareersPage = (page: {
-  title?: string;
-  slug?: string;
-  template?: string;
-  introduction?: { heading?: string; description?: string };
-  careerListings?: unknown[] | null;
-}) =>
+// A first publication can already contain editorial copy or an intentional
+// empty role list. Check both snapshots against the original seed defaults.
+const isLegacySeededCareersPage = (page: SeedPage) =>
   page.title === "Careers" &&
   page.slug === "careers" &&
   page.template === "careers" &&
   page.introduction?.heading === "Careers" &&
   page.introduction.description === "Help shape the future of AI and ML at UTMIST" &&
-  (!Array.isArray(page.careerListings) || page.careerListings.length === 0);
+  [
+    page.sections, page.faq, page.featuredEvents, page.featuredProjects,
+    page.featuredPosts, page.careerListings, page.startupListings,
+    page.partners, page.sponsorshipPackages, page.people,
+  ].every((items) => items == null || items.length === 0) &&
+  !page.metadata?.title && !page.metadata?.description && page.metadata?.image == null;
 
 async function createIfMissing(
   payload: SeedPayload,

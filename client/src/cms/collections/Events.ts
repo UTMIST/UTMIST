@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isCmsEditor, publishedOrCmsEditor } from "../access.ts";
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import {
   validateRecordDestination,
   validateRecordWebsite,
@@ -11,16 +11,17 @@ import {
 export const Events: CollectionConfig = {
   slug: "events",
   admin: {
+    hidden: hideWithoutCmsRole("events"),
     group: "Events",
     defaultColumns: ["title", "kind", "startsAt", "dateLabel", "updatedAt"],
     useAsTitle: "title",
   },
   access: {
-    create: isCmsEditor,
-    delete: isCmsEditor,
-    read: publishedOrCmsEditor,
-    readVersions: isCmsEditor,
-    update: isCmsEditor,
+    create: cmsEditor("events"),
+    delete: cmsEditor("events"),
+    read: publishedOrCmsEditor("events"),
+    readVersions: cmsEditor("events"),
+    update: cmsEditor("events"),
   },
   fields: [
     { name: "title", type: "text", required: true },

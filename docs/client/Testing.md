@@ -1,45 +1,22 @@
-# Client Testing Guide
+# Client testing guide
 
-This guide explains how the UTMIST client test suite is organized and how to add new tests.
+For the commands and suite layout, see the [tests README](../../client/tests/README.md).
+Run npm commands from `client/`. To filter by test name, for example, run
+`npm test -- -t "redirects to /auth"`.
 
 ## Stack
 
-- **Test runner:** Jest 30 (`jest`, `jest-environment-jsdom`)
-- **Component testing:** React Testing Library (`@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`)
-- **TypeScript:** `ts-jest` via the `next/jest` preset
-- **Configuration:** [`client/jest.config.js`](../../client/jest.config.js) and [`client/jest.setup.js`](../../client/jest.setup.js)
+[`jest.config.js`](../../client/jest.config.js) uses `next/jest` with Jest 30,
+jsdom and V8 coverage. React Testing Library, `jest-dom` and `user-event`
+support component tests. Files ending in `.test` or `.spec` with a JS, JSX, TS
+or TSX extension are discovered under `client/tests/`. Put page behaviour tests
+in [`unit/pages/`](../../client/tests/unit/pages/).
 
 ## Running tests
 
-```bash
-cd UTMIST/client
-
-npm test                  # run all tests once
-npm run test:watch        # re-run on file changes
-npm run test:coverage     # with v8 coverage report
-npm run test:unit         # only tests/unit
-npm run test:integration  # only tests/integration
-
-# subset by path or test name:
-npx jest tests/unit/pages              # all page-level behavior suites
-npx jest tests/unit/pages/auth         # one file (path substring match)
-npx jest -t "redirects to /auth"       # by test-name regex
-```
-
-## Directory layout
-
-```
-client/tests/
-├── unit/
-│   ├── pages/             # one *.test.tsx file per route in src/app
-│   └── validation.test.ts # utility-level unit tests
-├── integration/
-│   └── auth.test.ts       # end-to-end-style flow tests
-└── utils/
-    └── test-utils.ts      # shared mocks, fixtures, helpers
-```
-
-Tests are discovered by the pattern `tests/**/*.(test|spec).(js|jsx|ts|tsx)` (see `jest.config.js`). New page tests must go in `tests/unit/pages/`.
+Run `npm test` for the full Jest suite. For a single page, use
+`npm test -- --runTestsByPath tests/unit/pages/auth.test.tsx`. The following
+runtime check is separate from Jest.
 
 ### Payload server-action runtime regression
 
@@ -69,43 +46,38 @@ separate testing with Development/Preview access.
 
 [`jest.setup.js`](../../client/jest.setup.js) auto-applies these to every test:
 
-- `next/navigation` — `useRouter`, `useSearchParams`, `usePathname` return jest mocks. **Override per file** if you need to inspect calls (see "Auth flows" below).
+- `next/navigation` — `useRouter` returns mock methods, `useSearchParams` returns empty parameters and `usePathname` returns `/`. Override them per file to inspect navigation.
 - `next/image` — replaced with a plain `<img>` so tests do not need a real loader.
 - `global.fetch` — set to `jest.fn()`; rebind it per test as needed.
 - `process.env.NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` — populated with test values.
+- Vercel environment, OIDC and flag keys are cleared so tests can provide synthetic configuration.
 - `console.error` — suppresses the noisy `ReactDOM.render is deprecated` warning only.
 
 ## Path alias
 
-The `@/` alias is mapped to `client/src/` via `moduleNameMapper` in `jest.config.js`. Use it the same way as in app code:
-
-```ts
-import HomePage from '@/app/page';
-import { login } from '@/shared/lib/client';
-```
+`@/` resolves to `client/src/` through `moduleNameMapper`. Include the route
+group when testing a page through its route file, for example
+`@/app/(frontend)/auth/page` for `/auth`.
 
 ## Standard page-test template
 
-Every page test in `tests/unit/pages/` follows this shape:
+This example checks where a career listing sends the visitor. The fixture
+controls the destination, so editors can change the live listings and labels
+without breaking the test.
 
 ```tsx
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 
-const mockSave = jest.fn();
+jest.mock('@/assets/careers.json', () => [
+  { title: 'Developer', department: 'Engineering', division: '', applicationLink: 'https://example.org/apply' },
+]);
 
-// Import the page under test after any mocks.
-import MyPage from '@/app/my-route/page';
+import CareersPage from '@/app/(frontend)/careers/page';
 
-describe('My Page', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('submits the form data', async () => {
-    const { container } = render(<MyPage onSave={mockSave} />);
-    fireEvent.click(container.querySelector('button[type="submit"]')!);
-    await waitFor(() => expect(mockSave).toHaveBeenCalled());
-  });
+it('opens the application link in a new tab', () => {
+  const { container } = render(<CareersPage />);
+  const link = container.querySelector('a[href="https://example.org/apply"]');
+  expect(link).toHaveAttribute('target', '_blank');
 });
 ```
 
@@ -122,7 +94,7 @@ Rules of thumb:
 - **Mock heavy or leaf components** (carousels, people grids, third-party widgets) so a page test only fails when the page behavior itself breaks. Real, simple sub-components can be left unmocked.
 - **One `describe` block per page**, named after the page.
 - **`it('does X')` not `it('should do X')`** — match the existing suite's voice.
-- **Mock external IO at the boundary**: `fetch`, Supabase clients, `next/navigation`, route-local `./api/*` modules.
+- **Mock external IO at the boundary**: `fetch`, Supabase clients, `next/navigation`, feature API modules.
 - **Mocking a single shared UI component**: mock the underlying file
   directly (`@/shared/ui/heroSection`, `@/shared/ui/dropdown`, …) rather than
   a whole barrel. Jest intercepts by resolved module path, so mocking the file
@@ -208,12 +180,8 @@ jest.mock('@/shared/lib/client', () => ({
 }));
 ```
 
-For server components that use `createClient()` from `@/shared/lib/server`,
-see "Server components" below. Tests that exercise `shared/lib` itself
-(rather than a feature that consumes it) are the one place a deep path is
-correct instead of a barrel — see the "Server components" example, which
-mocks `@/shared/lib/supabase/server` directly because the `@/shared/lib/server`
-barrel also re-exports `googleapis`/`@supabase/ssr` code Jest can't parse.
+To exercise real guards in a server component test, mock the Supabase client
+that the guards call. See the [server component example](#server-async-components).
 
 ### Auth flows (`@/shared/lib/client`)
 
@@ -233,7 +201,7 @@ jest.mock('@/shared/lib/client', () => ({
 
 Set `mockGetCurrentUser.mockResolvedValue(null)` in `beforeEach` so unauthenticated is the default; opt into the authenticated case per test.
 
-### JSON data fixtures
+### Feature content readers
 
 For a page with a feature-owned content reader, mock the reader at the component
 boundary and supply a small, predictable fixture:
@@ -259,6 +227,8 @@ which calls `redirect()` internally when the check fails). Test them by:
 2. Calling the page directly and rendering the resolved JSX.
 
 ```tsx
+import { render, screen } from '@testing-library/react';
+
 const mockRedirect = jest.fn((path: string) => {
   throw new Error(`__REDIRECT__:${path}`);
 });
@@ -280,40 +250,37 @@ jest.mock('@/shared/lib/supabase/server', () => ({
   })),
 }));
 
-// The `@/shared/lib/server` barrel also re-exports `./supabase/middleware` and
-// `./storage/google-drive`, which pull in `@supabase/ssr`'s realtime client and
-// `googleapis`. Jest can't parse those transitively, so replace the barrel with
-// the real guards implementation (using the mock above) instead of loading it —
-// this deep path into `shared/lib` internals is the accepted exception, used
-// only when testing code that consumes `shared/lib/server` this directly.
+// Keep the real guards and isolate them from unrelated server dependencies.
 jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/auth/guards'));
 
-// Redirect path assertion:
-await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
+jest.mock('@/features/recruitment/components/AddCalendly', () =>
+  function CalendarStub() { return null; }
+);
+jest.mock('@/features/recruitment/components/AdminPageClient', () =>
+  function DashboardStub() { return <div data-testid="admin-client" />; }
+);
 
-// Render path:
-const node = await AdminPage();
-render(node);
-```
+import AdminPage from '@/app/(frontend)/admin/page';
 
-### Modules that throw at import time (env-var checks)
-
-`eigenai/page.tsx` throws if `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is unset. To exercise both branches:
-
-```tsx
-beforeAll(() => {
-  process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = 'test-key';
+it('redirects a signed-out visitor', async () => {
+  mockGetUser.mockResolvedValue({ data: { user: null } });
+  await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
 });
 
-// happy path
-const { default: EigenAIPage } = await import('@/app/eigenai/page');
-
-// error path
-jest.resetModules();
-delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-const { default: EigenAIPage } = await import('@/app/eigenai/page');
-expect(() => render(<EigenAIPage />)).toThrow(/Google Maps API key is not defined/);
+it('renders the dashboard for an admin', async () => {
+  mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
+  mockSingle.mockResolvedValue({ data: { id: 'u1', admin: true }, error: null });
+  render(await AdminPage());
+  expect(screen.getByTestId('admin-client')).toBeInTheDocument();
+});
 ```
+
+### Optional environment variables
+
+[`eigenai.test.tsx`](../../client/tests/unit/pages/eigenai.test.tsx) temporarily
+removes `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and checks that the venue still links
+to directions without rendering an iframe. Save the original value and restore
+it in `finally`, deleting the variable again if it was originally absent.
 
 ### ESM-only third-party libraries
 
@@ -381,21 +348,21 @@ When in doubt, copy the closest existing test:
 | is auth-gated and redirects | [`dashboard.test.tsx`](../../client/tests/unit/pages/dashboard.test.tsx), [`profile.test.tsx`](../../client/tests/unit/pages/profile.test.tsx) |
 | is an async server component | [`admin.test.tsx`](../../client/tests/unit/pages/admin.test.tsx) |
 | uses a dynamic route param | [`applicants-profile.test.tsx`](../../client/tests/unit/pages/applicants-profile.test.tsx) |
-| reads an env var at import time | [`eigenai.test.tsx`](../../client/tests/unit/pages/eigenai.test.tsx) |
+| handles a missing optional env var | [`eigenai.test.tsx`](../../client/tests/unit/pages/eigenai.test.tsx) |
 | has a tabbed/modal interaction | [`ai2.test.tsx`](../../client/tests/unit/pages/ai2.test.tsx), [`ml-fundamentals.test.tsx`](../../client/tests/unit/pages/ml-fundamentals.test.tsx) |
 
 ## CI
 
-[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs `npm test` on every pull request, alongside lint and typecheck, before the build. A failing test blocks the merge.
-
-The suite needs no secrets in CI — it provisions its own environment. `jest.setup.js` sets the Supabase variables, and `tests/unit/pages/eigenai.test.tsx` sets and unsets `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` itself to cover both branches. Injecting those values through the workflow would break that test.
-
-For coverage thresholds, configure them under the `coverageThreshold` key in `jest.config.js`.
+[CI](../../.github/workflows/ci.yml) runs Jest on PRs targeting `main`, pushes
+to `main` and merge groups. It also runs the separate Node tests for the
+[database target guard](../../scripts/verify-database-target.test.mjs)
+before the build. Run those from `client/` with
+`node --test ../scripts/verify-database-target.test.mjs`.
 
 ## Troubleshooting
 
-- **`Cannot find module '@/…'`** — `moduleNameMapper` is missing from `jest.config.js`. The `@/` alias must be mapped explicitly; `next/jest` does not auto-map it.
+- **`Cannot find module '@/…'`** — check the path under `client/src/`, including the route group and filename case. Confirm `moduleNameMapper` in `jest.config.js` still maps `@/` to `src/`.
 - **`Found multiple elements`** — use a stable form attribute, destination, ARIA state, or mocked-boundary test ID that identifies the behavior without pinning page copy.
 - **`Unable to fire a "change" event - please provide a DOM element`** — your DOM lookup returned `null`. Prefer `container.querySelector('#id')` or a stable input `name` over text and `parentElement` chains.
-- **`act()` warnings** — wrap state-updating interactions in `await waitFor(...)` or use `findBy*` queries instead of `getBy*`.
+- **`act()` warnings** — await user interactions, then use `findBy*` or `waitFor` to observe the resulting state.
 - **A third-party module fails to parse** — it is probably ESM-only. Mock it with `jest.mock('package-name', () => ({ … }))`.

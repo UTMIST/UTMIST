@@ -1,6 +1,7 @@
 # Sponsor logo assets
 
-Sponsor records live in `features/public-site/data/home-sponsors.ts`. The mosaic
+[Homepage sponsors](../components/Sponsors.md) use [bundled assets](../../../client/src/features/public-site/data/home-sponsors.ts)
+or [published partner logos](../PageContent.md#media-and-presentation). The mosaic
 uses the original brand colours, preserves aspect ratios, and places artwork
 directly on white tiles with subtle indigo borders and shadows. Use official artwork with
 enough contrast against that surface; do not invert, recolour, or add a backing

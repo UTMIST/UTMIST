@@ -15,11 +15,8 @@ continues using static content under the reader policy.
 The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
-Posts, People and Startups. **Administration** holds CMS users. The foundation
-collections `proofs` and `content-sections` are hidden from the admin navigation.
-
-Group labels organize the dashboard. Existing `cms-users` access applies
-across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
+Posts, People and Startups. **Operations** holds Content Sections. Each editor
+sees the entries covered by their [Misty grants](#editor-permissions).
 
 ## Routes
 
@@ -30,20 +27,71 @@ across groups until [#514](https://github.com/UTMIST/UTMIST/issues/514).
 | `/cms-api/cms-graphql` | Payload GraphQL endpoint |
 | `/cms-graphql-playground` | Payload GraphQL playground |
 
-The existing recruitment dashboard remains at `/admin`. Payload uses its own
-`cms-users` authentication collection and does not reuse Supabase member
-sessions.
+The recruitment dashboard stays at `/admin`. Website editors sign in with
+their existing website account and choose **Edit website** on `/profile` to
+open `/cms`. The link appears after they [link Misty on their profile](auth/Misty.md)
+and Misty confirms a recognized CMS role.
+
+## Editor permissions
+
+Enable [CMS-Access](#availability-flag-443) for both `/cms` and Misty account
+linking on `/profile`. `MISTMatch` alone also enables linking. Provision the website gateway key with
+`cms:read` alongside its login scopes. On CMS authentication the website
+looks up current roles for the stored Misty UUID in the pinned environment.
+An unlinked or inactive person, an unavailable lookup, or the absence of a
+recognized role denies editor access. Use the website profile for account
+management. The CMS **Log out** control ends the website session and takes
+you to the website sign-in page. Reopening `/cms` requires signing in again.
+
+Each CMS content collection has its own role. A role grants access to the
+entire collection, including every record in Pages for `website-pages`.
+Site Settings is a Payload global with its own role.
+
+| Misty role ID | Payload collection or global |
+| --- | --- |
+| `engineering-page` | Projects (`projects`) |
+| `website-pages` | Pages (`pages`), all page records |
+| `careers` | Careers (`careers`) |
+| `events` | Events (`events`) |
+| `media` | Media (`media`) |
+| `partners` | Sponsors and partners (`partners`) |
+| `people` | People (`people`) |
+| `posts` | Article links (`posts`) |
+| `startups` | Startup listings (`startups`) |
+| `site-settings` | Site Settings (`site-settings` global) |
+| `content-sections` | Content Sections (`content-sections`) |
+
+These are the IDs the website accepts. Misty's registry starts empty in each
+environment. A Misty superuser registers each role against an existing team
+with `/cms-assign-team`. The owning team determines which admins can manage grants. The role ID
+determines what content the editor can access. For example, registering
+`engineering-page` to Engineering lets its directory admins grant access to Projects.
+
+Active Misty superusers can manage registered roles across all teams. Active
+directory admins can manage roles owned by teams they currently belong to.
+Both use `/cms-access grant` and `/cms-access revoke` with the
+member's Discord account and the role ID. The editor links Misty from their
+website profile, then opens `/cms`.
+
+Navigation shows collections covered by current grants. Payload enforces the
+same scope on draft reads, version history, saves, publishing, and deletes,
+including direct API calls. Published public content continues to use anonymous
+access. Related collections require their own roles. Revocation or unlinking
+affects the next request.
+
+Payload creates an internal account row on the first successful editor request
+to support preferences and account IDs. It uses the website user ID as a stable
+identity. Existing Payload password accounts and first-user registration are
+disabled. Site and recruitment roles follow their existing policies.
 
 ## Availability flag (#443)
 
 All routes above, including login, first-user setup, collection/auth APIs,
 GraphQL queries and mutations, and the playground, require the server-side
 [`CMS-Access` flag](https://vercel.com/utmist-infrastructure/client/flag/CMS-Access).
-The owner is UTMIST Infrastructure (`utmist-infrastructure/client`); Angela
-Zheng owns the #443 rollout work. Its SDK key is exactly `CMS-Access`, its
-description is “Access to the UTMIST CMS controls”, and its boolean variants
-are `false` (Off) and `true` (On). The code default is **Off in every environment**.
-Offline fixtures default Off and support an explicit local opt-in.
+UTMIST Infrastructure manages the flag in `utmist-infrastructure/client`.
+Its SDK key is `CMS-Access` and its code default is **Off**. Offline fixtures
+support an explicit local opt-in.
 
 This uses the existing [shared flag architecture](flags.md), rather than a
 Payload-specific provider. `requireCmsAccess` and `withCmsAccess` are exported
@@ -76,18 +124,10 @@ values, and stale cached definitions deny access. Keep the existing
 `VERCEL_FLAGS_DISABLE_DEFINITION_EMBEDDING=1` build setting so embedded
 definitions cannot become a fallback.
 
-When enabled, Payload's editor authentication and collection permissions still
-apply. `Proofs.access.read` permits anonymous reads, including drafts; it is
-the original foundation smoke-test collection. `content-sections` exposes only
-published records to anonymous/non-editor readers. Only authenticated
-`cms-users` editors may create, update, or delete content sections; they may
-also read drafts. The public reader always uses anonymous access, even when
-the visitor has an editor cookie. See [read and write policy](ContentReader.md#read-and-write-policy).
-The availability flag does not restrict those reads to Angela or other editors.
-Keep Production Off while the foundation is unfinished. Enable Development or
-Preview only for intended testing with synthetic data. No verified per-person
-targeting is implemented; the evaluator uses anonymous server context and does
-not accept identity claims from request bodies or cookies.
+The flag gates availability. Individual edit permissions come from [current
+Misty grants](#editor-permissions). The public reader runs with anonymous access,
+including for visitors who are also editors. See the [public read
+policy](ContentReader.md#collections-and-access).
 
 ### Dashboard configuration
 
@@ -107,7 +147,7 @@ and follows its provider value.
 
 ### Isolated preview verification
 
-Use an approved isolated CMS database with synthetic proof records and an
+Use an approved isolated CMS database with synthetic event records and an
 isolated flag environment before changing dashboard values. The shared Preview
 flag value applies to every Preview using that environment. Clear Explorer
 overrides, keep the deployment unchanged, and:
@@ -117,8 +157,9 @@ overrides, keep the deployment unchanged, and:
    queries/mutations and OPTIONS, and playground GET/HEAD. Expect 404, no CMS
    content, and no Payload/database calls in the runtime logs.
 2. Set On; record the time until subsequent requests render the editor login.
-   Authenticate a synthetic editor and read/write a synthetic proof. Confirm an
-   unauthenticated write still fails through Payload's collection permissions.
+   Link a synthetic website account to Misty and grant it the `events` role.
+   Sign in as that editor, create a draft event, and read it back. Confirm that
+   Payload denies unauthenticated writes.
 3. Leave that editor open and set Off. Record propagation time; repeat direct
    API requests with the same session and submit an action from the open editor.
    Also try switching the editor's language to exercise Payload's built-in action.
@@ -126,26 +167,10 @@ overrides, keep the deployment unchanged, and:
    remain `no-store`, and compare the deployment ID to prove no redeploy occurred.
 4. Check `/`, `/eigenai`, and Supabase sign-in/profile flows throughout.
 
-Local automated tests exercise the gate transitions and real SDK fallback
-behavior without credentials. A live isolated Preview timing measurement is
-still required; automated tests do not establish provider propagation latency.
-
-For #443, local verification on Node 24.21.0 passed lint, typecheck, the full
-test suite and the production build using the locked Linux dependencies. HTTP
-checks against that build used a deliberately unreachable synthetic database:
-all CMS pages and supported API methods returned 404, including requests with a
-synthetic editor cookie; API responses were `no-store`. Public pages rendered
-and the existing Supabase-protected paths still redirected signed-out visitors
-to `/auth`. This verifies the disabled runtime without a CMS database, while
-enabled delegation and collection permissions are covered by automated tests.
-
-Run `npm run test:cms-actions` manually after `npm run build`. It invokes the
-real compiled Payload language action with the same synthetic editor cookie
-across Off → On → Off: Off must return `404`/`no-store` without setting
-`payload-lng`, and On must actually set `payload-lng=fr`. This supplements the
-Jest layout mocks so an unguarded built-in action cannot be hidden by them.
-The test uses signed local overrides and an unreachable synthetic database;
-it does not verify live Vercel propagation or require Development keys.
+Run the [server-action check](Testing.md#payload-server-action-runtime-regression)
+after building to exercise the compiled action with synthetic credentials.
+Measure live flag propagation separately on an isolated Preview. Record the
+results and deployment ID in the issue or PR.
 
 ## Database connection
 
@@ -153,7 +178,7 @@ The hosted CMS uses the existing **UTMIST Website** Supabase project.
 Production uses `gqqgsvhzonratwkmjiji`; Preview and Development use its persistent
 `testing` branch, `lrbvknlviodxhhuautfi`. Local development can use either that
 shared testing database or the standalone Compose database described below.
-See [environment setup](Environments.md) for credentials and compute billing.
+See [environment setup](Environments.md) for credentials and database targets.
 
 Payload connects directly through its Postgres adapter, not through the
 Supabase browser API. The adapter is fixed to the `payload` schema. The
@@ -186,14 +211,12 @@ for eligible same-repository PRs, excluding forks and Dependabot. See the
 [environment guide](Environments.md#ci-guard-and-rollout) for target checks and
 the procedure for refreshing deployments after credential changes. The hosted
 editor walkthrough and source selection are documented in the
-[hosted Preview edit proof](ContentReader.md#hosted-preview-edit-proof).
+[hosted Preview edit proof](ContentReader.md#end-to-end-verification).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
 not enable the dashboard. In Preview, enabling the flag also opts the homepage
 into the hosted content reader; Production always keeps static homepage content.
-Keep Production Off until an intended editor is bootstrapped through a
-controlled server-side operation; do not publicly expose an empty CMS's
-first-user form.
+Verify editor grants on Preview before enabling access in Production.
 
 ### Hosted migrations
 
@@ -264,8 +287,8 @@ openssl rand -base64 32
 
 Paste that command's output between the quotes. Payload uses it to sign its
 authentication tokens. It is unrelated to the local Postgres password and to
-all Supabase keys. Keep it private, do not commit `client/.env`, and use a
-different value in every future hosted environment.
+all Supabase keys. Keep it private, do not commit `client/.env`, and keep
+local credentials separate from the shared testing and Production targets.
 
 `PAYLOAD_DATABASE_URI` can be copied exactly for this local Compose service.
 It contains only development credentials. Do not replace it with
@@ -284,6 +307,11 @@ docker compose -f compose.payload.yml exec -T payload-postgres \
 
 ### Start Payload
 
+If you plan to use the checked-in migrations, [seed public records](CMSCollections.md#local-seed)
+and [import the Home draft](PageContent.md#initial-content-and-migrations)
+before starting the editor on an empty database. Starting Payload in standalone
+development can push the schema automatically on loopback Postgres.
+
 With Postgres healthy and the environment variables saved, start the normal
 application with `npm run dev`. CMS access starts Off without provider credentials.
 For local testing without Vercel access, set the `CMS-Access` entry in
@@ -300,15 +328,11 @@ the local Toolbar on a frontend page to override `CMS-Access` to On. Clear the
 override when finished. A valid signed override can opt in locally even without
 provider credentials; an arbitrary cookie cannot.
 
-Once enabled, open `http://localhost:3000/cms`. Payload prompts you to create
-the first editor when the database has no CMS users. Sign in to open the
-editorial collections from the dashboard.
-
-Records can be created directly in the dashboard. To load the existing public
-content into an empty local database, apply migrations and run
-`npm run payload:seed`; the command is create-only and preserves existing
-editor changes. See the [seed procedure](CMSCollections.md#local-seed). The
-original `CMS proofs` collection is not used by public content readers.
+Once enabled, sign in to the website, [link Misty](auth/Misty.md) under
+`/profile` and open [the editor](http://localhost:3000/cms). The dashboard
+shows the granted collections. Publish the Home draft before visiting `/`
+with CMS reads enabled. A missing published Home document produces an
+[explicit error](ContentReader.md#shared-policy).
 
 ## Generated files and commands
 

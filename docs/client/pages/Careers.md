@@ -64,3 +64,9 @@ and native links. Apply links have role-specific accessible names and use
 `noopener noreferrer` when opening a new tab. The Careers stylesheet adapts the
 photo layout, department grid, position rows, and recruitment timeline for
 desktop and mobile widths, and respects reduced-motion preferences.
+
+## Update the static listings
+
+Edit [careers.json](../../../client/src/assets/careers.json) for the legacy page and static fallback.
+Keep each role’s title, department, optional division and application link current.
+Remove closed roles from the static list. See the [candidate flow](../recruitment/CandidateApplication.md) for application intake.
