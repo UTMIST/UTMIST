@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { ContentContainer, PillLink, PublicSiteHero, Section, SectionIntro } from "@/shared/ui";
+import { ContentContainer, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro } from "@/shared/ui";
 import { readHomePage } from "@/features/public-site/lib/home-page";
 import { pageEvent } from "@/features/public-site/data/home-events";
 import HomeCopy from "@/features/public-site/components/home-copy";
@@ -112,10 +112,17 @@ export default async function RedesignedHome() {
         <SectionIntro data-home-reveal headingId="faq-heading" label={faq.eyebrow} title={faq.heading} />
         <div>
           {faq.items.map(({ id, question, answer }, index) => (
-            <details data-home-reveal key={id ?? index} className="group border-b border-border first:border-t">
-              <summary className="home-faq-question flex min-h-16 cursor-pointer list-none items-start justify-between gap-5 py-5"><span>{question}</span><span aria-hidden="true" className="text-2xl leading-5 text-secondary group-open:rotate-45">+</span></summary>
+            <Disclosure
+              data-home-reveal
+              key={id ?? index}
+              label={question}
+              indicator="plus"
+              className="border-b border-border first:border-t"
+              summaryClassName="home-faq-question min-h-16 items-start gap-5 py-5"
+              indicatorClassName="text-secondary"
+            >
               <p className="home-body pb-5 pr-7">{answer}</p>
-            </details>
+            </Disclosure>
           ))}
         </div>
       </Section>

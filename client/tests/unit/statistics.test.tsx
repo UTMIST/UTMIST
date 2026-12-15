@@ -6,6 +6,21 @@ jest.mock("react-intersection-observer", () => ({
   useInView: () => ({ ref: jest.fn(), inView: true }),
 }));
 
+it("displays the supplied number immediately when reduced motion is enabled", () => {
+  const original = window.matchMedia;
+  window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+  const request = jest.spyOn(window, "requestAnimationFrame");
+  try {
+    const item = { number: "23+", description: "Synthetic" };
+    const { container } = render(<Statistics items={[item]} />);
+    expect(container.querySelector("p")).toHaveTextContent(item.number);
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    request.mockRestore();
+    window.matchMedia = original;
+  }
+});
+
 it("animates supplied statistics and cancels pending frames when content changes or unmounts", () => {
   const initial = { number: "7+", description: "Synthetic" };
   const edited = { number: "12", description: "Synthetic edited" };

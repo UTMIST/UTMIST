@@ -41,3 +41,38 @@ export const payloadSponsorsPageReader = createContentReader(async (slug) => {
   });
   return result.docs[0] ?? null;
 });
+
+export const payloadCareersPageReader = createContentReader(async (slug) => {
+  const { payload, page } = await findPublishedPage(slug, 0);
+  if (!page) return null;
+
+  const careerIDs = (page.careerListings ?? []).map((career) =>
+    typeof career === "number" ? career : career.id,
+  );
+  if (careerIDs.length === 0) return { ...page, careerListings: [] };
+
+  const careersResult = await payload.find({
+    collection: "careers",
+    where: {
+      and: [
+        { id: { in: careerIDs } },
+        { _status: { equals: "published" } },
+      ],
+    },
+    draft: false,
+    overrideAccess: false,
+    depth: 0,
+    pagination: false,
+  });
+  const publishedCareersByID = new Map(
+    careersResult.docs.map((career) => [career.id, career]),
+  );
+
+  return {
+    ...page,
+    careerListings: careerIDs.flatMap((id) => {
+      const career = publishedCareersByID.get(id);
+      return career ? [career] : [];
+    }),
+  };
+});

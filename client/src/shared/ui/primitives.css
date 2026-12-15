@@ -17,6 +17,10 @@
   outline-offset: 4px;
 }
 
+.ui-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
 .ui-hero-heading {
   font-family: "Instrument Sans", var(--system-font);
   font-size: clamp(2rem, 8.5vw, 3.75rem);

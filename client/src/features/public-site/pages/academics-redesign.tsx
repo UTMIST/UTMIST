@@ -1,8 +1,7 @@
-import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { AcademicsContent } from "@/shared/lib";
-import { ContentContainer, PillLink, PublicSiteHero, Section } from "@/shared/ui";
+import { ContentContainer, Disclosure, PillLink, PublicSiteHero, Section } from "@/shared/ui";
 import { AcademicSessionCard } from "@/features/public-site/components/academic-session-card";
 import { academicsArchivePath } from "@/features/public-site/data/academics";
 import "@/styles/academics.css";
@@ -91,19 +90,19 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-faq-heading" className="py-24 lg:py-32">
         <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
         <div className="space-y-4">
-          {content.faqs.map((faq) => <details key={faq.id} id={`faq-${faq.id}`} className="academic-faq group rounded-[10px] border border-black/40">
-            <summary className="relative flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-[10px] group-open:rounded-b-none px-5 py-4 text-lg leading-snug font-medium lg:text-xl">
-              {faq.question}
-              <span aria-hidden="true" className="relative flex size-5 shrink-0 items-center justify-center">
-                <ChevronDown size={17} className="group-open:rotate-180" />
-              </span>
-              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-px bg-black/30 group-open:block" />
-            </summary>
+          {content.faqs.map((faq) => <Disclosure
+            key={faq.id}
+            id={`faq-${faq.id}`}
+            label={faq.question}
+            className="academic-faq rounded-[10px] border border-black/40"
+            summaryClassName="min-h-14 gap-6 rounded-[10px] px-5 py-4 text-lg leading-snug font-medium group-open/disclosure:rounded-b-none lg:text-xl"
+            indicatorClassName="p-[1.5px]"
+          >
             <div className="px-5 pt-4 pb-5 text-lg leading-snug lg:text-xl">
               <p>{faq.answer}</p>
               {faq.href && <Link href={faq.href} className="mt-3 inline-block underline underline-offset-4">{faq.linkLabel}</Link>}
             </div>
-          </details>)}
+          </Disclosure>)}
         </div>
       </Section>
 
