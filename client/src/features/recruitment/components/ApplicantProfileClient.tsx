@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   recruitmentTheme,
   recruitmentTypography,
+  reviewerNavOffset,
 } from "@/features/recruitment/components/recruitment-theme";
 import { useParams } from "next/navigation";
 import {
@@ -141,7 +142,7 @@ export default function ApplicantProfileClient({
   return (
     <div
       style={recruitmentTheme}
-      className={`${recruitmentTypography} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
+      className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>

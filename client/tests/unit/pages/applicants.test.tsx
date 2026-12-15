@@ -104,11 +104,14 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
 
     await screen.findByText("Alice Candidate");
 
-    fireEvent.change(screen.getByLabelText(/preview reviewer scope/i), {
+    const scope = screen.getByRole("combobox", { name: /preview reviewer scope/i });
+    expect(scope).toHaveAccessibleDescription("Engineering");
+    fireEvent.change(scope, {
       target: { value: recruitmentFixtureSeed.reviewers[1].id },
     });
 
     expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(scope).toHaveAccessibleDescription("Academics");
     expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("table")).getByText("Waitlisted"),

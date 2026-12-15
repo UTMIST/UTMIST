@@ -63,8 +63,9 @@ stage changes and notes made in the detail view stay visible when returning to
 
 To test department isolation locally, open `/applicants?fixture=1` as a
 testing admin. This enables the synthetic reviewer selector only on the
-development server outside Vercel Production. Switching reviewers clears
-all filters. The normal dashboard omits this control.
+development server outside Vercel Production. The selector shows the reviewer’s
+name and lists their departments below it. Switching reviewers updates that
+description and clears all filters. The normal dashboard omits this control.
 
 Because all reviewer reads and writes go through `RecruitmentAdapter`, live
 database integration (department-scoped applicant queries, reviewer note
@@ -77,7 +78,7 @@ adapter without rewriting these UI components.
 
 See the [desktop](../assets/recruitment/reviewer-desktop.png) and
 [mobile](../assets/recruitment/reviewer-mobile.png) screenshots with synthetic data.
-These captures show the dashboard component in isolation.
+These captures include the shared navigation with the redesign enabled.
 
 The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, stage-grouped tables, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; rows stack into cards on narrow screens. Only stages represented in the filtered response appear, with counts derived from that same response. Applicant detail uses the same typography and card treatment, preserving its stage and note controls. Shared palette tokens live in `components/recruitment-theme.ts`.
 

@@ -433,7 +433,7 @@ export function CandidateApplicationFlow({
             onSelect={handleSelectPosting}
           />
         </div>
-        <div className="relative mt-9 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_306px] lg:gap-12 xl:pr-[91px]">
+        <div className="relative mt-9 grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_306px] lg:gap-12 xl:pr-[91px]">
           <div>
             <h1 className="mb-5 bg-linear-to-r from-black to-[var(--recruitment-action)] to-80% bg-clip-text pb-1 text-[42px] leading-none tracking-[-0.04em] text-transparent sm:text-[54px] xl:mb-3 xl:text-[64px]">
               {selectedPosting?.title ?? "Apply to UTMIST"}
@@ -479,7 +479,7 @@ export function CandidateApplicationFlow({
               </a>
             </Button>
           </div>
-          <div className="mx-auto -my-10 flex justify-center md:my-0 lg:-mb-[200px]">
+          <div className="-my-10 flex min-w-0 justify-center sm:my-0 lg:-mb-[200px]">
             <MistyDeck />
           </div>
         </div>
@@ -501,7 +501,7 @@ export function CandidateApplicationFlow({
         id="candidate-application"
         noValidate={!isVideoEditor}
         onSubmit={handleSubmit}
-        className="scroll-mt-24 space-y-10 rounded-[22px] [&_input]:scroll-mt-24 [&_textarea]:scroll-mt-24 bg-[var(--recruitment-surface)] px-5 py-8 sm:px-10 lg:px-16 lg:py-14"
+        className="scroll-mt-24 space-y-10 rounded-[22px] [&_input]:scroll-mt-24 [&_textarea]:scroll-mt-24 bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
       >
         <div className="space-y-2.5">
           <h2 className="text-[34px] font-medium leading-snug">

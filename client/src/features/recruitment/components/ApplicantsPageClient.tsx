@@ -7,6 +7,7 @@ import { Button, Input } from "@/shared/ui";
 import {
   recruitmentTheme,
   recruitmentTypography,
+  reviewerNavOffset,
 } from "@/features/recruitment/components/recruitment-theme";
 import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
 import {
@@ -201,7 +202,7 @@ export default function ApplicantsPageClient({
   return (
     <div
       style={recruitmentTheme}
-      className={`${recruitmentTypography} mx-auto max-w-[1440px] max-[769px]:pt-16`}
+      className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-[1440px]`}
     >
       <header className="flex flex-wrap items-center justify-between gap-5 bg-[var(--recruitment-blue)] shadow-[0_0_0_100vmax_var(--recruitment-blue)] [clip-path:inset(0_-100vmax)] px-5 py-7 text-white sm:px-10 lg:min-h-[153px] lg:px-14">
         <h1 className="flex items-center gap-4 text-2xl lg:gap-6 lg:text-[32.5px]">
@@ -216,18 +217,18 @@ export default function ApplicantsPageClient({
         </h1>
         <nav
           aria-label="Recruitment"
-          className="flex items-center gap-4 lg:gap-14"
+          className="flex items-center gap-2 sm:gap-4 lg:gap-14"
         >
-          <div className="flex gap-2 rounded-full border border-[var(--brand-cyan)] bg-white/20 px-3 py-2 text-base sm:px-5 sm:text-[22px]">
+          <div className="flex gap-2 rounded-full border border-[var(--brand-cyan)] bg-white/20 px-2 py-1 text-base sm:px-5 sm:py-2 sm:text-[22px]">
             <a
               href="#applications"
-              className="rounded-full bg-white/20 px-3 leading-snug sm:px-5"
+              className="flex min-h-9 items-center rounded-full bg-white/20 px-3 leading-snug sm:px-5"
             >
               Applications
             </a>
             <a
               href="#postingFilter"
-              className="rounded-full px-3 leading-snug hover:bg-white/20 sm:px-5"
+              className="flex min-h-9 items-center rounded-full px-3 leading-snug hover:bg-white/20 sm:px-5"
             >
               Positions
             </a>
@@ -242,14 +243,14 @@ export default function ApplicantsPageClient({
         </nav>
       </header>
       {!adapter && (
-        <p className="px-5 pt-4 text-sm sm:px-10 lg:px-14">
+        <p className="px-5 py-3 text-sm sm:px-10 lg:px-14">
           Fixture data · Status changes are temporary and reset on reload.
         </p>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 px-5 pt-8 lg:col-start-2 lg:px-9 lg:pt-[70px] xl:pl-[68px] xl:pr-[113px]">
           <section
-            className="relative grid grid-cols-3 gap-2 sm:gap-4 xl:gap-8"
+            className="relative grid grid-cols-3 gap-1 min-[360px]:gap-2 sm:gap-4 xl:gap-8"
             aria-label="Application summary"
           >
             {[
@@ -277,9 +278,9 @@ export default function ApplicantsPageClient({
             ].map(({ label, count }, index) => (
               <div
                 key={label}
-                className="flex min-w-0 flex-col justify-between rounded-[10px] border border-[var(--border)] bg-white p-2 sm:block sm:min-h-[167px] sm:p-5"
+                className="flex min-w-0 flex-col justify-between rounded-[10px] border border-[var(--border)] bg-white px-1 py-2 min-[360px]:px-2 sm:min-h-[167px] sm:p-5 sm:pb-10"
               >
-                <div className="flex items-center gap-4 text-sm leading-tight [overflow-wrap:anywhere] sm:text-[17px] [&_img]:hidden sm:[&_img]:block">
+                <div className="flex items-center gap-4 text-[13px] leading-tight min-[360px]:text-sm sm:text-[17px] [&_img]:hidden sm:[&_img]:block">
                   <Image
                     src="/recruitment/application.svg"
                     width={25.5352}
@@ -289,7 +290,7 @@ export default function ApplicantsPageClient({
                   <span>{label}</span>
                 </div>
                 <p
-                  className={`mt-3 text-3xl leading-none sm:mt-8 sm:text-[45px] ${index === 1 ? "text-[var(--recruitment-teal)]" : "text-[var(--recruitment-blue)]"}`}
+                  className={`mt-3 text-3xl leading-none sm:text-[45px] ${index === 1 ? "text-[var(--recruitment-teal)]" : "text-[var(--recruitment-blue)]"}`}
                 >
                   {isLoading || loadError ? "—" : count}
                 </p>
@@ -315,7 +316,7 @@ export default function ApplicantsPageClient({
             event.preventDefault();
             applyFilters(draft);
           }}
-          className="row-start-2 mx-5 my-6 flex min-w-0 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:m-0 lg:rounded-none lg:p-8"
+          className="relative row-start-2 mx-5 my-6 flex min-w-0 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:m-0 lg:rounded-none lg:p-8 lg:before:absolute lg:before:inset-y-0 lg:before:right-full lg:before:w-screen lg:before:bg-[var(--recruitment-surface)]"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-2xl text-black">Filter by</h2>
@@ -485,10 +486,12 @@ export default function ApplicantsPageClient({
             </Button>
           </div>
           {showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
-            <label className={group + " block text-sm font-medium"}>
-              Preview reviewer scope
+            <div className={group + " text-sm font-medium"}>
+              <label htmlFor="preview-reviewer">Preview reviewer scope</label>
               <select
+                id="preview-reviewer"
                 className={control}
+                aria-describedby="reviewer-departments"
                 value={activeReviewerId}
                 onChange={(e) =>
                   handleReviewerChange(e.target.value as ReviewerId)
@@ -496,12 +499,17 @@ export default function ApplicantsPageClient({
               >
                 {reviewers.map((reviewer) => (
                   <option key={reviewer.id} value={reviewer.id}>
-                    {reviewer.name} (
-                    {getReviewerDepartmentNames(reviewer).join(", ")})
+                    {reviewer.name}
                   </option>
                 ))}
               </select>
-            </label>
+              <p
+                id="reviewer-departments"
+                className="text-[var(--recruitment-muted)]"
+              >
+                {departmentNames.join(", ")}
+              </p>
+            </div>
           )}
         </form>
 

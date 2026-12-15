@@ -15,3 +15,6 @@ export const recruitmentTheme = {
 
 export const recruitmentTypography =
   "font-eigen-body text-[var(--recruitment-ink)] [&_h1]:font-eigen-body [&_h2]:font-eigen-body [&_h3]:font-eigen-body [&_h1]:font-medium! [&_h2]:font-medium! [&_h3]:font-medium!";
+
+// Only the legacy mobile navbar is fixed. The redesigned navbar occupies its own row.
+export const reviewerNavOffset = "max-[769px]:[.mobile-navbar~&]:mt-15";
