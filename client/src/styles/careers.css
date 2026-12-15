@@ -83,10 +83,6 @@
   background: linear-gradient(115deg, black, var(--header-accent) 70%, var(--header-highlight));
 }
 
-.careers-redesign summary::-webkit-details-marker {
-  display: none;
-}
-
 /* One connector between adjacent periods, horizontal on wide screens. */
 .careers-period::before,
 .careers-period:not(:last-child)::after {

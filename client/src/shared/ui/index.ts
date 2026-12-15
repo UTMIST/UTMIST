@@ -1,10 +1,11 @@
 // src/shared/ui/index.ts — server-safe design-system primitives.
 // Everything here renders in Server Components and imports no client-only
-// dependencies (no supabase, no radix popovers, no lucide).
+// dependencies such as Supabase or Radix popovers.
 // Interactive chrome lives in ./client (import from "@/shared/ui/client").
 export * from "./button";
 export * from "./content-container";
 export * from "./card-link";
+export * from "./disclosure";
 export * from "./icon-button";
 export * from "./badge";
 export * from "./section";

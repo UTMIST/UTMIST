@@ -1,7 +1,8 @@
 # Pill link
 
 Import `PillLink` from `@/shared/ui`. It composes `Button` with Next `Link`
-for navigation and supports `tone="light"` (default) and `tone="dark"`.
+for navigation and supports `tone="light"` (default), `tone="dark"`,
+and `tone="accent"` for a filled link on a light surface.
 For same-page fragments such as `#contact-us`, it uses a native anchor so
 focus can move to a target with `tabIndex={-1}`.
 For links that open a new tab, set `target="_blank"` and use `ariaLabel`
@@ -13,7 +14,7 @@ to announce the new tab. The anchor includes `rel="noopener noreferrer"`.
 <PillLink href="#program" tone="dark" direction="down">Explore the program</PillLink>
 ```
 
-Both use a 56px height, 16px medium-weight label, 20px arrow, 12px gap and 40px circular arrow
+All tones use a 56px height, 16px medium-weight label, 20px arrow, 12px gap and 40px circular arrow
 background. The circle has a balanced 7px inset inside the 1px border; label-side
 padding is 24px. Grow height and arrow together to preserve the capsule proportions.
 The circle defaults to `secondary` (`#1e19b1`) with a white arrow. A theme may set

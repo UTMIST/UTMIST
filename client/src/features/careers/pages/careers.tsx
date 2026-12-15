@@ -1,7 +1,7 @@
 import "@/styles/careers.css";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import CommunityPhotos from "@/features/careers/components/community-photos";
 import {
@@ -17,7 +17,7 @@ import {
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
 import { isWebRedesignEnabled } from "@/shared/lib/server";
 import {
-  Button, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
+  Button, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
 
 function PositionList({ positions, closed = false }: { positions: CareerListing[]; closed?: boolean }) {
@@ -40,8 +40,9 @@ function PositionList({ positions, closed = false }: { positions: CareerListing[
             <PillLink
               href={position.applicationUrl}
               target="_blank"
-              ariaLabel={closed ? `View form for ${position.title}` : `Apply for ${position.title}`}
-              className={`max-sm:flex-1 max-sm:justify-between ${closed ? "" : "bg-[var(--accent)]"}`}
+              tone={closed ? "light" : "accent"}
+              ariaLabel={`${closed ? "View form for" : "Apply for"} ${position.title} (opens in a new tab)`}
+              className="max-sm:flex-1 max-sm:justify-between"
             >
               {closed ? "View form" : "Apply Now"}
             </PillLink>
@@ -160,7 +161,7 @@ export default async function CareersPage() {
         </div>
       </Section>
 
-      <Section id="open-positions" aria-labelledby="open-positions-title" contentClassName="max-w-[66rem]">
+      <Section id="open-positions" tabIndex={-1} aria-labelledby="open-positions-title" contentClassName="max-w-[66rem]">
         <h2 id="open-positions-title" className="ui-section-heading">Open Positions</h2>
         {open.length > 0 ? (
           <PositionList positions={other ?? open} />
@@ -212,17 +213,16 @@ export default async function CareersPage() {
         <h2 id="careers-faq-title" className="ui-section-heading">FAQs</h2>
         <div className="mt-7 space-y-3">
           {questions.map(({ question, answer }, index) => (
-            <details
+            <Disclosure
               key={index}
               name="careers-faq"
-              className="group rounded-lg border border-[var(--border-brand)]"
+              label={question}
+              className="rounded-lg border border-[var(--border-brand)]"
+              summaryClassName="rounded-lg px-5 py-4 text-lg font-semibold group-open/disclosure:rounded-b-none group-open/disclosure:bg-[var(--accent)] hover:bg-[var(--surface-hover)]"
+              indicatorClassName="text-secondary"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-5 py-4 text-lg font-semibold wrap-anywhere group-open:rounded-b-none group-open:bg-[var(--accent)] hover:bg-[var(--surface-hover)]">
-                {question}
-                <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-secondary group-open:rotate-180" />
-              </summary>
               <p className="p-5 text-base/relaxed wrap-anywhere whitespace-pre-line">{answer}</p>
-            </details>
+            </Disclosure>
           ))}
         </div>
       </Section>

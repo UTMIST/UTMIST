@@ -60,7 +60,7 @@ Import primitives through `@/shared/ui` and interactive shell components through
 - Use each primitive's documented variant or tone props. Keep layout classes
   at call sites and visual treatments in the library.
 - `EigenAIEventArtwork` is shared with the Events page.
-- Event cards remain single links; FAQs use native `details`/`summary` elements.
+- Event cards are single links. FAQs use the shared [Disclosure](../components/Disclosure.md).
   Decorative tile icons and editor annotations are not separate interactive controls.
 
 ## Layout and interactions

@@ -61,6 +61,7 @@ describe('Careers Page', () => {
     expect(applyLinks[0]).toHaveAttribute('href', 'https://apply.example.com/1');
     expect(applyLinks[0]).toHaveAttribute('target', '_blank');
     expect(applyLinks[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(applyLinks[0]).toHaveAccessibleName('Apply for Software Engineer (opens in a new tab)');
     expect(applyLinks[1]).toHaveAttribute('href', 'https://apply.example.com/2');
     expect(getByRole('heading', { name: 'Careers' })).toBeInTheDocument();
     const engineer = getByRole('heading', { name: 'Software Engineer' }).closest('article');
@@ -86,7 +87,9 @@ describe('Careers Page', () => {
     expect(mockIsWebRedesignEnabled).toHaveBeenCalledTimes(1);
     expect(getByTestId('careers-glass-backdrop')).toBeInTheDocument();
     expect(container.querySelector('a[href="#open-positions"]')).toBeInTheDocument();
-    expect(container.querySelector('#open-positions')).toContainElement(container.querySelector('a[href="https://apply.example.com/1"]'));
+    const positions = container.querySelector('#open-positions');
+    expect(positions).toHaveAttribute('tabindex', '-1');
+    expect(positions).toContainElement(container.querySelector('a[href="https://apply.example.com/1"]'));
   });
 
   it('only offers department navigation when a destination exists', async () => {
@@ -113,22 +116,31 @@ describe('Careers Page', () => {
     expect(links[0].closest('section')).not.toBe(links[1].closest('section'));
   });
 
-  it('starts published FAQs collapsed and toggles the answer on click', async () => {
+  it('starts published FAQs collapsed and puts them in the same disclosure group', async () => {
     const user = userEvent.setup();
     mockReadCareersPage.mockResolvedValueOnce({
       introduction: { heading: 'Careers', description: 'Join UTMIST' },
       careerListings: [],
-      faq: [{ question: 'Test question', answer: 'Test answer' }],
+      faq: [
+        { question: 'First question', answer: 'First answer' },
+        { question: 'Second question', answer: 'Second answer' },
+      ],
     });
-    const { getByText, container } = render(await CareersPage());
-    expect(container.querySelectorAll('details')).toHaveLength(1);
-    const summary = getByText('Test question');
-    const answer = getByText('Test answer');
-    expect(answer).not.toBeVisible();
-    await user.click(summary);
-    expect(answer).toBeVisible();
-    await user.click(summary);
-    expect(answer).not.toBeVisible();
+    const { getByText } = render(await CareersPage());
+    const firstAnswer = getByText('First answer');
+    const secondAnswer = getByText('Second answer');
+    expect(firstAnswer).not.toBeVisible();
+    expect(secondAnswer).not.toBeVisible();
+
+    const firstQuestion = getByText('First question');
+    const secondQuestion = getByText('Second question');
+    expect(firstQuestion.closest('details')).toHaveAttribute('name', 'careers-faq');
+    expect(secondQuestion.closest('details')).toHaveAttribute('name', 'careers-faq');
+
+    await user.click(firstQuestion);
+    expect(firstAnswer).toBeVisible();
+    await user.click(firstQuestion);
+    expect(firstAnswer).not.toBeVisible();
   });
 
   it('lets visitors pause and resume the photo carousel', async () => {

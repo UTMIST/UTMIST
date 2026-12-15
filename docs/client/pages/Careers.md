@@ -67,9 +67,9 @@ registration link. The timeline gives general guidance and does not determine
 whether a role is open.
 
 Nonempty published FAQ entries replace the default set in order. The static
-page and published pages without questions use the default set. All answers
-start collapsed. Visitors can click a question or press Enter or Space to
-toggle its answer. Opening another answer closes the previous one.
+page and published pages without questions use the default set. The shared
+[Disclosure](../components/Disclosure.md) starts each answer collapsed.
+Opening another answer closes the previous one.
 
 ## Accessibility and presentation
 
