@@ -6,7 +6,9 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-Both route pages keep `requireAdmin()` at the server-component boundary:
+Both route pages use `requireAdmin()` at the server-component boundary. The
+current gate reads the `admin` boolean on the signed-in user?s `public.user`
+profile.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
@@ -83,8 +85,8 @@ The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Lt
 
 Summary counts describe the currently loaded, department-scoped results; the total becomes “Matching applications” when filters apply. Loading and failed requests show a dash instead of a misleading count. Interview counts include scheduled and completed interviews. These are computed locally from the adapter response, with no additional database access.
 
-The MISTmatch header links to the application list and position filter
-within the same page. It uses the shared site navigation above
-it. The adapter provides résumé timestamps but no file URLs, membership status
+The frontend layout supplies the shared navbar. The queue uses the public
+site?s Instrument Sans, section headings, and muted text for secondary
+information. The adapter provides résumé timestamps but no file URLs, membership status
 or portfolio links. The sidebar and table use only available fields. The
-original icons, wordmark and moon artwork live under `client/public/recruitment/`.
+original icons and moon artwork live under `client/public/recruitment/`.

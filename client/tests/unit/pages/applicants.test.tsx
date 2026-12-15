@@ -28,6 +28,15 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  it("uses the frontend layout for navigation", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByRole("link", { name: "Alice Candidate" });
+
+    const workspace = screen.getByRole("main");
+    expect(within(workspace).getByRole("heading", { level: 1, name: "Applicants" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
   it("identifies temporary rows and preserves the selected reviewer on detail links", async () => {
     render(<ApplicantsDashboard showReviewerSwitcher />);
     const link = await screen.findByRole("link", { name: "Alice Candidate" });

@@ -1,0 +1,15 @@
+@import "@fontsource/instrument-sans/latin-600.css";
+@reference "tailwindcss";
+
+.reviewer-workspace :is(h1, h2, h3) {
+  font-family: inherit;
+  text-wrap: balance;
+}
+
+.reviewer-workspace .reviewer-card-heading {
+  @apply text-xl font-semibold leading-tight tracking-tight;
+}
+
+.reviewer-workspace form h3 {
+  @apply text-base font-semibold leading-relaxed;
+}

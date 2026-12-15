@@ -109,12 +109,12 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
     <section aria-labelledby={`stage-${stage}`} className="space-y-2.5">
       <h3
         id={`stage-${stage}`}
-        className="flex items-center gap-3 text-2xl text-black"
+        className="reviewer-card-heading flex items-center gap-3"
       >
         {label}
         <span
           aria-label={`${rows.length} applications`}
-          className="min-w-[34px] rounded-full border border-[var(--recruitment-rule)] bg-[var(--recruitment-pill)] px-2 py-0.5 text-center text-base text-[var(--recruitment-blue)]"
+          className="min-w-[34px] rounded-full border border-[var(--recruitment-rule)] bg-[var(--recruitment-pill)] px-2 py-0.5 text-center text-sm font-medium text-[var(--recruitment-blue)]"
         >
           {rows.length}
         </span>
@@ -124,7 +124,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           aria-label={label + " applications"}
           className="block w-full min-[1180px]:table divide-y divide-[var(--border)] text-left text-base"
         >
-          <thead className="bg-[var(--recruitment-surface)] text-black max-[1180px]:sr-only">
+          <thead className="bg-[var(--recruitment-surface)] text-sm max-[1180px]:sr-only">
             <tr className="[&_th]:px-2 [&_th]:py-2 [&_th]:font-medium">
               <th className="pl-[18px]!">Applicant</th>
               <th>Submitted</th>
@@ -150,7 +150,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                     >
                       {candidate.name}
                     </Link>
-                    <div className="leading-5 text-[var(--recruitment-muted)]">
+                    <div className="text-sm leading-5 text-muted-foreground">
                       {posting.department.name} · {posting.title}
                     </div>
                   </td>
@@ -158,7 +158,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                     <span className="sr-only">Submitted </span>
                     <time dateTime={application.submittedAt}>
                       {date.format(submitted)}
-                      <span className="block text-sm text-[var(--recruitment-muted)]">
+                      <span className="block text-sm text-muted-foreground">
                         {time.format(submitted)} UTC
                       </span>
                     </time>
