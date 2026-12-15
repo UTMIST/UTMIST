@@ -1,9 +1,17 @@
 const { BOT, text, nodes, managedComment } = require('./automation-common.cjs');
 const { ENVIRONMENT, configured, deploymentUrl } = require('./vercel-deployment.cjs');
 
-async function evidence({ github, owner, repo, runId, dryRun = true }) {
+async function evidence({ github, owner, repo, runId, runAttempt, dryRun = true }) {
   if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error('Invalid CI run ID');
-  const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: runId });
+  if (runAttempt !== undefined && (!Number.isSafeInteger(runAttempt) || runAttempt <= 0)) {
+    throw new Error('Invalid CI run attempt');
+  }
+  // A later rerun can already be in progress when the completion event arrives.
+  const args = { owner, repo, run_id: runId };
+  const { data: run } = runAttempt === undefined
+    ? await github.rest.actions.getWorkflowRun(args)
+    : await github.rest.actions.getWorkflowRunAttempt({ ...args, attempt_number: runAttempt });
+  if (runAttempt !== undefined && run.run_attempt !== runAttempt) throw new Error('Unexpected CI attempt');
   const fullName = `${owner}/${repo}`;
   if (run.path !== '.github/workflows/ci.yml' || run.event !== 'push' || run.head_branch !== 'main' ||
     run.head_repository?.full_name !== fullName || run.status !== 'completed') {

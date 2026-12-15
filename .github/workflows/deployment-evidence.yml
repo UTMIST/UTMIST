@@ -13,6 +13,10 @@ on:
         description: Completed main CI run ID to inspect
         type: number
         required: true
+      run_attempt:
+        description: Attempt number to replay (leave empty for the latest attempt)
+        type: string
+        required: false
       dry_run:
         description: Preview evidence without commenting
         type: boolean
@@ -26,7 +30,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: deployment-evidence-${{ github.event.workflow_run.id || inputs.run_id }}
+  group: deployment-evidence-${{ github.event.workflow_run.id || inputs.run_id }}-${{ github.event.workflow_run.run_attempt || inputs.run_attempt || 'latest' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,11 +47,14 @@ jobs:
         uses: actions/github-script@v9
         env:
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.run_attempt }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         with:
           script: |
             const { evidence } = require('./.github/scripts/deployment-evidence.cjs');
             const result = await evidence({ github, ...context.repo,
-              runId: Number(process.env.RUN_ID), dryRun: process.env.DRY_RUN === 'true' });
+              runId: Number(process.env.RUN_ID),
+              runAttempt: process.env.RUN_ATTEMPT ? Number(process.env.RUN_ATTEMPT) : undefined,
+              dryRun: process.env.DRY_RUN === 'true' });
             await core.summary.addHeading('Deployment evidence')
               .addCodeBlock(JSON.stringify(result, null, 2), 'json').write();

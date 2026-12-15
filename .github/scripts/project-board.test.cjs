@@ -80,7 +80,11 @@ function fixture({ issues = [], prs = [], items = [], closedReady = [], missingS
     }
     reads.push(query);
     if (query.includes('field(name:')) return { node: { id: 'project', field: { id: 'status', options: statuses.map((name) => ({ name, id: name })) } } };
-    if (query.includes('items(first:')) return { node: { items: paginate(items, vars.cursor) } };
+    if (query.includes('items(first:')) {
+      const visible = query.includes('archivedStates:[ARCHIVED,NOT_ARCHIVED]')
+        ? items : items.filter((item) => !item.isArchived);
+      return { node: { items: paginate(visible, vars.cursor) } };
+    }
     if (query.includes('closedReady:')) return { repository: { closedReady: paginate(closedReady, vars.cursor) } };
     if (query.includes('issues(first:')) return { repository: { issues: paginate(issues, vars.cursor) } };
     if (query.includes('pullRequests(first:')) return { repository: { pullRequests: paginate(prs, vars.cursor) } };
@@ -125,6 +129,16 @@ test('dry run validates live-shaped data but writes nothing', async () => {
   const result = await reconcile(f);
   assert.equal(result.changes.length, 1);
   assert.deepEqual(f.writes, []);
+});
+
+test('a reopened assigned issue resumes its archived card in development', async () => {
+  const reopened = issue(42, { assignees: { totalCount: 1 } });
+  const archived = card(reopened, 'Done', true);
+  const f = fixture({ issues: [reopened], items: [archived] });
+  await reconcile({ ...f, dryRun: false });
+  assert.equal(archived.isArchived, false);
+  assert.equal(archived.fieldValueByName.name, 'In Development');
+  assert.equal(f.writes.some((w) => w.query?.includes('addProjectV2ItemById')), false);
 });
 
 test('closed cards, stale labels, native blockers and reopened archives reconcile without touching priority', async () => {

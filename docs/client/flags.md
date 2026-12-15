@@ -4,25 +4,20 @@ The shared contract for server-side flags and member beta preferences. Vercel
 Flags supplies live definitions; the Flags SDK adds authenticated Explorer
 overrides. Deterministic fixtures support local development without credentials.
 
-This is the F3.8 (#372) deliverable under epic
-[F3](https://github.com/UTMIST/UTMIST/issues/271). The provider decision and the
-integration contract are [#286](https://github.com/UTMIST/UTMIST/issues/286):
-**Vercel Flags** (`flags/next` and `@vercel/flags-core`) for flags, **Supabase**
-for member identity and preferences.
-
-Everything here works with **no provider** — the fixtures are in-memory and
-deterministic — so server/client examples and the opt-in UI can be built now.
+Use [local fixtures](#local-flags-without-vercel-access) for offline flag
+evaluation. For live flags, see [project setup](#set-up-this-project).
+The [beta preference store](#beta-preferences) is still in memory.
 
 ## Website redesign
 
 [`Web-Redesign`](https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign)
-controls the redesigned homepage and the shared glass navbar together. It is
+controls the homepage, shared navbar and footer together. It is
 registered in `catalog.ts` and `fixtures.ts` with a code default of Off. Provider
 values are managed in `utmist-infrastructure/client`; inspect the intended
 environment before changing rollout settings.
 
-- **Off:** legacy homepage and shared navbar.
-- **On:** blue homepage redesign and shared glass navbar on frontend pages.
+- **Off** selects the legacy homepage, navbar, footer and scroll-to-top button.
+- **On** selects the redesigned homepage, glass navbar and themed footer.
   EigenAI uses its dedicated navigation in either state.
 
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
@@ -36,13 +31,24 @@ The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server
 Its request-scoped decision is shared by the frontend layout and homepage.
 See [Home page](pages/Home.md) for component ownership and content sources.
 
+## MISTMatch availability
+
+`MISTMatch` or `CMS-Access` enables the Misty account card on `/profile` and the GET
+and POST handlers on `/api/auth/misty`. With both Off, the card is hidden and the
+handlers return 404. Only `CMS-Access` enables the CMS. To test linking, enable either flag for one
+Preview browser through Vercel Toolbar and refresh `/profile`. For local
+development without Vercel credentials, set the `MISTMatch` fixture to `enabled: true`,
+restart the dev server, and restore `false` before committing. Production follows
+the dashboard; account linking still requires Supabase sign-in and Misty verification.
+[Vercel flag](https://vercel.com/utmist-infrastructure/client/flag/MISTMatch) · [Misty rollout guide](auth/Misty.md)
+
 ## CMS availability
 
 `CMS-Access` gates the Payload CMS pages, metadata, server actions, REST API,
 GraphQL endpoint and playground through this same evaluator. It defaults Off;
 local fixtures can opt in for development. Production follows the dashboard and ignores
 browser overrides. See [Payload availability](Payload.md#availability-flag-443)
-for the inspected dashboard settings, owner, local opt-in and rollout checks.
+for local setup, [editor permissions](Payload.md#editor-permissions) and verification steps.
 
 ## Local flags without Vercel access
 
@@ -56,8 +62,8 @@ registered there and defaults Off:
 ```
 
 Set the flag you want to test to `enabled: true` in your local checkout and
-restart the dev server. Use `/cms` for Payload,
-which still needs its local Postgres and Payload environment variables.
+restart the dev server. Use `/cms` for Payload after configuring [its database and editor access](Payload.md#local-setup).
+Enabling CMS reads also requires a [published Home page](PageContent.md).
 Restore the entry to `false` before committing.
 
 Leave `FLAGS`, `VERCEL_OIDC_TOKEN`, `VERCEL`, and `VERCEL_ENV` unset locally to
@@ -77,8 +83,10 @@ Neither credential changes when you toggle the feature.
 
 ### Change what everyone sees on Preview
 
-Use an isolated Preview with synthetic CMS data and verified access protection,
-following [the hosted CMS acceptance task](https://github.com/UTMIST/UTMIST/issues/495).
+Use an isolated Preview with synthetic data and a
+[published Home document](PageContent.md). The flag affects both editor
+availability and public Home reads on Preview. Follow the
+[verification steps](Payload.md#isolated-preview-verification).
 
 1. Open [CMS-Access in the Vercel dashboard](https://vercel.com/utmist-infrastructure/client/flag/CMS-Access).
 2. Change the **Preview** value: **On** makes CMS entry points available; **Off**
@@ -161,9 +169,10 @@ local development uses fixtures, which keep CMS access off.
 The local Toolbar appears on frontend pages, including `/eigenai`. Sign in to
 Vercel with access to `utmist-infrastructure/client`, then open **Flags Explorer**
 and override `CMS-Access` to **On**. Then open `/cms` to exercise its
-availability gate with the local database. Clear it to resume the dashboard's Development value. This requires the
-existing Development `FLAGS_SECRET` pulled into `.env.local`; no new secret or
-manual provider key is needed.
+availability gate with the configured database. A Development pull can point
+to [shared testing](Environments.md) even when running on localhost. Clear
+the override to resume the dashboard's Development value. Overrides require
+the existing Development `FLAGS_SECRET` pulled into `.env.local`.
 
 Application Toolbar injection is limited to `npm run dev` and is also disabled
 when `VERCEL_ENV=production`. Preview uses Vercel's automatic injection without
@@ -272,7 +281,7 @@ module (no separate directory tree per flag); pages live under the `(frontend)`
 route group.
 
 ```tsx
-// app/(frontend)/<feature>/page.tsx  (server component)
+// Example server component inside a feature's pages directory
 import { evaluateFlag, requireUser } from "@/shared/lib/server";
 import { contextFromProfile } from "@/shared/lib";
 
@@ -440,10 +449,8 @@ link. `Eigen-AI-Redesign` is absent from the application catalog, fixtures, and
 Flags Explorer discovery. Old override cookies cannot reintroduce it.
 See [EigenAI](pages/EigenAI.md) for the page entry point and retained components.
 
-Keep the remote flag intact until the replacement deployment is verified;
-older production/preview deployments still use it. Remote archival is separate
-from the code-removal PR. `CMS-Access`, the provider, credentials, and Toolbar
-remain in use.
+Before archiving any remote flag, check whether older deployments that are
+still serving traffic depend on it.
 
 ### Troubleshooting
 
@@ -454,20 +461,11 @@ remain in use.
 | An SDK key reads unexpected values                        | Explicit `FLAGS` overrides OIDC; its project and flag environment determine which configuration is read.                                                                                                                                                                                                    |
 | Toolbar itself is missing                                 | Enable Pre-Production Toolbar, use a fresh Preview built on Vercel, and check browser/session blocking. See [If the Toolbar is missing](#if-the-toolbar-is-missing).                                                                                                                                        |
 | Toolbar cannot discover flags or apply overrides          | Check that `FLAGS_SECRET` is configured for that deployment's environment and discovery is accessible. Do not replace it with an SDK key.                                                                                                                                                                   |
-| Production stays off while its dashboard flag is On       | Verify the deployed commit includes provider evaluation in the production branch of `server.ts`; older versions unconditionally returned false. Then check deployment identity, any explicit `FLAGS` key's environment, and provider freshness/authentication. Browser overrides are ignored in Production. |
+| Production stays off while its dashboard flag is On       | Check deployment identity, the environment for any explicit `FLAGS` key and provider freshness or authentication. Production ignores browser overrides. |
 
-The regression documented in #452 came from replacing automatic OIDC with
-a mandatory `FLAGS` check during a merge. Preview had valid Vercel identity and
-an Explorer secret, but provider evaluation was skipped. Keep the OIDC regression
-tests when changing provider selection; missing manual credentials must not
-disable a Vercel deployment before the SDK attempts authentication.
-
-Because the exported function signatures don't change, consumers
-([#287](https://github.com/UTMIST/UTMIST/issues/287),
-[#443](https://github.com/UTMIST/UTMIST/issues/443) CMS,
-[#290](https://github.com/UTMIST/UTMIST/issues/290) opt-in UI) don't change when
-the real adapters land. All flag consumers reuse this **one** shared evaluator —
-do not introduce a separate flag system per feature.
+Keep the OIDC tests when changing provider selection. A deployment with
+Vercel identity can evaluate flags without a manual `FLAGS` key. All feature
+code should call the shared evaluator in `@/shared/lib/server`.
 
 Retire a flag and its obsolete implementation after rollout, per
 [#292](https://github.com/UTMIST/UTMIST/issues/292)'s ownership/retirement policy.

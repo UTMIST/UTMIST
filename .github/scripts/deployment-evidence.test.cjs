@@ -28,7 +28,14 @@ function fixture() {
   const statuses = [{ ...status, id: 1, state: 'in_progress' }, structuredClone(status)];
   const github = {
     rest: {
-      actions: { getWorkflowRun: async () => ({ data: run }) },
+      actions: {
+        getWorkflowRun: async () => ({ data: run }),
+        getWorkflowRunAttempt: async ({ run_id, attempt_number }) => {
+          assert.equal(run_id, runId);
+          assert.equal(attempt_number, runAttempt);
+          return { data: run };
+        },
+      },
       repos: {
         getDeployment: async () => ({ data: records[0] }),
         createDeployment: async (args) => { writes.push(args); return { data: { id: 123 } }; },
@@ -141,6 +148,13 @@ test('evidence uses current status and only the exact merged PR and same-repo cl
   assert.doesNotMatch(f.comments[0].body, /Verified READY/);
 });
 
+test('completion reads the emitting attempt even after a rerun starts', async () => {
+  const f = fixture();
+  f.github.rest.actions.getWorkflowRun = async () => ({ data: { ...f.run, run_attempt: 2, status: 'in_progress' } });
+  assert.equal((await evidence(f)).deploymentId, deployment.id);
+  await assert.rejects(evidence({ ...f, runAttempt: 0 }), /Invalid CI run attempt/);
+});
+
 test('evidence ignores PR runs, other workflows, fork sources and prior attempts', async () => {
   for (const change of [{ event: 'pull_request' }, { path: '.github/workflows/other.yml' },
     { head_branch: 'feature' }, { head_repository: { full_name: 'other/repo' } }, { status: 'in_progress' }]) {
@@ -150,6 +164,7 @@ test('evidence ignores PR runs, other workflows, fork sources and prior attempts
     assert.deepEqual(f.writes, []);
   }
   const f = fixture();
+  f.runAttempt = undefined;
   f.run.run_attempt = 2;
   assert.match((await evidence(f)).skipped, /No recorded/);
 });

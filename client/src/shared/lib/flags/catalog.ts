@@ -19,4 +19,13 @@ export const flagCatalog = {
       { value: true, label: "On" },
     ],
   },
+  MISTMatch: {
+    description: "Enable Misty account linking and membership verification on the website",
+    origin: "https://vercel.com/utmist-infrastructure/client/flag/MISTMatch",
+    defaultValue: false,
+    options: [
+      { value: false, label: "Off" },
+      { value: true, label: "On" },
+    ],
+  },
 };

@@ -57,7 +57,7 @@ async function snapshot(graphql, owner, repo) {
   const options = Object.fromEntries((project?.field?.options || []).map((option) => [option.name, option.id]));
   for (const name of STATUSES) if (!options[name]) throw new Error(`Missing project Status option: ${name}`);
   const items = await pages(async (cursor) => (await graphql(`query($id:ID!,$cursor:String) {
-    node(id:$id) { ... on ProjectV2 { items(first:100,after:$cursor) { ${PAGE} nodes {
+    node(id:$id) { ... on ProjectV2 { items(first:100,after:$cursor,archivedStates:[ARCHIVED,NOT_ARCHIVED]) { ${PAGE} nodes {
       id isArchived fieldValueByName(name:"Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
       content { __typename ... on Issue { ${ISSUE} } ... on PullRequest { ${PR} } }
     } } } }

@@ -18,6 +18,7 @@ it("keeps the launched page interactive without a flag provider or Maps key", ()
   try {
     const { container } = render(<EigenAIPage />);
     expect(screen.getByTestId("eigenai-redesign")).toBeInTheDocument();
+    expect(container.querySelector("footer")).toBeInTheDocument();
     expect(container.querySelector('iframe[src*="google.com/maps"]')).toBeNull();
     expect(container.querySelector('a[href*="google.com/maps/search/"]')).toBeInTheDocument();
 

@@ -58,7 +58,7 @@ jobs:
         run: npm test
 
       - name: Test database target guard
-        run: node --test ../scripts/verify-database-target.test.mjs
+        run: node --test ../scripts/verify-database-target.test.mjs ../scripts/verify-payload-migrations.test.mjs
 
       # Dependabot and fork PRs cannot read this repo's secrets (Dependabot runs
       # against a separate secret store, forks against none), so these come out

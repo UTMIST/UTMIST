@@ -122,11 +122,8 @@ All privileged controllers check out the default branch with persisted credentia
 disabled. Fork review events lack the project secret and rely on the scheduled
 reconciliation. Offline tests run on the normal event ref, including merge groups.
 
-Read-only API inspection on 2026-10-27 found native auto-add, auto-add sub-issues
-and auto-archive enabled. Native progress rules and Auto-close issue were disabled.
-The API does not expose their filters/status configuration. Keep Auto-close issue
-disabled: moving a card must not silently accept issue scope. Repository
-reconciliation supplies progress updates; no native progress rules are required.
+Keep native Auto-close issue disabled. The controller manages progress
+without changing issue acceptance or closure.
 
 Before publishing reports, inspect native **Auto-add** in the project UI and set
 repository `UTMIST/UTMIST`, filter `is:issue,pr is:open -label:"automation/report"`.
@@ -136,10 +133,12 @@ sub-issues. Native auto-add does not backfill old work; the reconciler does.
 ## Activation and recovery
 
 The repository implementation (#501) and [hosted activation (#502)](https://github.com/UTMIST/UTMIST/issues/502)
-are separate. At initial
-inspection the repository secret list had no PROJECTS_TOKEN; organization-secret
-visibility could not be checked with the local login. No live board/report writes
-or deployment were performed during implementation.
+are separate. Until the Actions repository variable `PROJECT_BOARD_ENABLED`
+is set to `true`, the existing ready-label workflow stays active. Board sync,
+weekly review and health allow only manual dry runs. The link advisory and
+deployment evidence are independent of board credentials. The evidence job
+uses the completion event’s attempt number. Manual dispatch accepts an
+optional attempt number and defaults to the latest attempt.
 
 After review and merge into main:
 
@@ -147,8 +146,10 @@ After review and merge into main:
    `on hold`, `no-issue-needed`, `automation/report`, `automation/health` labels;
    managed reports also create their own automation label if absent.
 2. Dispatch Sync project board with `dry_run=true`. Review proposed changes and
-   token access before `false`. Inspect representative cards, repeat the dry run
-   and confirm convergence. Do not revive the retired readiness workflow.
+   token access. Dry-run weekly review and health. Set the repository variable
+   `PROJECT_BOARD_ENABLED` to `true` only after all three checks succeed.
+   This switches off the previous ready-label writer. Run board sync with
+   `dry_run=false`, then repeat the dry run and confirm convergence.
 3. Exercise draft → review → changes requested → approved → merge and unmerged
    close/reopen using legitimate work, including multiple linked PRs and holds.
    Check native dependency changes remove/restore ready without moving Status.
@@ -160,10 +161,9 @@ After review and merge into main:
 6. Verify hosted scheduled runs after their first execution. Local read-only
    previews do not validate the Actions secret, events, writes or scheduler.
 
-Schedules/events write by default once merged, so arrange credentials and report
-exclusion before merge, or disable the new workflows until this rollout sequence
-is ready. Manual dispatch defaults to dry-run. Do not merge with an unplanned
-credentials gap that would replace working readiness with a failing controller.
+Clear `PROJECT_BOARD_ENABLED` to return to the standalone ready-label
+workflow and pause board sync, weekly reports and health writes. Check for
+in-flight runs before switching writers.
 
 Disable Sync project board to pause progress/ready writes; disable the other
 workflows independently to pause their reports/comments. Keep health enabled to
@@ -179,11 +179,3 @@ gates. Tests cover lifecycle transitions, holds, native dependencies, dry runs,
 pagination, archived work, race protection, report ownership/deduplication,
 advisory exemptions, stale schedules, credential failures, epic cancellation,
 provider verification and exact commit association.
-
-The initial local read-only preview inspected 124 issues and 7 PRs and proposed
-13 card changes, with no label changes. It identified review PRs #442/#494 and
-49 unassigned P0/P1 issues. PR #500 produced no link warnings. Health correctly
-reported the five new workflows absent before merge; project access used the
-local login, not the Actions secret. A read of the existing READY production
-deployment confirmed the Vercel response shape used by the verifier. No board,
-report, comment or deployment writes were made by those previews.

@@ -30,22 +30,22 @@ For the running CMS, see [setup and migrations](Payload.md) and
 ## Collections and navigation
 
 The table defines the target admin groups, labels, identifiers, and content
-ownership. Review the source inventory in [#512][collections] to define each
-collection's fields, types, and validation before implementing it.
+ownership. The implemented fields, relationships, source inventory, and seed
+procedure are recorded in [CMS collections and seed](CMSCollections.md).
 
 | Admin group | Entry and identifier | What it stores |
 | --- | --- | --- |
 | Website | Pages — `pages` | Page copy, fixed sections, metadata, and selections of shared records |
 | Website | Site settings — `site-settings` global | One record for shared contact details, social links, navigation labels/links, and footer content |
-| Content | Events — `events` | Dates, venue, description, registration link, speakers, sponsors, schedule, and recap resources; [event/edition rules remain open](#decisions-still-needed) |
+| Events | Events — `events` | Dates, venue, description, registration link, speakers, sponsors, schedule, and recap resources |
 | Content | Projects — `projects` | Name, description, category, image, repository, and destination links |
 | Content | Article links — `posts` | Listings that link to external articles, currently sourced from [posts.json](../../client/src/assets/posts.json). No hosted article body or individual article route. |
-| Content | Sponsors and Partners — `partners` | Organization name, logo, and website. Sponsorship tier stays with the page/event placement. |
+| Sponsorship | Sponsors and partners — `partners` | Organization name, logo, website, and whether to show the record on Home. Sponsorship tier stays with the page/event placement. |
 | Content | People — `people` | Public name, photo, bio, and profile links. Program/event roles stay with the relevant roster. |
-| Content | Careers — `careers` | Internal opening, department, description, application link, and opening/closing information |
+| Careers | Careers — `careers` | Internal opening, department, description, application link, and opening/closing information |
 | Content | Startup listings — `startups` | Company names, descriptions, and logos currently embedded in the [Startups page](../../client/src/features/public-site/pages/startups.tsx). No individual startup route. |
-| Assets | Media — `media` | Shared images/documents and descriptive metadata |
-| Administration | CMS users — `cms-users` | Editor accounts and access configuration |
+| Website | Media — `media` | Shared images/documents and descriptive metadata |
+| Operations | Content Sections — `content-sections` | Legacy sections retained for review and [Home import](PageContent.md#initial-content-and-migrations) |
 
 ## Page records
 
@@ -88,7 +88,6 @@ Pages → Home
   Events and Community
   Startups
   FAQ
-  Search and sharing metadata
 ```
 
 ### Example: sponsor content
@@ -96,7 +95,7 @@ Pages → Home
 | Information | Where it belongs |
 | --- | --- |
 | Organization name, logo, website | Sponsors and Partners record |
-| Which sponsors Home shows, and in what order | Home's Sponsors section |
+| Whether a sponsor appears on Home | The partner record's **Show on Home** checkbox. Home sorts published matches by name. |
 | A sponsor's tier for an EigenAI edition | Sponsor reference on that event |
 | Price and benefits of an advertised sponsorship package | Sponsors page |
 
@@ -164,10 +163,8 @@ readers. The table records open questions, not additional settled requirements.
 | [#514 — Editor access][access] | Agree, implement, and verify permissions |
 | [#515 — Publishing handoff](https://github.com/UTMIST/UTMIST/issues/515) | Verify owner workflows and record the production rollout decision |
 
-Retain original content until its replacement is verified. Move `proofs` and
-superseded `content-sections` out of normal editor navigation after their
-consumers migrate; changing navigation does not imply deleting records.
-Keep rollout evidence and progress updates in the issues and PRs.
+Retain original content until its replacement is verified. Keep rollout
+evidence and progress updates in the issues and PRs.
 
 ## Payload references
 

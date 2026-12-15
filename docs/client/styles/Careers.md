@@ -1,74 +1,14 @@
-## 🎨 Careers Page CSS Overview
+# Careers styles
 
-### `.hero-section`
+The [Careers page](../../../client/src/features/careers/pages/careers.tsx)
+uses the [shared hero](../../../client/src/shared/ui/heroSection.tsx) and
+[`careers.css`](../../../client/src/styles/careers.css) for the cards and listings.
 
-* **Center-aligned** flex column with padding.
-* Max width: `1000px`; centers hero title and subtitle.
+- `.career-section` places the two benefits cards side by side. At 900px and
+  below, the cards stack and the positions container uses narrower gutters.
+- `.position-card` pairs the role details with the application link.
+  At 600px and below, the details stack and the link fills the available width.
+- At 400px and below, card and listing headings use smaller type.
 
-### `.hero-title`
-
-* **Large bold gradient** text (`3rem`), using `--gradient-bl1`.
-
-### `.hero-subtitle`
-
-* **Light, dark gray text** (`#111827`), horizontally padded (`15rem`), `1rem` font size.
-
----
-
-### `.career-section`
-
-* Horizontal flex container for **career cards**.
-* Width: `80%`, max: `1500px`, centered with padding.
-
-### `.career-card`
-
-* **Bordered card** with padding, margin, rounded corners.
-* Fixed width: `700px`, text-centered.
-
-### `.career-card-title`
-
-* **Bold gradient heading** (`1.5rem`), uses `--gradient-bl1`.
-
-### `.career-card-row`
-
-* Flex row: icon + text, left-aligned.
-
-### `.career-card-line`
-
-* **Thin divider** (`1px`), full width, rounded ends.
-
-### `.career-card-description`
-
-* Small, **light text** (`0.85rem`, weight 200), dark gray, with left padding.
-
----
-
-### `.open-positions-container`
-
-* **Padded section** (`12rem` horizontal) for open roles.
-
-### `.open-positions-title`
-
-* Bold heading (`24px`) for positions list.
-
-### `.position-card`
-
-* **Row layout** with job info + apply button.
-* Bordered, rounded, with white background.
-
-### `.position-info`
-
-* Flex row, spaced apart, right padding.
-
-### `.position-title`
-
-* **Bold job title** (`18px`), black.
-
-### `.position-details`
-
-* Inline info: department • division, in gray (`#6e6e6e`, `14px`).
-
-### `.apply-button`
-
-* **Gradient button** (`--gradient-b2`), white text, rounded.
-* Hover: solid indigo (`#4f46e5`).
+Check narrow screens with a long title and with the optional division hidden.
+See [updating the listings](../pages/Careers.md).

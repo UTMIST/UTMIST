@@ -43,10 +43,10 @@ separate GitHub setting; follow the
 - `shared/*` never imports from `features/*`.
 - Nothing under `features/*` or `shared/*` imports from `app/`. Route
   shells re-export feature pages, never the reverse.
-- Go through the shared barrels: `@/shared/ui`, `@/shared/lib`,
-  `@/shared/lib/client`, `@/shared/lib/server`. No deep imports into shared
-  internals. The three `shared/lib` entry points exist so browser bundles
-  never pick up server-only code.
+- Go through the [shared barrels](docs/FileStructure.md#the-four-platform-barrels)
+  `@/shared/ui`, `@/shared/ui/client`, `@/shared/lib`, `@/shared/lib/client`,
+  `@/shared/lib/server` and `@/shared/lib/storage`. No deep imports into shared
+  internals. Separate entry points keep server-only code out of browser bundles.
 - Import from `@/` (maps to `client/src/`), not long relative chains.
 
 ## Access control

@@ -1,44 +1,15 @@
-# Navbar CSS Documentation
+# Navigation styles
 
-## Core Styles
+The [navbar](../components/NavBar.md) receives the `Web-Redesign` decision
+from the [frontend layout](../layouts/Layout.md). Check the selected component
+before editing its styles.
 
-### Logo Text
-- Uses gradient background with text clip
-- Space Grotesk font, 1.5rem size
-- Custom gradient defined in variables
+| Variant | Source | Styles |
+| --- | --- | --- |
+| Legacy | [`navbar.tsx`](../../../client/src/shared/ui/navbar.tsx) | [`navbar.css`](../../../client/src/styles/navbar.css) and [gradients](Gradients.md) |
+| Redesigned | [`redesigned-navbar.tsx`](../../../client/src/shared/ui/redesigned-navbar.tsx) | [`redesigned-navbar.css`](../../../client/src/shared/ui/redesigned-navbar.css) |
 
-### Container
-- Flex layout with space-between
-- Rounded edges (border-radius: 9999px)
-- Gray border using CSS variable
-- Responsive margins at breakpoints:
-  - Default: 12.5rem
-  - 1200px: 7.75rem
-  - 768px: 2.5rem
-
-### Navigation Items
-- Gray color with hover state
-- Roboto font, 1rem size
-- Light weight (200)
-
-### Button
-- Gradient background (--gradient-b2)
-- Scale and opacity hover effects
-- Rounded corners (10px)
-- White text
-- Padding: 0.2rem 1.4rem
-
-## Dependencies
-- TailwindCSS
-- CSS variables for:
-  - `--gradient-logo`
-  - `--gradient-b2`
-  - `--gray1`, `--gray3`
-  - `--font-space-grotesk`
-  - `--font-roboto`
-
-## File Location
-navbar.css
-
-## Usage
-Applied to navbar component with responsive design for desktop and mobile views.
+The redesigned navbar overlays the homepage and has a dark background on
+other routes. Check both surfaces, the mobile disclosure, focus outlines
+and submenu positioning when changing spacing or contrast. [EigenAI](../pages/EigenAI.md)
+provides its own navigation.

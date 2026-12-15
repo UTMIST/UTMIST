@@ -29,7 +29,9 @@ concurrency:
 jobs:
   reconcile:
     # Fork review events have no project secret; the scheduled pass covers them.
-    if: github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (vars.PROJECT_BOARD_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)) &&
+      (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

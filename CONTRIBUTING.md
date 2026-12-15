@@ -1,76 +1,47 @@
 # Contributing
 
-Welcome to the UTMIST website team. This page covers how work gets from an issue
-to `main`.
-
-New here? Start with [docs/Setup.md](docs/Setup.md) and get the site running
-locally first — everything below assumes you have it up.
-
-This page is the mechanics. The people side — your first week, what owning a
-zone means, review turnaround, weekly expectations — lives in
-[docs/ONBOARDING.md](docs/ONBOARDING.md).
+Use this guide to take a change from an issue to `main`. For your first
+checkout, follow [local setup](docs/Setup.md). For team responsibilities
+and review expectations, see [onboarding](docs/ONBOARDING.md). The
+[documentation index](docs/README.md) links to the individual feature guides.
 
 ## Picking something to work on
 
 All work starts from an [issue](https://github.com/UTMIST/UTMIST/issues).
 
-Every issue carries an **area** saying what kind of work it needs:
-`area: content` (copy, images, listings — no dev context needed),
-`area: product` (something a visitor would notice), or `area: engineering`
-(refactors, tests, tooling — no visible change). Filtering by area is the
-fastest way to find work that matches what you want to do; see
-[docs/AREAS.md](docs/AREAS.md).
+An [area](docs/AREAS.md) describes the work an issue needs. Choose
+`content` for copy and data, `product` for visitor-facing changes,
+`engineering` for code maintenance or documentation, and `coordination`
+for decisions and assignments.
 
 - **First contribution?** Filter by
   [`good first issue`](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
   These are scoped so you can finish them without deep context on the codebase.
-- Issues are prioritized `P0` (highest) through `P3`. If you have no preference,
-  take the highest-priority thing that is unassigned.
-- Filter with `-is:blocked` to hide anything waiting on another issue. The
-  `ready` label is narrower and better: it means an issue's blockers have all
-  closed and nobody has claimed it yet, so that is the queue to pull from. See
-  [Blocked and ready](#blocked-and-ready) below.
-- **Comment on the issue to claim it**, and it will be assigned to you. This
-  stops two people building the same thing — which has happened here before.
-- If nothing fits, open an issue with the
-  [bug](.github/ISSUE_TEMPLATE/bug_report.md) or
-  [feature](.github/ISSUE_TEMPLATE/feature_request.md) template and say you would
-  like to take it.
+- Choose [unassigned, unblocked work](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+-label%3Aepic+-is%3Ablocked+no%3Aassignee).
+  Start with the highest priority you can take, from `P0` through `P3`.
+  The [`ready` label](#blocked-and-ready) highlights previously blocked issues
+  whose dependencies have closed.
+- **Comment on the issue to claim it.** Check that you're assigned so others
+  can see who is working on it.
+- To propose work, [file a task](https://github.com/UTMIST/UTMIST/issues/new?template=task.yml),
+  [report a bug](https://github.com/UTMIST/UTMIST/issues/new?template=bug_report.md)
+  or [request a feature](https://github.com/UTMIST/UTMIST/issues/new?template=feature_request.md).
 
 If you get stuck or go quiet on an issue, say so in a comment and unassign
 yourself. Stalled-but-assigned issues are worse than open ones.
 
 ## Blocked and ready
 
-Say what an issue depends on using GitHub's built-in **issue dependencies** —
-open the issue, and under **Relationships** in the sidebar add it to
-**Blocked by**. That list is the source of truth; there is nothing to write in
-the issue body.
+Record prerequisites under **Relationships → Blocked by** on the issue.
+Use [`is:blocked`](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+is%3Ablocked)
+to find dependent issues and `-is:blocked` to exclude them.
 
-**There is no `blocked` label, deliberately.** GitHub indexes dependency state
-itself, so `is:blocked` in issue search already returns exactly the set a label
-would have carried. A label would be a second copy of the same fact and could
-drift out of date; the search qualifier is computed when you run it and cannot.
-
-- **Available work:** [`-is:blocked`](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+-is%3Ablocked)
-- **Everything waiting on something else:** [`is:blocked`](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+is%3Ablocked)
-
-From there,
-[the board workflow](.github/workflows/project-board.yml) keeps the `ready`
-label in sync. Do not set it by hand — the next run will overwrite you.
-
-- Once every blocker is closed, an unassigned Not Started issue gets `ready`
-  unless it is `on hold` or has an open closing-linked PR. Reopen a blocker
-  and `ready` comes off again.
-- Claiming an issue (which assigns it to you) drops `ready`, because it is no
-  longer up for grabs. Unassigning yourself puts it back on the queue.
-- An issue with no dependencies at all is left alone — it never gets `ready`.
-  So `ready` means "this was blocked and now isn't", not "any open issue".
-
-That last point is why `ready` survives while `blocked` did not: it describes a
-*transition*, which no search can express. `-is:blocked no:assignee` looks
-similar but is a much larger set, because it also includes everything that was
-never blocked in the first place.
+The [readiness workflow](.github/workflows/blocked-ready-automation.yml)
+manages the `ready` label until project automation is enabled. It applies to
+unassigned issues with at least one dependency and all blockers closed.
+After activation, the [board workflow](.github/workflows/project-board.yml)
+also checks for Not Started status, holds and open closing-linked PRs.
+Leave the label to the active workflow.
 
 The [project board](https://github.com/orgs/UTMIST/projects/12) uses **Status**
 only for progress: **Not Started → In Development → In Review → Done**.
@@ -86,30 +57,15 @@ workflow never closes implementation issues or epics. See the
 [automation runbook](.github/PROJECT-BOARD.md) for multiple-PR behavior,
 credentials, rollout and recovery, weekly exception reports and deployment evidence.
 
-One quirk worth knowing: GitHub does not let a workflow trigger on a dependency
-being added or removed, so that one change is picked up by a sweep that runs
-hourly rather than instantly. Closing a blocker, opening an issue, and
-claiming one all update immediately. If you need it now, run the workflow
-manually from the Actions tab.
+A scheduled sweep picks up changes to dependency links. Run the active
+workflow from the Actions tab to refresh them sooner.
 
 ## Zones & ownership
 
-The codebase is split into ownership **zones** — design system, platform,
-DevEx/CI-CD, and one per feature (public site, recruitment, careers, events,
-members). [docs/ZONES.md](docs/ZONES.md) is the map: each zone's mission,
-paths, and owner. Read it before touching code outside the feature you already
-know, so you know whose lane you're in.
-
-Zones attach to **code**, so you never pick one yourself. When you open a PR,
-path-based labeling reads the files you changed, applies a `zone:<name>` label
-for each zone they touch, and CODEOWNERS requests review from those owners. A PR
-touching two zones gets both labels and both reviewers — a sign it may be worth
-splitting.
-
-This is why issues carry an [area](docs/AREAS.md) and not a zone. When an issue
-is filed, which code it will touch is often the thing nobody knows yet; what kind
-of work it is, is answerable straight away. The two lists are independent and do
-not map onto each other.
+[Zones](docs/ZONES.md) describe code ownership. The [PR labeler](.github/labeler.yml)
+matches changed paths to `zone: <name>` labels, and [CODEOWNERS](.github/CODEOWNERS)
+routes review. Keep a PR within one zone where practical. Explain changes that
+span multiple zones in the description.
 
 ## Branches
 
@@ -156,39 +112,40 @@ working around or what you ruled out.
 
 ## Before you push
 
-Run the same three checks CI gates on:
+From the repository root, run the three required local checks.
 
 ```bash
 cd client
 npm run lint && npm run typecheck && npm test
 ```
 
-All three must pass. If lint reports something it can fix itself, `npm run
-lint:fix` will handle it.
+All three must pass. Run `npm run lint:fix` for automatically fixable errors.
+Installing dependencies with `npm ci` configures the [pre-commit hook](.husky/pre-commit)
+to run the same checks.
 
-`npm install` configures a pre-commit hook that runs these checks automatically
-and blocks the commit if one fails.
+Add [behaviour tests](docs/client/Testing.md) for new or fixed behaviour.
+For copy, styling or documentation changes, verify the result directly.
+Check links, headings and code examples in the rendered Markdown.
 
-Add tests for behaviour you add or fix — see
-[docs/client/Testing.md](docs/client/Testing.md), which includes a template and
-cookbooks for the common cases (mocking Supabase, `next/navigation`, async server
-components).
+If you change area or zone definitions, also run `node scripts/check-taxonomy.mjs`
+from the repository root. See [taxonomy consistency](docs/ZONES.md#keeping-the-zone-list-in-sync).
 
 ## Pull requests
 
-Push your branch and open a PR against `main`. Fill in the template: what
-changed, why, the issue it closes, and screenshots for anything visual.
+Push your branch and open a PR against `main`. Use the
+[PR template](.github/pull_request_template.md) to explain what changed,
+why, which issue it closes and how to verify it. Include screenshots for
+visual changes.
 
 - **Link the issue** with `Closes #142` so it closes on merge.
-- **Keep PRs small.** A `size/xs` or `size/s` label gets reviewed in a day;
-  `size/xl` can sit for weeks. The label is applied automatically. If a change is
-  genuinely large, say so in the description and explain how to read it.
+- **Keep PRs small.** The [size labeler](.github/workflows/pr-size-label.yml)
+  counts additions and deletions. For larger changes, explain how to review them.
 - **Mark it draft** if it is not ready — a draft PR is a good way to get early
   feedback without asking anyone to do a full review.
 
 ### What CI checks
 
-Every PR runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Its
+Every PR targeting `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Its
 required `build` job also runs on pushes to `main` and on merge-group commits
 targeting `main`:
 
@@ -197,10 +154,12 @@ targeting `main`:
 | Lint | ESLint reports an error (warnings do not fail the build) |
 | Typecheck | TypeScript reports an error |
 | Test | Any Jest test fails |
-| Build | `next build` fails — often a missing env var or a prerender error |
+| Database guard tests | The [target checks](scripts/verify-database-target.test.mjs) fail |
+| Build | Target validation, Payload file generation or `next build` fails |
 
-A merge to `main` deploys to production, so a green build is the last gate before
-users see it.
+Same-repository PRs get a Vercel Preview after these checks, except for
+Dependabot PRs. Merge groups run the checks without deploying. A successful
+push build on `main` triggers [production deployment](client/README.md#deployment).
 
 ### Review
 
@@ -277,9 +236,8 @@ for queue settings and failure handling.
 
 [Dependabot](.github/dependabot.yml) opens dependency PRs every Monday morning —
 one set for the npm packages in `client/`, one for the actions in
-`.github/workflows/`. They are labelled `dependencies` and `zone: devex`, and a
-release has to be a week old before it is proposed, so a publish that gets
-yanked never reaches us.
+`.github/workflows/`. They are labelled `dependencies` and `zone: devex`. The npm
+cooldown is seven days by default and fourteen days for major releases.
 
 Related packages are grouped into a single PR (`next`, `react`, `supabase`,
 `tailwind`, `testing`, `lint-and-types`), because bumping one of those without
@@ -291,9 +249,8 @@ Reviewing one:
 - **Read the release notes** in the PR body before the diff. For a grouped or
   patch-level PR that is usually the whole review — CI has already linted,
   typechecked, tested and built it.
-- **Majors get a real look.** They arrive alone precisely so you can give them
-  one. Check the migration notes for anything the build cannot catch: a
-  changed default, a runtime bump, a dropped API we call.
+- **Review major updates closely**, including those in named groups. Check
+  migration notes for changed defaults, runtime requirements or removed APIs.
 - **Dependabot PRs do not get a Vercel preview** ([why](.github/workflows/ci.yml)).
   If a bump could move the UI — Next, Tailwind, a component library — push the
   branch under your own name and open a PR from it to get a preview.

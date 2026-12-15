@@ -31,10 +31,10 @@ Closes #
 - [ ] `npm run lint` passes
 - [ ] `npm run typecheck` passes
 - [ ] `npm test` passes
-- [ ] Tests added or updated for this change
+- [ ] New or changed behaviour is covered by tests (skip for docs, copy or styling)
 - [ ] Any new environment variable is documented in `client/env.example` and added to GitHub Actions secrets + Vercel
 - [ ] Any surface exposing applicant data is behind `requireAdmin()` / `getAdminUser()`
-- [ ] Docs under `docs/client/` updated for any new page or component
+- [ ] Docs reflect the change, including a note under `docs/client/` for each new page or component
 
 ## Notes for reviewers
 

@@ -1,27 +1,15 @@
 # Joining the team
 
-Welcome! This page covers the people side of contributing: what you're
-responsible for, how work gets assigned, what we expect from a pull request,
-and what we expect from you week to week.
-
-It deliberately skips anything technical. That lives in two other docs:
-
-- [`Setup.md`](Setup.md) walks you from a fresh clone to the site running
-  locally.
-- [`CONTRIBUTING.md`](../CONTRIBUTING.md) covers the mechanics of getting a
-  change from an issue to `main`: claiming, branches, commits, the checks CI
-  runs, and how review works.
-
-So if your question is "how do I run this?" or "what do I name my branch?",
-those pages have the answer, not this one.
-
----
+This guide covers assignments, reviews and weekly expectations. Use
+[local setup](Setup.md) to run the app and [Contributing](../CONTRIBUTING.md)
+for branches, checks and pull requests.
 
 ## Your first week
 
-Work through these in order. Only steps 1 and 4 need anyone's permission.
+Start by getting access so you can run the site and take an issue.
 
-1. **Get repo write access.** Ask @qiuethan.
+1. **Get repo write access** from @qiuethan and ask the web team for
+   [testing credentials](Setup.md#2-configure-environment-variables).
 2. **Read [`client/README.md`](../client/README.md)** top to bottom, then
    skim [`ZONES.md`](ZONES.md) and [`AREAS.md`](AREAS.md). Don't worry about
    retaining all of it. The goal is knowing what exists so you can find it
@@ -34,7 +22,7 @@ Work through these in order. Only steps 1 and 4 need anyone's permission.
    [`ZONES.md`](ZONES.md) is the menu. Your interests genuinely matter here;
    the final call just also has to balance what the org needs covered.
 5. **Get your zone assignment** and read your zone's docs: its section in
-   [`ZONES.md`](ZONES.md), and the notes under [`docs/client/`](client/) for
+   [`ZONES.md`](ZONES.md), and the [documentation index](README.md) for
    the pages and components on its paths. As the zone's reviewer, those are
    the documents you'll be holding other people to.
 6. **Claim an issue** by commenting on it (see
@@ -122,14 +110,14 @@ within 48 hours. "Respond" can just be "I need until Friday". The point is
 that nobody is left wondering. If your reviewer blows past the window, ping
 them on the PR, and if they're still silent, ask @qiuethan to reassign.
 
-**One zone per PR.** If your PR picks up two `zone:` labels, that's a sign
+**Aim for one zone per PR.** If your PR picks up two `zone:` labels, that's a sign
 it may be worth splitting, because it now needs two reviewers to agree.
 Multi-zone PRs are sometimes the right call; say why in the description
 rather than leaving it unexplained.
 
-**A merge to `main` is a production deploy.** There is no staging branch:
-the Vercel preview on your PR is where the change gets seen before users see
-it, so actually look at it. Never commit to `main` directly.
+**Merging to `main` starts the production pipeline.** Review the Vercel
+Preview on eligible PRs before merging. See [deployment](../client/README.md#deployment)
+for which PRs get a preview. Never commit to `main` directly.
 
 ---
 

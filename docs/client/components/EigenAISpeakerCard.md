@@ -27,5 +27,6 @@ Portraits use `object-fit: cover` inside a circular mask. Optional
 zooms the displayed photo (default `1`) without changing the original asset.
 The image's responsive `sizes` includes this scale to retain portrait detail.
 
-See `tests/unit/pages/eigenai-content.test.tsx` for custom content, missing
-portraits/links, and both regular and keynote states.
+When changing the card, check the regular and keynote layouts with and
+without portraits and profile links. See the [speaker data and content
+contract](../pages/EigenAI.md#content-contract-and-fixtures).

@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   inspect:
+    if: vars.PROJECT_BOARD_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
