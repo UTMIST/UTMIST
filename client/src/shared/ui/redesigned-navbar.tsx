@@ -31,7 +31,7 @@ const links: NavigationItem[] = [
   { href: "/careers", label: "Careers" },
 ];
 
-export default function RedesignedNavbar({ candidate = false }: { candidate?: boolean }) {
+export default function RedesignedNavbar() {
   const { user } = useUser();
   const pathname = usePathname();
   const signedIn = Boolean(user);
@@ -57,8 +57,8 @@ export default function RedesignedNavbar({ candidate = false }: { candidate?: bo
   }
 
   return (
-    <header data-ui-tone="dark" data-navigation="standard" data-candidate={candidate || undefined} className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${overlaysHero ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
-      {/* Equal side columns center the default pill. The candidate preview uses a wider grid. */}
+    <header data-ui-tone="dark" data-navigation="standard" className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${overlaysHero ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
+      {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
           onBlur={(event) => {

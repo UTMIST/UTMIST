@@ -9,6 +9,7 @@ import { Suspense, useState, useEffect, useRef, type ReactNode } from "react";
 import { useUser } from "@/shared/lib/client";
 import { Button } from "./button";
 import RedesignedNavbar from "./redesigned-navbar";
+import "./candidate-navbar.css";
 
 const programLinks = [
   { href: "/startups", label: "MISTic R&D" },
@@ -35,7 +36,13 @@ export default function Navbar({
 
 function ApplyNavbar({ children }: { children: ReactNode }) {
   const params = useSearchParams();
-  return params.getAll("fixture").includes("1") ? <RedesignedNavbar candidate /> : children;
+  if (!params.getAll("fixture").includes("1")) return children;
+
+  return (
+    <div className="contents" data-candidate>
+      <RedesignedNavbar />
+    </div>
+  );
 }
 
 function LegacyNavbar() {
