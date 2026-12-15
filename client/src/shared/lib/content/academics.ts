@@ -30,21 +30,16 @@ const optionalValue = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(
 
 export const academicsOptionalLinkSchema = optionalValue(academicsLinkSchema);
 export const academicsOptionalImageSchema = optionalValue(academicsImageSchema);
-export const academicsDateSchema = optionalValue(z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
-  (value) => {
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-  }, "Use a valid date in YYYY-MM-DD format",
-));
 
 export const academicSessionSchema = z.object({
   id: academicsTextSchema.default("kickoff"),
   title: academicsTextSchema,
   track: z.enum(["Foundations", "Frontiers"]),
   description: academicsTextSchema,
-  date: academicsTextSchema,
-  dateTime: academicsDateSchema,
-  time: academicsTextSchema,
+  date: academicsOptionalTextSchema,
+  time: academicsOptionalTextSchema,
+  startAt: optionalValue(z.string().datetime({ offset: true })),
+  endAt: optionalValue(z.string().datetime({ offset: true })),
   location: academicsTextSchema,
   resources: z.object({
     slides: academicsOptionalLinkSchema,

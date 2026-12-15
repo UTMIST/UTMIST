@@ -1,12 +1,10 @@
-import type { CollectionConfig, Field, TextField, TextareaField, TextFieldSingleValidation } from "payload";
+import type { Field, TextField, TextareaField, TextFieldSingleValidation } from "payload";
 import type { z } from "zod";
-import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import {
   academicsTextSchema, academicsOptionalTextSchema, academicsOptionalLinkSchema,
-  academicsImageSchema, academicsOptionalImageSchema, academicsDateSchema,
-} from "../../shared/lib/content/academics.ts";
+  academicsImageSchema, academicsOptionalImageSchema,
+} from "../shared/lib/content/academics.ts";
 
-const isEditor = cmsEditor("website-pages");
 const validateWith = (schema: z.ZodTypeAny) => (value: unknown) => {
   const result = schema.safeParse(value);
   return result.success || result.error.issues[0].message;
@@ -28,35 +26,25 @@ const link = (name: string): Field => ({
 });
 const sessionFields = (): Field[] => [
   text("title"),
-  { name: "track", type: "select", required: true, options: ["Foundations", "Frontiers"] },
+  { name: "track", dbName: ({ tableName }) => tableName?.includes("kickoff") ? "f2f_kickoff_track" : "f2f_session_track", type: "select", required: true, options: ["Foundations", "Frontiers"] },
   text("description", true),
-  { ...text("date"), label: "Date display", admin: { description: "For example: October 13, 2026, or Date to be announced." } },
-  { name: "dateTime", label: "Machine-readable date", type: "text", validate: validateWith(academicsDateSchema), admin: { description: "Optional YYYY-MM-DD; clear this when the date is unconfirmed." } },
-  text("time"), text("location"),
+  { name: "startAt", label: "Start date and time", type: "date", admin: { date: { pickerAppearance: "dayAndTime" }, description: "Displayed in Toronto time." } },
+  { name: "endAt", label: "End date and time", type: "date", admin: { date: { pickerAppearance: "dayAndTime" }, description: "Displayed in Toronto time." }, validate: (value, { siblingData }) => {
+    if (!value) return true;
+    const start = siblingData && "startAt" in siblingData ? siblingData.startAt : undefined;
+    return (typeof start === "string" && new Date(value).getTime() > new Date(start).getTime()) || "End must be after the start.";
+  } },
+  // Keep saved schedule text in existing pages and versions.
+  { name: "dateTime", type: "text", admin: { hidden: true } },
+  { name: "date", type: "text", admin: { hidden: true } },
+  { name: "time", type: "text", admin: { hidden: true } },
+  text("location"),
   { name: "resources", type: "group", fields: [link("slides"), link("recording"), link("code")] },
 ];
 
-export const AcademicsPages: CollectionConfig = {
-  slug: "academics-pages",
-  labels: { singular: "Academics page", plural: "Academics pages" },
-  admin: {
-    hidden: hideWithoutCmsRole("website-pages"),
-    useAsTitle: "key", defaultColumns: ["key", "_status", "updatedAt"],
-    description: "Manage F2F copy, workshops, FAQs and team profiles. Save Draft keeps the published page unchanged; Publish makes your changes available.",
-  },
-  versions: { drafts: true, maxPerDoc: 25 },
-  access: {
-    create: isEditor, update: isEditor, delete: isEditor, readVersions: isEditor,
-    read: publishedOrCmsEditor("website-pages"),
-  },
-  fields: [
-    {
-      name: "key", type: "select", required: true, unique: true, defaultValue: "f2f",
-      options: [{ label: "Foundations to Frontiers", value: "f2f" }],
-      admin: { description: "Connects this document to /ml-fundamentals. Only one F2F document is needed." },
-    },
+export const academicsFields: Field[] = [
     { type: "tabs", tabs: [
-      { label: "Page copy", fields: [
+      { label: "Page Text", fields: [
         { name: "hero", type: "group", fields: [text("eyebrow"), text("title"), text("titleContinuation"), text("exploreLabel"), text("archiveLabel")] },
         { name: "introduction", type: "group", fields: [
           text("heading"), text("description", true), text("foundationsDescription", true), text("frontiersDescription", true),
@@ -88,5 +76,4 @@ export const AcademicsPages: CollectionConfig = {
         ] },
       ] },
     ] },
-  ],
-};
+];

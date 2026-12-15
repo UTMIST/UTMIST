@@ -1,106 +1,37 @@
 # Academics content in Payload
 
-The `academics-pages` collection supplies Foundations to Frontiers at
-`/ml-fundamentals`. Its unique `key` is `f2f`. The collection lives in
-`client/src/cms/collections/AcademicsPages.ts`; the public contract and validation
-live in `shared/lib/content/academics.ts`, exported through `@/shared/lib`.
+The existing `pages` record for `ml-fundamentals` contains the editable Academics fields. The page holds hero and introduction copy,
+ordered workshop topics and sessions, resource links, FAQs, and team profiles.
+Edit the introduction, FAQs, and team in the Academics tabs. The renderer uses the Academics template's section order. A workshop resource
+appears only when its Slides, Recording, or Code field has a link.
 
-Editing drafts and versions requires the Misty `website-pages` role.
+Payload drafts and version history cover the entire page. Use **Save Draft**
+to keep edits private and **Publish** to update the next public request.
+The public reader loads the published page without editor credentials.
+CMS editors share the existing permissions.
 
-## Editable content
+Workshop start and end fields accept dates and times; the site displays them
+in Toronto time. Older workshops keep their existing date and time text until
+an editor sets the new fields.
 
-| Editor tab | Fields |
-| --- | --- |
-| Page copy | Hero eyebrow, title and continuation, action labels; introduction heading, descriptions, workshop image and alt text |
-| Workshops | Heading, description, optional notice; kick-off; ordered topics and ordered sessions |
-| Session | Title, Foundations/Frontiers track, description, date display, optional ISO date, time, location, independent slides/recording/code links |
-| FAQs | Heading and ordered questions/answers with optional labeled links |
-| Team | Heading, optional notice, ordered names/roles, portrait URLs and director badges |
+Follow [Payload local setup](Payload.md#local-setup) and run `npm run payload:seed`.
+Enable `CMS-Access` and `Web-Redesign` for local testing. The seed uses sample
+material for design review and adds a draft to an older empty Academics page.
 
-Drag array rows to reorder them. Clear a resource URL to show “coming soon”.
-Clear optional notices when content is approved. A FAQ link needs a destination
-and label. Links accept HTTPS or site paths starting with `/`; protocol-relative
-and executable URLs are rejected.
+## Preview
 
-Date display is editorial text, allowing “Date to be announced”. The optional
-machine-readable date must be a real `YYYY-MM-DD` date; update or clear it when
-changing the display date.
+Apply [pending Payload migrations](Payload.md#hosted-migrations) to the shared testing database. In **Pages**,
+open `ml-fundamentals` and publish the Academics content. An older empty page
+can be initialized with the same seed. Use the Vercel Toolbar to enable
+`Web-Redesign` and `CMS-Access` for the test browser. Edit and publish a field
+in Payload, then reload `/ml-fundamentals` to verify the change. Save a draft
+and confirm the route still shows the published value.
+With the redesign on and CMS access off, the route displays bundled content.
+Production uses bundled content for the redesign.
 
-Images accept local raster assets or public HTTPS Supabase Storage URLs matching
-the existing Next Image host configuration. No upload collection is introduced:
-ephemeral deployment disk storage is not a persistent upload service. Supply
-introduction alt text; portraits are decorative alongside each person's name.
-An empty portrait uses the existing placeholder. Images crop within their cards.
-
-Hero layout and colors, navigation, buttons, footer, code illustration, and
-archive route remain shared code components. Editors supply content, not layout
-classes or executable markup.
-
-## Drafts, publishing and permissions
-
-Only Misty editors with the `website-pages` role may create, update, delete or
-read versions. Supabase membership does not grant CMS permissions. The existing
-`CMS-Access` gate still protects all CMS entry points.
-
-This collection uses [Payload versioned drafts](https://payloadcms.com/docs/versions/drafts),
-retaining up to 25 versions per document. **Save Draft** keeps the last published
-page visible. **Publish changes** validates required content and publishes the
-current edit. **Unpublish** removes the public record. Never-published drafts
-are unavailable publicly. This differs from the foundation `content-sections`
-proof's manual status field, which does not retain a last-published version.
-
-The server-only `payloadAcademicsReader` queries with both `_status: published`
-and `draft: false`, sets `overrideAccess: false`, and passes no editor user,
-request, or cookie. Dashboard login does not expose drafts on the public page.
-Runtime validation strips CMS metadata before components receive content.
-
-## Source selection and local setup
-
-The homepage supports hosted Preview through the shared content reader.
-Academics still requires separate hosted acceptance: Payload supplies content only in local
-`NODE_ENV=development`, without `VERCEL`/`VERCEL_ENV`, when `CMS-Access` is On.
-`Web-Redesign` must also be On to render F2F. Build/hosted runs and disabled CMS
-access deliberately use static design-preview content. Flag defaults remain
-Off. Once CMS is selected, missing, invalid or unavailable content raises an
-error instead of silently substituting preview data.
-
-1. Follow [Payload local setup](Payload.md#local-setup) with Node 24, isolated
-   Postgres, `PAYLOAD_SECRET` and `PAYLOAD_DATABASE_URI`. Use synthetic content.
-2. Enable `CMS-Access` and `Web-Redesign` in local fixtures or authenticated local
-   overrides. Keep Vercel/provider context unset when using fixtures, then start
-   `npm run dev`. Restore fixture defaults before committing.
-3. Sign in as an authorized editor at `/cms`. Open **Academics pages** and
-   create the **Foundations to Frontiers** record. Complete the required tabs,
-   including at least one topic/session, FAQ and team profile, then publish.
-4. Open `/ml-fundamentals`. Save an edited heading as a draft; the public heading
-   stays unchanged. Publish it, then reload the page to see the change. No
-   content PR, rebuild or server restart is needed. Saving does not update an
-   already open page automatically.
-5. To verify homepage navigation with CMS enabled, [import and publish
-   the Home page](PageContent.md#initial-content-and-migrations).
-
-The loader calls Next's `connection()` before reading and performs a new query
-on every request. Generated types come from `npm run payload:generate-types`;
-do not edit them by hand. The collection and the public reader use the same validators.
-
-Disposable local development databases use Payload's schema-push workflow.
-Builds and hosted environments require explicit migrations. The checked-in
-`academics_pages` migration extends the existing Payload schema with the
-Academics tables, draft history and document-lock relationship. Apply it using
-the [hosted migration procedure](Payload.md#hosted-migrations) before using this
-collection on a hosted CMS; never run development schema push there. The
-migration does not import content or enable hosted Academics reads. Production
-CMS access remains disabled.
-
-## Verification
-
-Run lint, typecheck, tests and build from `client/`. Academics tests cover editor
-permissions, published reads, validation, source gating, fresh reads, failures
-and propagation to existing page components.
-
-In an isolated database, verify dashboard login, Save Draft, Publish changes,
-reordering, clearing optional fields, and public refresh. Check anonymous and
-invalid-token create/update/delete requests, anonymous draft/version reads, and
-invalid-link publication. Unpublish should remove public access; republishing
-should restore it. Check longer edited content at desktop, tablet and narrow
-mobile widths. Record dated results in the PR, not this recipe.
+The consolidation copies published F2F content to Pages. Earlier Content Sections
+drafts and versions remain in the `payload.retired_sections*` and
+`payload.retired_section_v*` tables for database recovery. Serial positions
+are saved with the archive so local schema sync leaves those tables alone. If a database
+has an older Academics page with empty fields, the public seed adds a draft.
+Review and publish it to replace the bundled content.

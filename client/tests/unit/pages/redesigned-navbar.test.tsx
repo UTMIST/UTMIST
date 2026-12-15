@@ -112,7 +112,7 @@ it("keeps the navbar mounted while closing disclosures on route changes and hist
   const toggle = screen.getByRole("button", { name: "Open menu" });
   const programs = screen.getByRole("button", { name: "Programs" });
 
-  for (const pathname of ["/ml-fundamentals", "/", "/projects", "/", "/ml-fundamentals"]) {
+  for (const pathname of ["/ml-fundamentals", "/sponsors", "/", "/projects", "/", "/ml-fundamentals"]) {
     fireEvent.click(toggle);
     fireEvent.click(programs);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
