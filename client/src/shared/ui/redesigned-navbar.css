@@ -3,6 +3,62 @@
   --nav-ink: var(--brand-ink);
   --nav-edge: var(--gray1);
 }
+
+/* The candidate preview uses the wider, blue navigation from the application frame. */
+.redesigned-navbar[data-candidate] {
+  --nav-ink: #051a86;
+  --nav-edge: var(--brand-cyan);
+}
+
+@media (min-width: 64rem) {
+  .redesigned-navbar[data-candidate] {
+    & > nav {
+      max-width: 1440px;
+      min-height: min(10.625vw, 153px);
+      padding: 0 min(6.6vw, 95px) 0 min(3.89vw, 56px);
+      grid-template-columns: 15.83% 62.92% 9.08%;
+      gap: 0;
+    }
+
+    & nav img {
+      width: 100%;
+    }
+
+    & nav > a {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    & .redesigned-navbar-links {
+      width: 100%;
+      min-height: clamp(46px, 3.82vw, 55px);
+      padding-inline: 4%;
+      border-width: 2px;
+    }
+
+    & .redesigned-navbar-links > a,
+    & [data-dropdown-toggle],
+    & #redesigned-navigation-links > a {
+      font-size: min(1.528vw, 22px);
+      letter-spacing: -0.01em;
+      line-height: 1.07;
+    }
+
+    & [data-dropdown-toggle] svg {
+      display: none;
+    }
+
+    & #redesigned-navigation-links > a {
+      width: 100%;
+      height: clamp(46px, 4.24vw, 61px);
+      min-width: 0;
+      margin-top: 6px;
+      border-width: 2px;
+      background-color: color-mix(in srgb, var(--brand-cyan) 40%, transparent);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .redesigned-navbar * { transition: none !important; }
 }

@@ -5,6 +5,11 @@ navigation through its `redesignEnabled` prop. The frontend layout supplies the
 server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
+Outside Vercel Production the layout enables `allowCandidatePreview`.
+Only [`/apply?fixture=1`](../recruitment/CandidateApplication.md) opts into
+the wide blue variant with cyan borders, regardless of the site flag.
+It keeps the shared links, account action and mobile menu.
+
 ```tsx
 import { Navbar } from "@/shared/ui/client";
 

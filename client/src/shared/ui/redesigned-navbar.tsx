@@ -31,14 +31,14 @@ const links: NavigationItem[] = [
   { href: "/careers", label: "Careers" },
 ];
 
-export default function RedesignedNavbar() {
+export default function RedesignedNavbar({ candidate = false }: { candidate?: boolean }) {
   const { user } = useUser();
   const pathname = usePathname();
   // Keying by pathname closes a menu after Back/Forward navigation as well.
-  return <Navigation key={pathname} isHome={pathname === "/"} signedIn={Boolean(user)} />;
+  return <Navigation key={pathname} isHome={pathname === "/"} signedIn={Boolean(user)} candidate={candidate} />;
 }
 
-function Navigation({ isHome, signedIn }: { isHome: boolean; signedIn: boolean }) {
+function Navigation({ isHome, signedIn, candidate }: { isHome: boolean; signedIn: boolean; candidate: boolean }) {
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -51,8 +51,7 @@ function Navigation({ isHome, signedIn }: { isHome: boolean; signedIn: boolean }
   }
 
   return (
-    <header data-ui-tone="dark" className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${isHome ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
-      {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
+    <header data-ui-tone="dark" data-candidate={candidate || undefined} className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${isHome ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
           onBlur={(event) => {

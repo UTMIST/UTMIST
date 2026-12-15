@@ -19,6 +19,8 @@ environment before changing rollout settings.
 - **Off** selects the legacy homepage, navbar, footer and scroll-to-top button.
 - **On** selects the redesigned homepage, glass navbar and themed footer.
   EigenAI uses its dedicated navigation in either state.
+  The [candidate fixture](recruitment/CandidateApplication.md) also selects
+  its own navbar variant in either state outside Vercel Production.
 
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
 it in one browser without changing the default for other visitors. Refresh after

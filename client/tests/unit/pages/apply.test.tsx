@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import ApplyPage from "@/app/(frontend)/apply/page";
 import {
   createFixtureRecruitmentAdapter,
+  FixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
 } from "@/features/recruitment/adapters";
 import {
@@ -75,14 +76,95 @@ describe("Apply route mode selection", () => {
     });
     render(element);
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toHaveValue(
-        "Alice Candidate",
-      );
-    });
+    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
+    expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
+    fireEvent.click(
+      screen.getByRole("button", { name: /back to open positions/i }),
+    );
     expect(
       screen.getByRole("radio", { name: /platform developer/i }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps sample questions local to their posting and enforces the selection limit", async () => {
+    render(<CandidateApplicationFlow />);
+    await screen.findByLabelText(/first name/i);
+    fireEvent.click(screen.getByLabelText(/No, I'm new/));
+    const interests = screen.getAllByRole("checkbox");
+    for (const option of interests.slice(0, 3)) fireEvent.click(option);
+    expect(interests[3]).toBeDisabled();
+    fireEvent.click(interests[0]);
+    expect(interests[3]).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /back to open positions/i }),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /workshop developer/i }));
+    expect(screen.queryByLabelText(/linkedin profile/i)).toBeNull();
+    expect(
+      screen.getByLabelText(/what would you like to teach/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /video editor/i }));
+    expect(screen.getAllByRole("checkbox")[1]).toBeChecked();
+  });
+
+  it("submits only the active membership answers and never includes a local file", async () => {
+    const submit = jest.spyOn(
+      FixtureRecruitmentAdapter.prototype,
+      "submitApplication",
+    );
+    try {
+      render(<CandidateApplicationFlow />);
+      await screen.findByLabelText(/first name/i);
+      fireEvent.click(screen.getByLabelText("Faculty of Arts & Science"));
+      fireEvent.change(screen.getByLabelText(/LinkedIn Profile/i), {
+        target: { value: "https://example.org/test" },
+      });
+      fireEvent.click(screen.getByLabelText(/returning member/i));
+      fireEvent.change(screen.getByLabelText(/what role\(s\)/i), {
+        target: { value: "Former role" },
+      });
+      fireEvent.click(screen.getByLabelText(/No, I'm new/));
+      fireEvent.click(screen.getByLabelText("Enrich ML knowledge"));
+      fireEvent.click(screen.getByLabelText("Instagram"));
+      const motivation = screen.getByLabelText(
+        /^why are you interested in joining UTMIST\? \*$/i,
+      );
+      fireEvent.change(motivation, { target: { value: "word ".repeat(201) } });
+      expect(motivation).toBeInvalid();
+      fireEvent.change(motivation, { target: { value: "I enjoy editing." } });
+      fireEvent.change(
+        screen.getByLabelText(/outline your anticipated commitments/i),
+        { target: { value: "Classes" } },
+      );
+      const picker = screen.getByLabelText(/choose file/i);
+      const user = userEvent.setup({ applyAccept: false });
+      await user.upload(
+        picker,
+        new File(["sample"], "example.txt", { type: "text/plain" }),
+      );
+      expect(picker).toBeInvalid();
+      await user.upload(
+        picker,
+        new File(["sample"], "local-only.pdf", { type: "application/pdf" }),
+      );
+      expect(screen.getByText("local-only.pdf")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      // jsdom's native required check cannot see user-event's synthetic FileList.
+      // Exercise the submit handler with the selected file still in the DOM.
+      fireEvent.submit(picker.closest("form")!);
+      await screen.findByText(/application submitted for/i);
+      const [{ answers }] = submit.mock.calls[0];
+      expect(answers).toContainEqual({
+        questionId: "motivations",
+        answer: "Enrich ML knowledge",
+      });
+      expect(
+        answers.some((answer) => answer.questionId === "previousRoles"),
+      ).toBe(false);
+      expect(JSON.stringify(answers)).not.toContain("local-only.pdf");
+    } finally {
+      submit.mockRestore();
+    }
   });
 
   it("ignores ?fixture=1 in production deployments and keeps the legacy form", async () => {
@@ -128,7 +210,9 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     expect(
       screen.getByRole("radio", { name: /workshop developer/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Under review")).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: /applied.*platform developer/i }),
+    ).toBeInTheDocument();
   });
 
   it("switches postings and updates questions via keyboard arrow keys on the native radio group", async () => {
@@ -166,9 +250,30 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     ).toBeInTheDocument();
   });
 
+  it("keeps each response and its word count separate when switching postings", async () => {
+    render(<CandidateApplicationFlow adapter={createTestAdapter()} />);
+    const role = await screen.findByRole("radio", {
+      name: /workshop developer/i,
+    });
+    fireEvent.click(role);
+    fireEvent.change(screen.getByLabelText(/what would you like to teach/i), {
+      target: { value: "  Intro to   machine learning  " },
+    });
+    expect(screen.getByText("4 words")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /platform developer/i }));
+    expect(screen.getByText("0 words")).toBeInTheDocument();
+    fireEvent.click(role);
+    expect(screen.getByText("4 words")).toBeInTheDocument();
+  });
+
   it("enforces required validation for posting, profile fields, phone, and posting questions", async () => {
     const adapter = createTestAdapter();
     const submitSpy = jest.spyOn(adapter, "submitApplication");
+
+    jest.spyOn(adapter, "getCandidate").mockResolvedValue({
+      ...recruitmentFixtureSeed.candidates[0],
+      year: undefined,
+    });
 
     render(
       <CandidateApplicationFlow
@@ -179,15 +284,12 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
 
     await screen.findByRole("radio", { name: /workshop developer/i });
 
-    // Clear required profile fields and enter an invalid phone number
+    // Leave the year unset and clear the other required profile fields.
     fireEvent.change(screen.getByLabelText(/full name/i), {
       target: { value: "" },
     });
     fireEvent.change(screen.getByLabelText(/phone number/i), {
       target: { value: "41655" },
-    });
-    fireEvent.change(screen.getByLabelText(/year of study/i), {
-      target: { value: "" },
     });
     fireEvent.change(screen.getByLabelText(/school/i), {
       target: { value: "" },
@@ -209,9 +311,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     ).toBeInTheDocument();
     expect(screen.getByText(/year of study is required/i)).toBeInTheDocument();
     expect(screen.getByText(/school is required/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/field of study is required/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/field of study is required/i)).toBeInTheDocument();
     expect(submitSpy).not.toHaveBeenCalled();
 
     // Select a posting and leave its required question blank
@@ -235,6 +335,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
 
     const nameInput = await screen.findByLabelText(/full name/i);
     const phoneInput = screen.getByLabelText(/phone number/i);
+    fireEvent.click(screen.getByRole("radio", { name: "Fourth Year" }));
 
     fireEvent.change(nameInput, { target: { value: "Alice Updated" } });
     fireEvent.change(phoneInput, { target: { value: "4165550199" } });
@@ -248,6 +349,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
 
     const saved = await adapter.getCandidate(DEFAULT_FIXTURE_CANDIDATE_ID);
     expect(saved.name).toBe("Alice Updated");
+    expect(saved.year).toBe("4th Year");
     expect(saved.phone).toBe("416-555-0199");
   });
 
@@ -297,15 +399,18 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
       ],
     });
 
-    // Candidate-safe stage label appears in the submitted list
-    expect(screen.getAllByText("Received").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/application submitted for/i)).toHaveTextContent(
+      "Received",
+    );
+    expect(workshopRadio).toHaveAccessibleName(/applied.*workshop developer/i);
 
     const candidateApps = await adapter.listCandidateApplications(
       DEFAULT_FIXTURE_CANDIDATE_ID,
     );
     expect(
       candidateApps.some(
-        (app) => app.posting.id === recruitmentId("posting", "workshop-developer"),
+        (app) =>
+          app.posting.id === recruitmentId("posting", "workshop-developer"),
       ),
     ).toBe(true);
   });
@@ -378,10 +483,9 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     fireEvent.click(
       await screen.findByRole("radio", { name: /workshop developer/i }),
     );
-    fireEvent.change(
-      screen.getByLabelText(/what would you like to teach\?/i),
-      { target: { value: "Practical ML fundamentals." } },
-    );
+    fireEvent.change(screen.getByLabelText(/what would you like to teach\?/i), {
+      target: { value: "Practical ML fundamentals." },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: /submit application/i }),
     );

@@ -20,8 +20,14 @@ access.
 
 - `client/src/features/recruitment/components/ApplicantsPageClient.tsx` —
   department-scoped reviewer queue supporting search (candidate name, email,
-  posting), `ApplicationStage` filtering, posting filtering, preview reviewer
-  switching, and loading/empty/error states.
+  posting), stage, department and posting filters,
+  and loading/empty/error states. Year, program and résumé presence narrow
+  the returned rows locally.
+- `components/reviewer/ReviewerTable.tsx` — renders one stage group with
+  submission timestamps in UTC, résumé status, inline stage changes and
+  full application links. Each group sorts by submission date, oldest first
+  by default. Successful transitions reload the scoped results. Failed changes
+  leave the stage in place and show the error beside the control.
 - `client/src/features/recruitment/components/ApplicantProfileClient.tsx` —
   loads a single `ReviewerApplicationView` by application ID and wires stage
   transitions and note creation to `RecruitmentAdapter`.
@@ -50,6 +56,11 @@ When no `adapter` prop is supplied, both views share a lazily-initialized
 stage changes and notes made in the detail view stay visible when returning to
 `/applicants`. Unit tests inject isolated fixture adapters via props.
 
+To test department isolation locally, open `/applicants?fixture=1` as a
+testing admin. This enables the synthetic reviewer selector only on the
+development server outside Vercel Production. Switching reviewers clears
+all filters. The normal dashboard omits this control.
+
 Because all reviewer reads and writes go through `RecruitmentAdapter`, live
 database integration (department-scoped applicant queries, reviewer note
 persistence, stage transitions, and signed resume links — tracked in the
@@ -59,10 +70,16 @@ adapter without rewriting these UI components.
 
 ## Visual reference
 
-The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, compact table, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; the table scrolls within its container. Shared palette tokens live in `components/recruitment-theme.ts`.
+See the [desktop](../assets/recruitment/reviewer-desktop.png) and
+[mobile](../assets/recruitment/reviewer-mobile.png) screenshots with synthetic data.
+These captures show the dashboard component in isolation.
+
+The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, stage-grouped tables, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; rows stack into cards on narrow screens. Only stages represented in the filtered response appear, with counts derived from that same response. Applicant detail uses the same typography and card treatment, preserving its stage and note controls. Shared palette tokens live in `components/recruitment-theme.ts`.
 
 Summary counts describe the currently loaded, department-scoped results; the total becomes “Matching applications” when filters apply. Loading and failed requests show a dash instead of a misleading count. Interview counts include scheduled and completed interviews. These are computed locally from the adapter response, with no additional database access.
 
-The current contract's stage labels, search/posting/stage filters, and attributed notes remain authoritative. Extra membership filters, signed resume links, a positions-management tab, and in-row stage mutations from the mockup are not added by the styling pass. Stage transitions remain in the existing guarded detail workflow.
-
-The original artwork is downloaded into `client/public/recruitment/`: `misty-moon.png`, `application.svg`, `filter-arrow.svg`, and `view-arrow.svg`. Keep the moon's crop and rotation, and the SVGs' native dimensions. No expiring Figma asset URL is used at runtime.
+The MISTmatch header links to the application list and position filter
+within the same page. It uses the shared site navigation above
+it. The adapter provides résumé timestamps but no file URLs, membership status
+or portfolio links. The sidebar and table use only available fields. The
+original icons, wordmark and moon artwork live under `client/public/recruitment/`.

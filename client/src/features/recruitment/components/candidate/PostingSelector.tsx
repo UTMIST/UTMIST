@@ -25,9 +25,9 @@ export function PostingSelector({
         id="posting-selector-heading"
         className="text-[28px] font-medium leading-snug"
       >
-        1. Select an open posting
+        Select an open posting
       </legend>
-      <p className="text-sm text-[var(--muted-foreground)]">
+      <p className="text-base text-[var(--recruitment-muted)]">
         Choose the role you are applying for. Application questions update to
         match the selected posting.
       </p>
@@ -43,7 +43,7 @@ export function PostingSelector({
         <div
           role="radiogroup"
           aria-labelledby="posting-selector-heading"
-          className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
         >
           {postings.map((posting) => {
             const isSelected = posting.id === selectedPostingId;

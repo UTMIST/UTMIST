@@ -22,11 +22,21 @@ export const YEAR_OPTIONS = [
   "1st Year",
   "2nd Year",
   "3rd Year",
-  "4th Year",
   "PEY",
+  "4th Year",
   "Masters",
   "PhD",
 ] as const;
+
+export const YEAR_LABELS: Record<(typeof YEAR_OPTIONS)[number], string> = {
+  "1st Year": "First Year",
+  "2nd Year": "Second Year",
+  "3rd Year": "Third Year",
+  PEY: "PEY/ASIP Co-op Year",
+  "4th Year": "Fourth Year",
+  Masters: "Master’s",
+  PhD: "PhD",
+};
 
 export function profileToDraft(profile: CandidateProfile): CandidateProfileDraft {
   return {

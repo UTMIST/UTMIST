@@ -2,6 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  recruitmentTheme,
+  recruitmentTypography,
+} from "@/features/recruitment/components/recruitment-theme";
 import { useParams } from "next/navigation";
 import {
   ApplicationStage,
@@ -133,19 +137,22 @@ export default function ApplicantProfileClient({
   const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <div
+      style={recruitmentTheme}
+      className={`${recruitmentTypography} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
             Reviewer detail · Fixture data
           </span>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900">
+          <h1 className="mt-1 text-[34px] font-medium text-[var(--recruitment-blue)]">
             Applicant Review
           </h1>
         </div>
         <Link
           href={backHref}
-          className="inline-flex items-center rounded-lg border border-[var(--secondary)] bg-white px-4 py-2 text-sm font-semibold text-[var(--secondary)] transition hover:bg-[var(--accent)]"
+          className="inline-flex items-center rounded-full border border-[var(--secondary)] bg-white px-4 py-2 text-sm font-semibold text-[var(--secondary)] transition hover:bg-[var(--accent)]"
         >
           &larr; Back to applicants
         </Link>
