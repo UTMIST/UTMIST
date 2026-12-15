@@ -8,7 +8,6 @@ import {
   upcomingEvents,
 } from "../features/events/api/events.ts";
 import { homeContent } from "../features/public-site/data/home-content.ts";
-import { homeImpactContentData } from "../features/public-site/data/home-impact-content.ts";
 import sponsorsRedesign from "../features/public-site/data/sponsors-redesign.json" with { type: "json" };
 
 export const PUBLIC_SEED_SOURCES = [
@@ -29,7 +28,6 @@ export const seedSourceData = {
   careers,
   events: [...upcomingEvents, ...pastEvents],
   homeContent,
-  homeImpactContent: homeImpactContentData,
   posts: postsJson.posts,
   projects,
   sponsorshipPackages,

@@ -1525,261 +1525,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "payload.pages_sponsors_option_groups_benefits": {
-      "name": "pages_sponsors_option_groups_benefits",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "benefit": {
-          "name": "benefit",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "pages_sponsors_option_groups_benefits_order_idx": {
-          "name": "pages_sponsors_option_groups_benefits_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "pages_sponsors_option_groups_benefits_parent_id_idx": {
-          "name": "pages_sponsors_option_groups_benefits_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pages_sponsors_option_groups_benefits_parent_id_fk": {
-          "name": "pages_sponsors_option_groups_benefits_parent_id_fk",
-          "tableFrom": "pages_sponsors_option_groups_benefits",
-          "tableTo": "pages_sponsors_option_groups",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "payload.pages_sponsors_option_groups": {
-      "name": "pages_sponsors_option_groups",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "pages_sponsors_option_groups_order_idx": {
-          "name": "pages_sponsors_option_groups_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "pages_sponsors_option_groups_parent_id_idx": {
-          "name": "pages_sponsors_option_groups_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pages_sponsors_option_groups_parent_id_fk": {
-          "name": "pages_sponsors_option_groups_parent_id_fk",
-          "tableFrom": "pages_sponsors_option_groups",
-          "tableTo": "pages",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "payload.pages_sponsors_related_links": {
-      "name": "pages_sponsors_related_links",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "href": {
-          "name": "href",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "pages_sponsors_related_links_order_idx": {
-          "name": "pages_sponsors_related_links_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "pages_sponsors_related_links_parent_id_idx": {
-          "name": "pages_sponsors_related_links_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pages_sponsors_related_links_parent_id_fk": {
-          "name": "pages_sponsors_related_links_parent_id_fk",
-          "tableFrom": "pages_sponsors_related_links",
-          "tableTo": "pages",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "payload.pages_faq": {
       "name": "pages_faq",
       "schema": "payload",
@@ -2306,6 +2051,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "academics_content_id": {
+          "name": "academics_content_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "introduction_heading": {
           "name": "introduction_heading",
           "type": "varchar",
@@ -2314,84 +2065,6 @@
         },
         "introduction_description": {
           "name": "introduction_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_hero_heading": {
-          "name": "sponsors_hero_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_hero_description": {
-          "name": "sponsors_hero_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_sponsor_button_label": {
-          "name": "sponsors_sponsor_button_label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_network_heading": {
-          "name": "sponsors_network_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_network_description": {
-          "name": "sponsors_network_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_options_heading": {
-          "name": "sponsors_options_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_flexible_heading": {
-          "name": "sponsors_flexible_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_flexible_description": {
-          "name": "sponsors_flexible_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_learn_more_heading": {
-          "name": "sponsors_learn_more_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_contact_heading": {
-          "name": "sponsors_contact_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_contact_description": {
-          "name": "sponsors_contact_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_contact_email": {
-          "name": "sponsors_contact_email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sponsors_contact_button_label": {
-          "name": "sponsors_contact_button_label",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -2468,6 +2141,21 @@
           "method": "btree",
           "with": {}
         },
+        "pages_academics_content_idx": {
+          "name": "pages_academics_content_idx",
+          "columns": [
+            {
+              "expression": "academics_content_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "pages_metadata_metadata_image_idx": {
           "name": "pages_metadata_metadata_image_idx",
           "columns": [
@@ -2530,6 +2218,20 @@
         }
       },
       "foreignKeys": {
+        "pages_academics_content_id_content_sections_id_fk": {
+          "name": "pages_academics_content_id_content_sections_id_fk",
+          "tableFrom": "pages",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "academics_content_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "pages_metadata_image_id_media_id_fk": {
           "name": "pages_metadata_image_id_media_id_fk",
           "tableFrom": "pages",
@@ -4425,279 +4127,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "payload._pages_v_version_sponsors_option_groups_benefits": {
-      "name": "_pages_v_version_sponsors_option_groups_benefits",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "benefit": {
-          "name": "benefit",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_pages_v_version_sponsors_option_groups_benefits_order_idx": {
-          "name": "_pages_v_version_sponsors_option_groups_benefits_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_pages_v_version_sponsors_option_groups_benefits_parent_id_idx": {
-          "name": "_pages_v_version_sponsors_option_groups_benefits_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_pages_v_version_sponsors_option_groups_benefits_parent_id_fk": {
-          "name": "_pages_v_version_sponsors_option_groups_benefits_parent_id_fk",
-          "tableFrom": "_pages_v_version_sponsors_option_groups_benefits",
-          "tableTo": "_pages_v_version_sponsors_option_groups",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "payload._pages_v_version_sponsors_option_groups": {
-      "name": "_pages_v_version_sponsors_option_groups",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_pages_v_version_sponsors_option_groups_order_idx": {
-          "name": "_pages_v_version_sponsors_option_groups_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_pages_v_version_sponsors_option_groups_parent_id_idx": {
-          "name": "_pages_v_version_sponsors_option_groups_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_pages_v_version_sponsors_option_groups_parent_id_fk": {
-          "name": "_pages_v_version_sponsors_option_groups_parent_id_fk",
-          "tableFrom": "_pages_v_version_sponsors_option_groups",
-          "tableTo": "_pages_v",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "payload._pages_v_version_sponsors_related_links": {
-      "name": "_pages_v_version_sponsors_related_links",
-      "schema": "payload",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "href": {
-          "name": "href",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_pages_v_version_sponsors_related_links_order_idx": {
-          "name": "_pages_v_version_sponsors_related_links_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_pages_v_version_sponsors_related_links_parent_id_idx": {
-          "name": "_pages_v_version_sponsors_related_links_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_pages_v_version_sponsors_related_links_parent_id_fk": {
-          "name": "_pages_v_version_sponsors_related_links_parent_id_fk",
-          "tableFrom": "_pages_v_version_sponsors_related_links",
-          "tableTo": "_pages_v",
-          "schemaTo": "payload",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "payload._pages_v_version_faq": {
       "name": "_pages_v_version_faq",
       "schema": "payload",
@@ -5260,6 +4689,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "version_academics_content_id": {
+          "name": "version_academics_content_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_introduction_heading": {
           "name": "version_introduction_heading",
           "type": "varchar",
@@ -5268,84 +4703,6 @@
         },
         "version_introduction_description": {
           "name": "version_introduction_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_hero_heading": {
-          "name": "version_sponsors_hero_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_hero_description": {
-          "name": "version_sponsors_hero_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_sponsor_button_label": {
-          "name": "version_sponsors_sponsor_button_label",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_network_heading": {
-          "name": "version_sponsors_network_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_network_description": {
-          "name": "version_sponsors_network_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_options_heading": {
-          "name": "version_sponsors_options_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_flexible_heading": {
-          "name": "version_sponsors_flexible_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_flexible_description": {
-          "name": "version_sponsors_flexible_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_learn_more_heading": {
-          "name": "version_sponsors_learn_more_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_contact_heading": {
-          "name": "version_sponsors_contact_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_contact_description": {
-          "name": "version_sponsors_contact_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_contact_email": {
-          "name": "version_sponsors_contact_email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_sponsors_contact_button_label": {
-          "name": "version_sponsors_contact_button_label",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -5445,6 +4802,21 @@
           "columns": [
             {
               "expression": "version_template",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_pages_v_version_version_academics_content_idx": {
+          "name": "_pages_v_version_version_academics_content_idx",
+          "columns": [
+            {
+              "expression": "version_academics_content_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5569,6 +4941,20 @@
           "schemaTo": "payload",
           "columnsFrom": [
             "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_pages_v_version_academics_content_id_content_sections_id_fk": {
+          "name": "_pages_v_version_academics_content_id_content_sections_id_fk",
+          "tableFrom": "_pages_v",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "version_academics_content_id"
           ],
           "columnsTo": [
             "id"
@@ -10690,13 +10076,13 @@
           "name": "number",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "description": {
           "name": "description",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         }
       },
       "indexes": {
@@ -10753,6 +10139,436 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "payload.content_sections_academics_topics_sessions": {
+      "name": "content_sections_academics_topics_sessions",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "track": {
+          "name": "track",
+          "type": "f2f_session_track",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date": {
+          "name": "date",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_time": {
+          "name": "date_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "time": {
+          "name": "time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_slides": {
+          "name": "resources_slides",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_recording": {
+          "name": "resources_recording",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_code": {
+          "name": "resources_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "content_sections_academics_topics_sessions_order_idx": {
+          "name": "content_sections_academics_topics_sessions_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "content_sections_academics_topics_sessions_parent_id_idx": {
+          "name": "content_sections_academics_topics_sessions_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "content_sections_academics_topics_sessions_parent_id_fk": {
+          "name": "content_sections_academics_topics_sessions_parent_id_fk",
+          "tableFrom": "content_sections_academics_topics_sessions",
+          "tableTo": "content_sections_academics_topics",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload.content_sections_academics_topics": {
+      "name": "content_sections_academics_topics",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "content_sections_academics_topics_order_idx": {
+          "name": "content_sections_academics_topics_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "content_sections_academics_topics_parent_id_idx": {
+          "name": "content_sections_academics_topics_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "content_sections_academics_topics_parent_id_fk": {
+          "name": "content_sections_academics_topics_parent_id_fk",
+          "tableFrom": "content_sections_academics_topics",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload.content_sections_academics_faqs": {
+      "name": "content_sections_academics_faqs",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answer": {
+          "name": "answer",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "href": {
+          "name": "href",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_label": {
+          "name": "link_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "content_sections_academics_faqs_order_idx": {
+          "name": "content_sections_academics_faqs_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "content_sections_academics_faqs_parent_id_idx": {
+          "name": "content_sections_academics_faqs_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "content_sections_academics_faqs_parent_id_fk": {
+          "name": "content_sections_academics_faqs_parent_id_fk",
+          "tableFrom": "content_sections_academics_faqs",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload.content_sections_academics_team": {
+      "name": "content_sections_academics_team",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image": {
+          "name": "image",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_director": {
+          "name": "is_director",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "content_sections_academics_team_order_idx": {
+          "name": "content_sections_academics_team_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "content_sections_academics_team_parent_id_idx": {
+          "name": "content_sections_academics_team_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "content_sections_academics_team_parent_id_fk": {
+          "name": "content_sections_academics_team_parent_id_fk",
+          "tableFrom": "content_sections_academics_team",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "payload.content_sections": {
       "name": "content_sections",
       "schema": "payload",
@@ -10767,13 +10583,13 @@
           "name": "key",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "heading": {
           "name": "heading",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "description": {
           "name": "description",
@@ -10786,8 +10602,171 @@
           "type": "enum_content_sections_status",
           "typeSchema": "payload",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "default": "'draft'"
+        },
+        "academics_hero_eyebrow": {
+          "name": "academics_hero_eyebrow",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_hero_title": {
+          "name": "academics_hero_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_hero_title_continuation": {
+          "name": "academics_hero_title_continuation",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_hero_explore_label": {
+          "name": "academics_hero_explore_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_hero_archive_label": {
+          "name": "academics_hero_archive_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_heading": {
+          "name": "academics_introduction_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_description": {
+          "name": "academics_introduction_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_foundations_description": {
+          "name": "academics_introduction_foundations_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_frontiers_description": {
+          "name": "academics_introduction_frontiers_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_image": {
+          "name": "academics_introduction_image",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_introduction_image_alt": {
+          "name": "academics_introduction_image_alt",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_workshops_heading": {
+          "name": "academics_workshops_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_workshops_description": {
+          "name": "academics_workshops_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_workshops_notice": {
+          "name": "academics_workshops_notice",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_title": {
+          "name": "academics_kickoff_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_track": {
+          "name": "academics_kickoff_track",
+          "type": "f2f_kickoff_track",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_description": {
+          "name": "academics_kickoff_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_date": {
+          "name": "academics_kickoff_date",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_date_time": {
+          "name": "academics_kickoff_date_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_time": {
+          "name": "academics_kickoff_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_location": {
+          "name": "academics_kickoff_location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_resources_slides": {
+          "name": "academics_kickoff_resources_slides",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_resources_recording": {
+          "name": "academics_kickoff_resources_recording",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_kickoff_resources_code": {
+          "name": "academics_kickoff_resources_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_faq_heading": {
+          "name": "academics_faq_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_team_heading": {
+          "name": "academics_team_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "academics_team_notice": {
+          "name": "academics_team_notice",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -10802,6 +10781,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "_status": {
+          "name": "_status",
+          "type": "enum_content_sections_status",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
         }
       },
       "indexes": {
@@ -10837,6 +10824,1044 @@
         },
         "content_sections_created_at_idx": {
           "name": "content_sections_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "content_sections__status_idx": {
+          "name": "content_sections__status_idx",
+          "columns": [
+            {
+              "expression": "_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v_version_statistics": {
+      "name": "_content_sections_v_version_statistics",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_version_statistics_order_idx": {
+          "name": "_content_sections_v_version_statistics_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_statistics_parent_id_idx": {
+          "name": "_content_sections_v_version_statistics_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_version_statistics_parent_id_fk": {
+          "name": "_content_sections_v_version_statistics_parent_id_fk",
+          "tableFrom": "_content_sections_v_version_statistics",
+          "tableTo": "_content_sections_v",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v_version_academics_topics_sessions": {
+      "name": "_content_sections_v_version_academics_topics_sessions",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "track": {
+          "name": "track",
+          "type": "f2f_session_track",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date": {
+          "name": "date",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_time": {
+          "name": "date_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "time": {
+          "name": "time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_slides": {
+          "name": "resources_slides",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_recording": {
+          "name": "resources_recording",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resources_code": {
+          "name": "resources_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_version_academics_topics_sessions_order_idx": {
+          "name": "_content_sections_v_version_academics_topics_sessions_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_academics_topics_sessions_parent_id_idx": {
+          "name": "_content_sections_v_version_academics_topics_sessions_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_version_academics_topics_sessions_parent_id_fk": {
+          "name": "_content_sections_v_version_academics_topics_sessions_parent_id_fk",
+          "tableFrom": "_content_sections_v_version_academics_topics_sessions",
+          "tableTo": "_content_sections_v_version_academics_topics",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v_version_academics_topics": {
+      "name": "_content_sections_v_version_academics_topics",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_version_academics_topics_order_idx": {
+          "name": "_content_sections_v_version_academics_topics_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_academics_topics_parent_id_idx": {
+          "name": "_content_sections_v_version_academics_topics_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_version_academics_topics_parent_id_fk": {
+          "name": "_content_sections_v_version_academics_topics_parent_id_fk",
+          "tableFrom": "_content_sections_v_version_academics_topics",
+          "tableTo": "_content_sections_v",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v_version_academics_faqs": {
+      "name": "_content_sections_v_version_academics_faqs",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answer": {
+          "name": "answer",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "href": {
+          "name": "href",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "link_label": {
+          "name": "link_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_version_academics_faqs_order_idx": {
+          "name": "_content_sections_v_version_academics_faqs_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_academics_faqs_parent_id_idx": {
+          "name": "_content_sections_v_version_academics_faqs_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_version_academics_faqs_parent_id_fk": {
+          "name": "_content_sections_v_version_academics_faqs_parent_id_fk",
+          "tableFrom": "_content_sections_v_version_academics_faqs",
+          "tableTo": "_content_sections_v",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v_version_academics_team": {
+      "name": "_content_sections_v_version_academics_team",
+      "schema": "payload",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image": {
+          "name": "image",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_director": {
+          "name": "is_director",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_version_academics_team_order_idx": {
+          "name": "_content_sections_v_version_academics_team_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_academics_team_parent_id_idx": {
+          "name": "_content_sections_v_version_academics_team_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_version_academics_team_parent_id_fk": {
+          "name": "_content_sections_v_version_academics_team_parent_id_fk",
+          "tableFrom": "_content_sections_v_version_academics_team",
+          "tableTo": "_content_sections_v",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload._content_sections_v": {
+      "name": "_content_sections_v",
+      "schema": "payload",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_key": {
+          "name": "version_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_heading": {
+          "name": "version_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_description": {
+          "name": "version_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_status": {
+          "name": "version_status",
+          "type": "enum__content_sections_v_version_status",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        },
+        "version_academics_hero_eyebrow": {
+          "name": "version_academics_hero_eyebrow",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_hero_title": {
+          "name": "version_academics_hero_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_hero_title_continuation": {
+          "name": "version_academics_hero_title_continuation",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_hero_explore_label": {
+          "name": "version_academics_hero_explore_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_hero_archive_label": {
+          "name": "version_academics_hero_archive_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_heading": {
+          "name": "version_academics_introduction_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_description": {
+          "name": "version_academics_introduction_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_foundations_description": {
+          "name": "version_academics_introduction_foundations_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_frontiers_description": {
+          "name": "version_academics_introduction_frontiers_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_image": {
+          "name": "version_academics_introduction_image",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_introduction_image_alt": {
+          "name": "version_academics_introduction_image_alt",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_workshops_heading": {
+          "name": "version_academics_workshops_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_workshops_description": {
+          "name": "version_academics_workshops_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_workshops_notice": {
+          "name": "version_academics_workshops_notice",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_title": {
+          "name": "version_academics_kickoff_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_track": {
+          "name": "version_academics_kickoff_track",
+          "type": "f2f_kickoff_track",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_description": {
+          "name": "version_academics_kickoff_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_date": {
+          "name": "version_academics_kickoff_date",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_date_time": {
+          "name": "version_academics_kickoff_date_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_time": {
+          "name": "version_academics_kickoff_time",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_location": {
+          "name": "version_academics_kickoff_location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_resources_slides": {
+          "name": "version_academics_kickoff_resources_slides",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_resources_recording": {
+          "name": "version_academics_kickoff_resources_recording",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_kickoff_resources_code": {
+          "name": "version_academics_kickoff_resources_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_faq_heading": {
+          "name": "version_academics_faq_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_team_heading": {
+          "name": "version_academics_team_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_academics_team_notice": {
+          "name": "version_academics_team_notice",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version__status": {
+          "name": "version__status",
+          "type": "enum__content_sections_v_version_status",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "latest": {
+          "name": "latest",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_content_sections_v_parent_idx": {
+          "name": "_content_sections_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_version_key_idx": {
+          "name": "_content_sections_v_version_version_key_idx",
+          "columns": [
+            {
+              "expression": "version_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_version_updated_at_idx": {
+          "name": "_content_sections_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_version_created_at_idx": {
+          "name": "_content_sections_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_version_version__status_idx": {
+          "name": "_content_sections_v_version_version__status_idx",
+          "columns": [
+            {
+              "expression": "version__status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_created_at_idx": {
+          "name": "_content_sections_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_updated_at_idx": {
+          "name": "_content_sections_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_content_sections_v_latest_idx": {
+          "name": "_content_sections_v_latest_idx",
+          "columns": [
+            {
+              "expression": "latest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_content_sections_v_parent_id_content_sections_id_fk": {
+          "name": "_content_sections_v_parent_id_content_sections_id_fk",
+          "tableFrom": "_content_sections_v",
+          "tableTo": "content_sections",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "payload.proofs": {
+      "name": "proofs",
+      "schema": "payload",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_proofs_status",
+          "typeSchema": "payload",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "proofs_updated_at_idx": {
+          "name": "proofs_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "proofs_created_at_idx": {
+          "name": "proofs_created_at_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -11083,6 +12108,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "proofs_id": {
+          "name": "proofs_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -11295,6 +12326,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "payload_locked_documents_rels_proofs_id_idx": {
+          "name": "payload_locked_documents_rels_proofs_id_idx",
+          "columns": [
+            {
+              "expression": "proofs_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11459,6 +12505,20 @@
           "schemaTo": "payload",
           "columnsFrom": [
             "content_sections_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_proofs_fk": {
+          "name": "payload_locked_documents_rels_proofs_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "proofs",
+          "schemaTo": "payload",
+          "columnsFrom": [
+            "proofs_id"
           ],
           "columnsTo": [
             "id"
@@ -12608,8 +13668,40 @@
         "published"
       ]
     },
+    "payload.f2f_session_track": {
+      "name": "f2f_session_track",
+      "schema": "payload",
+      "values": [
+        "Foundations",
+        "Frontiers"
+      ]
+    },
     "payload.enum_content_sections_status": {
       "name": "enum_content_sections_status",
+      "schema": "payload",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
+    "payload.f2f_kickoff_track": {
+      "name": "f2f_kickoff_track",
+      "schema": "payload",
+      "values": [
+        "Foundations",
+        "Frontiers"
+      ]
+    },
+    "payload.enum__content_sections_v_version_status": {
+      "name": "enum__content_sections_v_version_status",
+      "schema": "payload",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
+    "payload.enum_proofs_status": {
+      "name": "enum_proofs_status",
       "schema": "payload",
       "values": [
         "draft",
@@ -12645,6 +13737,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "303ce99c-58cd-4be9-8a02-7138e78fc86c",
+  "id": "055a8399-c40e-4196-862a-2f54851dd14c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

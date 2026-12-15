@@ -25,7 +25,6 @@ area responsible for the record, not a code owner or access-control role.
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
-| `content-sections` | No current Home reads | Legacy impact content retained for import | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
 seeded. Wishlist papers, podcasts, hosted article bodies, and individual
@@ -39,19 +38,17 @@ the collection](Payload.md#editor-permissions) to read drafts or write.
 
 | Slug | Stable identity | Fields and relationships |
 | --- | --- | --- |
-| `pages` | `slug`, one record per fixed `template` | Title, introduction, FAQ, SEO metadata, sponsorship packages, and ordered selections of events, projects, posts, careers, startups, partners, and people |
+| `pages` | `slug`, one record per fixed `template` | Title, page-specific content, SEO metadata, sponsorship packages, and people selections |
 | `events` | `slug` | Kind, summary, machine dates or a legacy display date, venue, registration and card destination links, instructor, tags, learning goals, resources, schedule; speaker role and sponsor tier stay on the relationship |
 | `projects` | `slug` | Name, description, category, image, repository URL, destination URL |
 | `posts` | external URL and `slug` | External article title, author byline, publication date, image; no hosted body |
-| `partners` | `slug` | Organization name, website, logo, **Show on Home**; tiers and placement stay on page/event relationships |
+| `partners` | `slug` | Organization name, website, logo, **Show on Home**; event sponsorship tiers stay on event relationships |
 | `people` | `slug` | Public name, bio, photo, profile URL; team/event roles stay on relationships |
 | `careers` | `slug` | Title, department, division, description, application URL, open/close dates; no applicant fields |
 | `startups` | `slug` | Name, description, logo, website; no individual route |
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-Editors with the `content-sections` role see the transitional Content Sections
-collection under **Operations**.
 
 ## Media and document rules
 
@@ -94,8 +91,8 @@ is absent. Re-running it reports existing records and never overwrites editor
 changes. It does not delete records and never reads `applicants.json`.
 
 The [general seed](../../client/src/cms/seed-public-content.ts) imports
-shared records, page introductions, featured event relationships, the legacy
-`home-impact` section and site settings. The [Home import](../../client/src/cms/seeds/seed-home.ts)
+shared records, page introductions, featured event relationships,
+Academics content and site settings. The [Home import](../../client/src/cms/seeds/seed-home.ts)
 creates the eight Home sections, including the FAQ, as a draft. Publishing
 that draft is a separate editorial step.
 

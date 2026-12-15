@@ -25,6 +25,9 @@ const placeholders = {
 // connection-string query overrides and a key from the wrong Supabase project.
 for (const [name, mode, env, exitCode] of [
   ["testing credentials work in CI", "ci", credentials(testing), 0],
+  ["Preview migrations accept testing credentials", "testing", credentials(testing), 0],
+  ["Preview migrations reject production credentials", "testing", credentials(production), 1],
+  ["Preview migrations reject build placeholders", "testing", placeholders, 1],
   ["production credentials work only in production", "production", credentials(production), 0],
   ["existing production TLS mode is accepted", "production", { ...credentials(production), PAYLOAD_DATABASE_URI: credentials(production).PAYLOAD_DATABASE_URI + "?sslmode=require" }, 0],
   ["disabling TLS is rejected", "ci", { ...credentials(testing), PAYLOAD_DATABASE_URI: credentials(testing).PAYLOAD_DATABASE_URI + "?sslmode=disable" }, 1],
