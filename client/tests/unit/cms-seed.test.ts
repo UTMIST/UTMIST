@@ -360,6 +360,33 @@ describe("Payload public content seed", () => {
     )?.data).toMatchObject(draftPage);
   });
 
+  it("seeds the Sponsors redesign alongside the priced packages and preserves editor selections on rerun", async () => {
+    const fake = createFakePayload();
+    await seedPublicContent(fake.payload);
+    const page = fake.records.find(
+      ({ collection, data }) => collection === "pages" && data.slug === "sponsors",
+    )?.data;
+    const content = page?.sponsors as {
+      optionGroups: { name: string }[];
+      contactEmail: string;
+      relatedLinks: { href: string }[];
+    };
+
+    expect(content.optionGroups.map(({ name }) => name)).toEqual([
+      "Hiring", "Events", "Projects", "Visibility", "Access",
+    ]);
+    expect(content.relatedLinks.map(({ href }) => href)).toEqual(["/projects", "/events"]);
+    expect(page?.sponsorshipPackages).toHaveLength(4);
+    expect(page?.partners).toBeUndefined();
+
+    content.contactEmail = "custom@example.com";
+    const partners = [{ partner: 123 }];
+    Object.assign(page!, { partners });
+    await seedPublicContent(fake.payload);
+    expect(content.contactEmail).toBe("custom@example.com");
+    expect(page?.partners).toEqual(partners);
+  });
+
   it("creates stable kebab-case identifiers", () => {
     expect(slugify("AI Squared & ML: Research!")).toBe(
       "ai-squared-ml-research",

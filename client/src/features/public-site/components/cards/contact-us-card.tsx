@@ -3,7 +3,9 @@
 import "@/styles/sponsors.css";
 import { useState } from "react";
 
-export default function ContactUsCard() {
+export default function ContactUsCard({ heading, description, destination }: {
+  heading: string; description: string; destination: string;
+}) {
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -25,7 +27,7 @@ export default function ContactUsCard() {
     const { email, message } = formData;
     const subject = encodeURIComponent(`Message from ${email}`);
     const body = encodeURIComponent(message);
-    const mailtoLink = `mailto:utorontomist@gmail.com?subject=${subject}&body=${body}`;
+    const mailtoLink = `mailto:${destination}?subject=${subject}&body=${body}`;
 
     window.location.href = mailtoLink;
   };
@@ -35,11 +37,8 @@ export default function ContactUsCard() {
       {/* Left column with gradient background */}
       <div className="contact-left">
         <div>
-          <h2 className="text-3xl font-bold text-gray-800 mb-4">Get in touch with us right here</h2>
-          <p className="text-gray-700">
-            If you have any questions, feel free to reach us here and we will 
-            schedule a call with you as soon as possible.
-          </p>
+          <h2 className="text-3xl font-bold text-gray-800 mb-4">{heading}</h2>
+          <p className="text-gray-700">{description}</p>
         </div>
       </div>
       

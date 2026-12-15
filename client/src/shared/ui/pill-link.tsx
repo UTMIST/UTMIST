@@ -9,6 +9,7 @@ interface PillLinkProps {
   href: string;
   children: ReactNode;
   tone?: "light" | "dark";
+  direction?: "right" | "down";
   className?: string;
   target?: "_blank";
   ariaLabel?: string;
@@ -19,27 +20,13 @@ export function PillLink({
   href,
   children,
   tone = "light",
+  direction = "right",
   className,
   target,
   ariaLabel,
 }: PillLinkProps) {
-  const content = (
-    <>
-      {children}
-      <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-        <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className="size-5" />
-      </span>
-    </>
-  );
-  const destination = target ? (
-    <a href={href} target={target} rel="noopener noreferrer" aria-label={ariaLabel}>
-      {content}
-    </a>
-  ) : (
-    <Link href={href} aria-label={ariaLabel}>
-      {content}
-    </Link>
-  );
+  // Native fragment navigation moves keyboard focus to a focusable target.
+  const LinkElement = target || href.startsWith("#") ? "a" : Link;
 
   return (
     <Button asChild variant="outline" size="sm" data-ui-tone={tone}
@@ -50,7 +37,17 @@ export function PillLink({
           : "border-[var(--border-brand)] text-primary hover:bg-[var(--surface-hover)]",
         className,
       )}>
-      {destination}
+      <LinkElement
+        href={href}
+        target={target}
+        rel={target ? "noopener noreferrer" : undefined}
+        aria-label={ariaLabel}
+      >
+        {children}
+        <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--pill-link-accent,var(--secondary))]">
+          <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className={cn("size-5", direction === "down" && "rotate-90")} />
+        </span>
+      </LinkElement>
     </Button>
   );
 }

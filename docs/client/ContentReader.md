@@ -13,9 +13,10 @@ fallback. Eligible requests call `connection()` before evaluating the flag,
 so published edits and flag changes are observed after a reload without a
 rebuild. Flag Off never opens a Payload connection.
 
-Once selected, missing, invalid or unavailable CMS content raises an explicit
-error. There is no automatic fixture fallback. Provider failures fail the
-availability flag closed. Feature loaders must not duplicate this policy.
+A missing, invalid or unavailable record raises an error by default. Home
+allows bundled content during local development. Academics allows it locally
+and in Preview. The server logs the page and reason for each fallback.
+Provider failures still fail the availability flag closed.
 
 ```ts
 import { readCmsContent, payloadPageReader } from "@/shared/lib/server";
@@ -25,37 +26,31 @@ return readCmsContent({
   definition: homePageDefinition,
   fallback: homePageContent,
   reader: payloadPageReader,
+  fallbackOnError: "local",
 });
 ```
 
-The optional reader selects the collection adapter, not a new environment or
-flag policy. Omit it for `content-sections`. Use `payloadPageReader` for Home
-and `payloadCareersPageReader` for Careers. The Careers adapter resolves the
-published, editor-ordered `careerListings` relationship against published
-Careers documents. All adapters return the same `ContentReader` result
-contract and initialize Payload lazily. Only the Payload connection pool is
-reused; content is queried anew.
+Use `payloadPageReader` for Home and `payloadCareersPageReader` for Careers.
+The Careers adapter loads published roles in the order editors set in
+`careerListings`. Both adapters initialize Payload lazily and query content
+on each read.
 
 ## Collections and access
 
 | Adapter | Identifier | Published filter |
 | --- | --- | --- |
-| Default section reader | `content-sections.key` | `status: published` |
 | `payloadPageReader` | `pages.slug` | `_status: published`, `draft: false` |
 | `payloadCareersPageReader` | `pages.slug` and related `careers.id` | Both collections: `_status: published`, `draft: false` |
 
-Both use `overrideAccess: false` and no request, user or editor
+The reader uses `overrideAccess: false` and no request, user or editor
 cookie. The Home adapter populates published event relationships and queries
 partners marked **Show on Home** with their published logos. Editor sessions cannot influence public page reads. The separate
 `CMS-Access` endpoint gate protects REST, GraphQL and editor actions; the
 collection access rules continue to enforce permissions when that gate is On.
 
-Pages has native versions/drafts. Saving a draft retains the last published
-page. Section records retain their original single-status workflow; changing
-a section to Draft removes it from public reads. Their schema supports heading,
-optional description, and optional statistics. Feature schemas can require
-additional fields. The homepage now uses Pages; `home-impact` section records
-are retained for review and no longer consumed by either homepage layout.
+Pages has native drafts and version history. Saving a draft retains the last
+published page. Home Impact and Academics are edited on their respective page
+records.
 
 ## Validation contract
 

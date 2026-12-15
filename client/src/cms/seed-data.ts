@@ -8,13 +8,14 @@ import {
   upcomingEvents,
 } from "../features/events/api/events.ts";
 import { homeContent } from "../features/public-site/data/home-content.ts";
-import { homeImpactContentData } from "../features/public-site/data/home-impact-content.ts";
+import sponsorsRedesign from "../features/public-site/data/sponsors-redesign.json" with { type: "json" };
 
 export const PUBLIC_SEED_SOURCES = [
   "src/assets/careers.json",
   "src/assets/posts.json",
   "src/assets/projects.json",
   "src/assets/sponsors.json",
+  "src/features/public-site/data/sponsors-redesign.json",
   "src/features/events/api/events.ts",
   "src/features/public-site/data/home-content.ts",
   "src/features/public-site/data/home-impact.ts",
@@ -27,7 +28,6 @@ export const seedSourceData = {
   careers,
   events: [...upcomingEvents, ...pastEvents],
   homeContent,
-  homeImpactContent: homeImpactContentData,
   posts: postsJson.posts,
   projects,
   sponsorshipPackages,
@@ -131,11 +131,7 @@ export const pageSeedData = [
     title: "Sponsors",
     slug: "sponsors",
     template: "sponsors",
-    introduction: {
-      heading: "Let's Work Together",
-      description:
-        "Support UTMIST and gain access to student talent, networking opportunities, and nationwide visibility.",
-    },
+    ...sponsorsRedesign,
     sponsorshipPackages: sponsorshipPackages.map((item) => ({
       name: item.category,
       price: Number(item.price),
