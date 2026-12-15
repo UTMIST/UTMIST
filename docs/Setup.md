@@ -12,8 +12,8 @@ embedded Payload route group. There is no separate backend service to run.
 
 ### Node.js 24
 
-The project is pinned to **Node 24**, the version Vercel builds and runs the
-site on. Older versions fail in ways that do not name the real cause — Next 16
+Use **Node 24.22.3 or a newer 24.x patch**. Payload requires at least
+24.22.3 on the Node 24 line. Older versions fail in ways that do not name the real cause — Next 16
 refuses to start, and Jest crashes inside its own config loader. `npm install`
 will stop you before you get that far.
 
@@ -33,7 +33,7 @@ No version manager? Install Node 24 LTS from
 [nodejs.org](https://nodejs.org/). Then confirm:
 
 ```bash
-node -v          # must print v24.x
+node -v          # must print v24.22.3 or a newer v24.x
 ```
 
 ### Operating system
@@ -151,7 +151,7 @@ organized and how to add tests.
 
 You are on the wrong Node version. This is the error working correctly — it is
 telling you up front instead of letting Next or Jest fail confusingly later.
-Switch to Node 24 (see [Prerequisites](#nodejs-24)) and re-run.
+Switch to the pinned Node 24 patch (see [Prerequisites](#nodejs-24)) and re-run.
 
 **`Missing Supabase environment variables. Please check your .env file.`**
 
