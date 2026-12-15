@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createMistyServerClient } from "../supabase/misty";
 import { z } from "zod";
 import { createClient } from "../supabase/server";
 import { getMistyClientIp, getMistyGateway, invalidMistyChallenge, MistyLinkError, mistyUnavailable } from "./misty-gateway";
@@ -72,14 +72,7 @@ async function getChallengeSession() {
 }
 
 function getLinkTable() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_MISTY_SECRET_KEY;
-  if (!url || !key) throw mistyUnavailable();
-
-  return createSupabaseClient<MistyDatabase>(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(5000) }) },
-  }).from("website_misty_links");
+  return createMistyServerClient<MistyDatabase>().from("website_misty_links");
 }
 
 async function readLink(table: ReturnType<typeof getLinkTable>, userId: string) {
@@ -118,17 +111,36 @@ export async function getMistyMembership(): Promise<MistyMembership> {
   }
 }
 
+async function verifiedLink() {
+  const { userId } = await getWebsiteSession();
+  const link = await readLink(getLinkTable(), userId);
+  if (!link?.person_id) return null;
+  const gateway = getMistyGateway();
+  if (link.issuer !== gateway.issuer) return null;
+  return { userId, personId: link.person_id, gateway };
+}
+
 /** Resolve current CMS grants from the verified website session and stored link. */
 export async function getMistyCmsAccess() {
   try {
     if (!(await evaluateFlag("CMS-Access"))) return null;
-    const { userId } = await getWebsiteSession();
-    const link = await readLink(getLinkTable(), userId);
-    if (!link?.person_id) return null;
-    const gateway = getMistyGateway();
-    if (link.issuer !== gateway.issuer) return null;
-    const { active, roles } = await gateway.cmsAccess(link.person_id);
-    return active ? { userId, roles } : null;
+    const link = await verifiedLink();
+    if (!link) return null;
+    const { active, roles } = await link.gateway.cmsAccess(link.personId);
+    return active ? { userId: link.userId, roles } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getMistyRecruitmentAccess() {
+  try {
+    if (!(await evaluateFlag("MISTMatch"))) return null;
+    const link = await verifiedLink();
+    if (!link) return null;
+    const { active, review, manage_postings } = await link.gateway.recruitmentAccess(link.personId);
+    if (!active || !(review.length || manage_postings.length)) return null;
+    return { userId: link.userId, review, managePostings: manage_postings };
   } catch {
     return null;
   }

@@ -27,8 +27,9 @@ export interface RecruitmentFixtureSeed {
   bookings: readonly InterviewBooking[];
 }
 
-const engineeringId = recruitmentId("department", "engineering");
-const academicsId = recruitmentId("department", "academics");
+// Synthetic department UUIDs allow the same grant checks as live postings.
+const engineeringId = recruitmentId("department", "00000000-0000-4000-8000-000000000101");
+const academicsId = recruitmentId("department", "00000000-0000-4000-8000-000000000102");
 const candidateAliceId = recruitmentId("user", "candidate-alice");
 const candidateBobId = recruitmentId("user", "candidate-bob");
 const candidateCaseyId = recruitmentId("user", "candidate-casey");

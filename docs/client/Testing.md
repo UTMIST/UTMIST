@@ -206,7 +206,7 @@ Set `mockGetCurrentUser.mockResolvedValue(null)` in `beforeEach` so unauthentica
 Server components like
 [`src/features/recruitment/pages/admin.tsx`](../../client/src/features/recruitment/pages/admin.tsx)
 (re-exported as the shell at `src/app/(frontend)/admin/page.tsx`) are `async function`s
-that `await requireAdmin()` (or another guard from `@/shared/lib/server`,
+that `await requireAdmin("analytics")` (or another guard from `@/shared/lib/server`,
 which calls `redirect()` internally when the check fails). Test them by:
 
 1. Mocking the Supabase call the guard makes, and `redirect`, so you can
@@ -237,6 +237,10 @@ jest.mock('@/shared/lib/supabase/server', () => ({
   })),
 }));
 
+jest.mock('@/shared/lib/auth/misty-membership', () => ({
+  getMistyCmsAccess: async () => ({ userId: 'u1', roles: ['analytics'] }),
+}));
+
 // Keep the real guards and isolate them from unrelated server dependencies.
 jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/auth/guards'));
 
@@ -254,9 +258,9 @@ it('redirects a signed-out visitor', async () => {
   await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
 });
 
-it('renders the dashboard for an admin', async () => {
+it('renders the dashboard for an analytics grantee', async () => {
   mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
-  mockSingle.mockResolvedValue({ data: { id: 'u1', admin: true }, error: null });
+  mockSingle.mockResolvedValue({ data: { id: 'u1' }, error: null });
   render(await AdminPage());
   expect(screen.getByTestId('admin-client')).toBeInTheDocument();
 });

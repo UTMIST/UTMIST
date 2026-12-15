@@ -5,6 +5,7 @@ do $$ begin
   if to_regnamespace('auth') is not null or to_regclass('public."user"') is not null then
     raise exception 'Use an empty disposable database';
   end if;
+  if not exists (select from pg_roles where rolname = 'service_role') then create role service_role bypassrls; end if;
   if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
   if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
 end $$;
@@ -26,7 +27,7 @@ create table public."Jobs" (
   id uuid primary key default gen_random_uuid(), job_title text not null,
   created_at timestamptz default now(), description text not null, questions jsonb
 );
-create table public."Applicants" (job_id uuid references public."Jobs"(id));
+create table public."Applicants" ("jobID" uuid references public."Jobs"(id));
 grant all on public."user", public."Jobs" to anon, authenticated;
 alter table public."user" enable row level security;
 create policy "Users can view own record" on public."user" for select using (auth.uid() = id);
@@ -37,6 +38,11 @@ alter table public."Jobs" enable row level security;
 create policy "Authenticated Access" on public."Jobs" for all to authenticated
   using (exists (select 1 from public."user" where id = auth.uid() and admin))
   with check (exists (select 1 from public."user" where id = auth.uid() and admin));
+
+alter table public."Applicants" enable row level security;
+grant all on public."Applicants" to authenticated;
+create policy "Admin Access" on public."Applicants" for all to authenticated
+  using (exists (select 1 from public."user" where id = auth.uid() and admin));
 
 insert into public."user" (id, name, admin) values
   ('00000000-0000-4000-8000-000000000001','Candidate',false),
@@ -55,7 +61,7 @@ begin
 end $$;
 
 select pg_temp.expect((select count(*) = 1 from public."Applicants" a join public."Jobs" j
-  on j.id = a.job_id where j.questions = '{"legacy":"question"}' and j.status = 'draft'),
+  on j.id = a."jobID" where j.questions = '{"legacy":"question"}' and j.status = 'draft'),
   'existing job, legacy questions, and applicant relationship survive');
 
 select pg_temp.expect(not public.valid_recruitment_destination('https://999.999.999.999/apply')
@@ -69,7 +75,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 update public."user" set name = 'New name', phone = '555-0100';
 select pg_temp.expect((select count(*) = 1 and min(name) = 'New name' from public."user"),
   'candidate reads and updates own row only');
-select pg_temp.expect(not has_column_privilege(current_user, 'public.user', 'admin', 'UPDATE')
+select pg_temp.expect(not exists (select from information_schema.columns where table_schema = 'public' and table_name = 'user' and column_name = 'admin')
   and not has_column_privilege(current_user, 'public.user', 'id', 'UPDATE')
   and not has_table_privilege(current_user, 'public.user', 'INSERT')
   and not has_table_privilege(current_user, 'public.recruitment_departments', 'INSERT'),
@@ -77,6 +83,11 @@ select pg_temp.expect(not has_column_privilege(current_user, 'public.user', 'adm
 select pg_temp.expect((select count(*) = 0 from public."Jobs"), 'candidate cannot read draft');
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
 select pg_temp.expect((select name = 'Editor' from public."user"), 'other profile preserved');
+select pg_temp.expect(not has_table_privilege(current_user, 'public."Jobs"', 'UPDATE')
+  and not has_table_privilege(current_user, 'public."Applicants"', 'SELECT')
+  and not has_function_privilege(current_user, 'public.edit_recruitment_posting(uuid,uuid[],jsonb)', 'EXECUTE'),
+  'former admin cannot edit postings or read applicants directly');
+reset role;
 update public."Jobs" set department_id = '00000000-0000-4000-8000-000000000003';
 select pg_temp.expect((select questions = '{"legacy":"question"}' and status = 'draft'
   from public."Jobs"), 'assigning a department preserves unpublished legacy content');
@@ -108,9 +119,39 @@ begin
   exception when check_violation then null; end;
 end $$;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-with edits as (update public."Jobs" set summary = 'member edit' returning id)
-select pg_temp.expect(count(*) = 0, 'ordinary member cannot edit an open job') from edits;
+insert into public.recruitment_departments values ('00000000-0000-4000-8000-000000000005','Engineering');
+set local role service_role;
+select pg_temp.expect(not exists(select from public.edit_recruitment_posting(
+  '00000000-0000-4000-8000-000000000004', '{00000000-0000-4000-8000-000000000005}', '{"summary":"other"}')),
+  'a grant for another source department cannot edit the job');
+select pg_temp.expect(not exists(select from public.edit_recruitment_posting(
+  '00000000-0000-4000-8000-000000000004', '{00000000-0000-4000-8000-000000000003}',
+  '{"department_id":"00000000-0000-4000-8000-000000000005"}')),
+  'transfers require both departments');
+select pg_temp.expect(exists(select from public.edit_recruitment_posting(
+  '00000000-0000-4000-8000-000000000004', '{00000000-0000-4000-8000-000000000003}', '{"summary":"new summary"}')),
+  'authorized posting updates work');
+select pg_temp.expect((select summary = 'new summary' and job_title = 'Researcher' from public."Jobs"
+  where id = '00000000-0000-4000-8000-000000000004'), 'partial edits preserve other fields');
+do $$
+declare
+  allowed uuid[] := '{00000000-0000-4000-8000-000000000003,00000000-0000-4000-8000-000000000005}';
+  patch jsonb;
+begin
+  foreach patch in array array[
+    '{"department_id":"00000000-0000-4000-8000-000000000005"}'::jsonb,
+    '{"questions":[{"id":"why","prompt":"Changed?","required":true}]}'::jsonb
+  ] loop
+    begin
+      perform public.edit_recruitment_posting('00000000-0000-4000-8000-000000000004', allowed, patch);
+      raise exception 'Existing applications lost department or question context';
+    exception when sqlstate 'PT409' then null; end;
+  end loop;
+  perform pg_temp.expect(exists(select from public.edit_recruitment_posting(
+    (select id from public."Jobs" where job_title = 'future'), allowed,
+    '{"department_id":"00000000-0000-4000-8000-000000000005"}')),
+    'a manager of both departments can move a job with no applicants');
+end $$;
 set local role anon;
 select pg_temp.expect((select count(*) = 1 from public."Jobs"), 'public table reads respect the window');
 select pg_temp.expect((select count(*) = 1 and min(department->>'name') = 'Academics'

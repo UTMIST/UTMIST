@@ -26,14 +26,14 @@ Members sign in at `/auth` with email and password. The
 [browser helper](src/shared/lib/auth/client.ts) calls Supabase and posts the
 session to `/api/auth/set-cookie`. The [callback](src/features/members/api/auth-callback.ts)
 exchanges confirmation and recovery codes for a session. The `user` table
-stores the corresponding website profile and its `admin` flag.
+stores the website profile. Misty owns staff permissions.
 
 ### Two layers of protection
 
 [Session middleware](src/shared/lib/supabase/middleware.ts) redirects signed-out
 visitors to `/auth` for paths starting with `/dashboard`, `/api`, `/admin` or
-`/applicants`. The exception is `/api/auth/misty`, which checks its own session
-and returns JSON. Middleware does not distinguish members from admins.
+`/applicants`. The Misty and recruitment profile and posting routes handle access
+directly. Middleware cannot verify Misty grants.
 
 Use the [server guards](src/shared/lib/auth/guards.ts) from `@/shared/lib/server`
 where the data is read.
@@ -41,15 +41,17 @@ where the data is read.
 | Access needed | Server component | Route handler |
 | --- | --- | --- |
 | Website profile | `requireUser()` | `getCurrentUser()` |
-| Website admin | `requireAdmin()` | `getAdminUser()` |
+| Applicant review | `requireAdmin("review")` | `getAdminUser("review")` |
+| Posting edits | — | `getAdminUser("managePostings")` |
+| Analytics | `requireAdmin("analytics")` | `getAdminUser("analytics")` |
 
 The component guards redirect to `/auth` on failure. The handler helpers
 return `null`, which the handler must handle before returning any data.
 
-**Every surface exposing applicant data requires `requireAdmin()` in a server
-component or `getAdminUser()` in a route handler.** Cover both signed-out and
-non-admin requests in tests. A feature flag, Misty link or dynamic rendering
-marker cannot establish admin access. See the [auth guide](../docs/client/auth/Architecture.md).
+**Every staff surface exposing applicant data requires a current review grant
+for the applicant's department.** Enforce the grant on the server before
+returning records, counts or attachments. Test signed-out and cross-department
+requests. See the [auth guide](../docs/client/auth/Architecture.md).
 
 ## Server-side logic
 
@@ -60,7 +62,7 @@ The [frontend API](src/app/(frontend)/api/) runs in the same Next.js process.
 | `POST /api/auth/set-cookie`, `POST /api/auth/signout` | [Establish](src/features/members/api/set-cookie.ts) or [clear](src/features/members/api/signout.ts) a session |
 | `GET`, `POST /api/auth/misty` | [Check membership, link or unlink a Misty account](../docs/client/auth/Misty.md) |
 | `POST /api/apply` | [Validate application fields](src/features/recruitment/api/apply.ts). A successful response does not persist the submission. |
-| `GET /api/applications` | [Filter and paginate sample records](src/features/recruitment/api/applications.ts) for admins |
+| `GET /api/applications` | [Filter and paginate sample records](src/features/recruitment/api/applications.ts) for reviewers within their departments |
 | `POST /api/drive_upload` | [Upload a signed-in user's résumé to Google Drive](src/features/recruitment/api/drive-upload.ts) |
 | `GET /api/umami/overview` | [Analytics for the admin dashboard](../docs/client/pages/Admin.md) |
 

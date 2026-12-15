@@ -19,7 +19,7 @@ import { createFixtureRecruitmentAdapter } from "@/features/recruitment/adapters
 The fixture and eventual live implementation both implement
 `RecruitmentAdapter`. UI code chooses between implementations at composition
 time with `selectRecruitmentAdapter`; a feature flag is not an authorization
-boundary. Live handlers still need `requireAdmin()` / `getAdminUser()` and
+boundary. Live handlers still need `requireAdmin("review")` / `getAdminUser("review")` and
 department scoping before they return applicant data.
 
 ## Identifiers and ownership
@@ -165,7 +165,7 @@ and [#298](https://github.com/UTMIST/UTMIST/issues/298).
 | `PATCH /api/recruitment/profile` | Accepts a nonempty subset of `name`, `phone`, `year`, `location`, and `education`. Omitting a field preserves its value. Unknown keys are rejected. |
 | `GET /api/recruitment/postings` | Lists public postings in closing-time order. The opening instant is inclusive and the closing instant exclusive. |
 | `GET /api/recruitment/postings/[id]` | Returns a public posting, or 404 if it is missing or outside the publication window. |
-| `PATCH /api/recruitment/postings/[id]` | Admins update one or more fields on an existing job. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
+| `PATCH /api/recruitment/postings/[id]` | Posting managers update an existing job in a granted department. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
 
 Use ISO timestamps with offsets, a configured HTTPS application URL, and an
 array of questions with unique IDs, prompts, and boolean `required` flags.
@@ -175,16 +175,27 @@ the website's department pages. Authorized database maintainers can provision
 additional hiring departments independently of public pages.
 
 The migration preserves job IDs, questions, and existing applicant foreign
-keys. Admins supply the missing posting metadata and confirm the application
-destination before opening an old job. The account signup trigger still creates
+keys. A database maintainer must assign a department to an unclassified
+legacy draft before a manager can edit it. The signup trigger still creates
 the user's profile. Candidate writes use column grants and own-row policies.
-Staff posting writes use both the website admin guard and the existing Jobs
-admin policy. Cross-department access to applicant records belongs to
-[#379](https://github.com/UTMIST/UTMIST/issues/379).
+
+The migration removes the website admin column and its policies on profiles,
+jobs and applicants. Browser roles cannot edit jobs or read applicant rows
+directly. Only the server invokes `edit_recruitment_posting` with current
+Misty `manage_postings` grants. The function locks the job and checks ownership
+and any destination department together. An inaccessible source returns 404.
+Missing grants or a forbidden destination return 403. Once applications exist,
+department and question changes return 409 to preserve reviewer access and
+historical answers.
+
+Deploy the [Misty grant service](../auth/Misty.md#staff-permissions) and
+provision the matching keys first. Back up the target before applying the
+migration. Review dependencies and coordinate the website rollout because
+older versions rely on the removed column. No grants are copied automatically.
 
 Run the database regression against a fresh disposable PostgreSQL 15+ database
 as its local administrator. It creates a synthetic baseline, applies the
-migration, and checks candidate, admin, and anonymous access.
+migration, and checks candidate, server, former admin and anonymous access.
 
 ```sh
 psql -X -d recruitment_test -f client/tests/postgres/recruitment_profiles_and_postings.sql

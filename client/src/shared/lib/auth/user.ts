@@ -1,4 +1,4 @@
-import type { UserProfile } from "@/shared/lib/auth/types";
+import { PROFILE_COLUMNS, type UserProfile } from "@/shared/lib/auth/types";
 import { supabase } from "@/shared/lib/supabase/client";
 
 /**
@@ -12,7 +12,7 @@ export const getUserById = async (
   try {
     const { data: profileData, error: profileError } = await supabase
       .from("user")
-      .select("*")
+      .select(PROFILE_COLUMNS)
       .eq("id", userId)
       .single();
 
@@ -40,7 +40,6 @@ export const getUserById = async (
       discord: profileData.discord || "",
       calendly: profileData.calendly || "",
       year: profileData.year || "",
-      admin: profileData.admin ?? false,
       resume_upload: profileData.resume_upload || null,
       created_at: profileData.created_at,
       updated_at: profileData.updated_at,

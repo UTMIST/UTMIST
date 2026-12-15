@@ -33,6 +33,12 @@ const profileColumns =
 
 export function checkDatabaseError(error: PostgrestError | null) {
   if (!error) return;
+  if (error.code === "PT409") {
+    throw new RecruitmentAdapterError(
+      RecruitmentErrorCode.Conflict,
+      "Cannot change the department or questions after applications arrive.",
+    );
+  }
   if (error.code === "42501") {
     throw new RecruitmentAdapterError(
       RecruitmentErrorCode.Forbidden,

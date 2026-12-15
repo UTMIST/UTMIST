@@ -6,12 +6,18 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-Both route pages keep `requireAdmin()` at the server-component boundary:
+Both pages call `requireAdmin("review")` on the server.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
 
-Department restrictions are enforced in addition to the admin guard through
+The server filters synthetic reviewers by Misty's granted department UUIDs
+before resolving the reviewer URL parameter. No matching fixture returns an
+empty state. In isolated tests use `00000000-0000-4000-8000-000000000101`
+for Engineering and `00000000-0000-4000-8000-000000000102` for Academics.
+Live grants must use the website's actual department UUIDs.
+
+The fixture adapter enforces its reviewer limits through
 `RecruitmentAdapter` (`listReviewerApplications`, `getReviewerApplication`,
 `transitionApplication`, `addReviewerNote`). Feature flags never grant data
 access.

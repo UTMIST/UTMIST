@@ -14,9 +14,11 @@ import {
   PATCH as patchPosting,
 } from "@/app/(frontend)/api/recruitment/postings/[id]/route";
 
+jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/lib/server", () => ({
   createClient: jest.fn(),
   getAdminUser: jest.fn(),
+  ...jest.requireActual("@/shared/lib/supabase/recruitment"),
 }));
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -28,6 +30,12 @@ const request = (method: string, body?: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 const http = jest.fn();
+const originalFetch = global.fetch;
+const originalEnv = process.env;
+afterEach(() => {
+  global.fetch = originalFetch;
+  process.env = originalEnv;
+});
 const db = makeSupabaseClient("https://example.org", "anon", {
   global: { fetch: http },
   auth: { persistSession: false, autoRefreshToken: false },
@@ -65,6 +73,12 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(createClient).mockResolvedValue(db);
   jest.mocked(getAdminUser).mockResolvedValue(null);
+  process.env = {
+    ...process.env,
+    NEXT_PUBLIC_SUPABASE_URL: "https://example.org",
+    SUPABASE_MISTY_SECRET_KEY: "server-key",
+  };
+  global.fetch = http;
   identity.mockResolvedValue({ data: { user: currentUser }, error: null });
 });
 
@@ -137,18 +151,19 @@ it("uses the window-filtered public view for both posting routes", async () => {
 it("updates the existing Jobs row and preserves its identity", async () => {
   jest.mocked(getAdminUser).mockResolvedValue({
     id,
-    name: "Editor",
-    email: "editor@example.org",
-    admin: true,
+    departmentIds: [id],
   });
   http.mockResolvedValueOnce(Response.json([{ id }]));
   const result = await patchPosting(request("PATCH", posting), ctx);
   expect(result.status).toBe(200);
   const [url, init] = http.mock.calls[0];
-  expect(new URL(url).pathname).toBe("/rest/v1/Jobs");
-  expect(new URL(url).searchParams.get("id")).toBe("eq." + id);
-  expect(init.method).toBe("PATCH");
+  expect(new URL(url).pathname).toBe("/rest/v1/rpc/edit_recruitment_posting");
+  expect(init.method).toBe("POST");
   expect(JSON.parse(init.body)).toMatchObject({
+    posting_id: id,
+    department_ids: [id],
+  });
+  expect(JSON.parse(init.body).patch).toMatchObject({
     application_url: posting.applicationUrl,
     job_title: posting.title,
     department_id: id,
@@ -157,30 +172,24 @@ it("updates the existing Jobs row and preserves its identity", async () => {
 });
 
 it("preserves omitted legacy fields during a partial posting edit", async () => {
-  jest
-    .mocked(getAdminUser)
-    .mockResolvedValue({
-      id,
-      name: "Editor",
-      email: "editor@example.org",
-      admin: true,
-    });
+  jest.mocked(getAdminUser).mockResolvedValue({
+    id,
+    departmentIds: [id],
+  });
   http.mockResolvedValueOnce(Response.json([{ id }]));
   expect(
     (await patchPosting(request("PATCH", { departmentId: id }), ctx)).status,
   ).toBe(200);
-  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ department_id: id });
+  expect(JSON.parse(http.mock.calls[0][1].body).patch).toEqual({
+    department_id: id,
+  });
 });
 
 it("surfaces database validation when a partial edit conflicts with stored fields", async () => {
-  jest
-    .mocked(getAdminUser)
-    .mockResolvedValue({
-      id,
-      name: "Editor",
-      email: "editor@example.org",
-      admin: true,
-    });
+  jest.mocked(getAdminUser).mockResolvedValue({
+    id,
+    departmentIds: [id],
+  });
   http.mockResolvedValueOnce(
     Response.json(
       { code: "23514", message: "check violation" },
@@ -202,13 +211,30 @@ it.each([
 ])("rejects invalid posting edits", async (change) => {
   jest.mocked(getAdminUser).mockResolvedValue({
     id,
-    name: "Editor",
-    email: "editor@example.org",
-    admin: true,
+    departmentIds: [id],
   });
   expect(
     (await patchPosting(request("PATCH", { ...posting, ...change }), ctx))
       .status,
   ).toBe(400);
   expect(http).not.toHaveBeenCalled();
+});
+
+it("rejects transfers outside the posting manager's grants and hides inaccessible sources", async () => {
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  const other = "00000000-0000-4000-8000-000000000002";
+  expect(
+    (await patchPosting(request("PATCH", { departmentId: other }), ctx)).status,
+  ).toBe(403);
+  expect(http).not.toHaveBeenCalled();
+  http.mockResolvedValueOnce(Response.json([]));
+  expect(
+    (await patchPosting(request("PATCH", { title: "New title" }), ctx)).status,
+  ).toBe(404);
+});
+
+it("returns a conflict for a department or question change after applications arrive", async () => {
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  http.mockResolvedValueOnce(Response.json({ code: "PT409", message: "conflict" }, { status: 409 }));
+  expect((await patchPosting(request("PATCH", { questions: [] }), ctx)).status).toBe(409);
 });

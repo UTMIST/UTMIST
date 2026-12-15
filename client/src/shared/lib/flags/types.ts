@@ -98,7 +98,7 @@ export interface BetaPreferenceStore {
   get(userId: string): Promise<boolean | null>;
   /**
    * Set `targetUserId`'s preference on behalf of `actorId`. Members may only
-   * edit their own preference; the fixture also permits its configured admins.
+   * edit their own preference.
    */
   set(
     actorId: string | null | undefined,
@@ -109,17 +109,16 @@ export interface BetaPreferenceStore {
 
 /**
  * Build an `EvaluationContext` from the current user profile, or an anonymous
- * context when signed out / unknown. Signed-in users resolve to `member` and
- * admins to `internal`; this helper does not assign the `exec` cohort.
+ * context when signed out / unknown. A profile establishes membership only.
  */
 export function contextFromProfile(
-  profile: Pick<UserProfile, "id" | "admin"> | null | undefined,
+  profile: Pick<UserProfile, "id"> | null | undefined,
 ): EvaluationContext {
   if (!profile?.id) {
     return { cohort: "public" };
   }
   return {
     userId: profile.id,
-    cohort: profile.admin ? "internal" : "member",
+    cohort: "member",
   };
 }

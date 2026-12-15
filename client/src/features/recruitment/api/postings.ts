@@ -1,4 +1,8 @@
-import { createClient, getAdminUser } from "@/shared/lib/server";
+import {
+  createClient,
+  getAdminUser,
+  editGrantedPosting,
+} from "@/shared/lib/server";
 import { recruitmentId } from "@/features/recruitment/types";
 import {
   createCandidatePostingAdapter,
@@ -41,8 +45,12 @@ export async function readPosting(_request: Request, context: Context) {
 
 export async function editPosting(request: Request, context: Context) {
   try {
-    if (!(await getAdminUser()))
-      return recruitmentJson({ error: "Admin access required." }, 403);
+    const access = await getAdminUser("managePostings");
+    if (!access)
+      return recruitmentJson(
+        { error: "Posting management access required." },
+        403,
+      );
     const { id } = await context.params;
     if (!postingIdSchema.safeParse(id).success)
       return recruitmentJson({ error: "Posting not found." }, 404);
@@ -56,23 +64,22 @@ export async function editPosting(request: Request, context: Context) {
         400,
       );
     const patch = result.data;
-    const db = await createClient();
-    const { data, error } = await db
-      .from("Jobs")
-      .update({
-        job_title: patch.title,
-        department_id: patch.departmentId,
-        summary: patch.summary,
-        description: patch.description,
-        questions: patch.questions,
-        status: patch.status,
-        opens_at: patch.opensAt,
-        closes_at: patch.closesAt,
-        application_url: patch.applicationUrl,
-      })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
+    if (
+      patch.departmentId &&
+      !access.departmentIds.includes(patch.departmentId.toLowerCase())
+    )
+      return recruitmentJson({ error: "Forbidden" }, 403);
+    const { data, error } = await editGrantedPosting(id, access.departmentIds, {
+      job_title: patch.title,
+      department_id: patch.departmentId,
+      summary: patch.summary,
+      description: patch.description,
+      questions: patch.questions,
+      status: patch.status,
+      opens_at: patch.opensAt,
+      closes_at: patch.closesAt,
+      application_url: patch.applicationUrl,
+    });
     checkDatabaseError(error);
     if (!data) return recruitmentJson({ error: "Posting not found." }, 404);
     return recruitmentJson(data);

@@ -19,7 +19,14 @@ alter table public."user"
 -- Guard these fields even for callers using the Supabase API directly. The
 -- existing profile, avatar, Calendly, and resume writers use the other columns.
 alter table public."user" enable row level security;
+-- Retire all three policies that depended on the old profile flag. Never
+-- cascade into unknown dependencies. Unexpected schema drift must abort.
 drop policy if exists "Users cannot change admin" on public."user";
+drop policy if exists "Authenticated Access" on public."Jobs";
+drop policy if exists "Admin Access" on public."Applicants";
+alter table public."Applicants" enable row level security;
+revoke all on public."Applicants" from public, anon, authenticated;
+alter table public."user" drop column if exists admin;
 revoke all privileges on public."user" from public, anon, authenticated;
 grant select on public."user" to authenticated;
 grant update (name, year, phone, location, education, bio, title, linkedin,
@@ -110,8 +117,50 @@ alter table public."Jobs"
 alter table public."Jobs" enable row level security;
 revoke all privileges on public."Jobs" from public, anon, authenticated;
 grant select on public."Jobs" to anon, authenticated;
--- Preserve the existing authenticated admin policy for managing jobs.
-grant insert, update, delete on public."Jobs" to authenticated;
+-- A browser cannot supply its own grants. Only the server calls this RPC
+-- after fetching the caller's current Misty posting-management departments.
+-- Lock the row and check both sides of a transfer in one transaction. An
+-- unassigned legacy draft must be classified by a database maintainer first.
+grant select, update on public."Jobs" to service_role;
+grant select ("jobID") on public."Applicants" to service_role;
+create function public.edit_recruitment_posting(
+  posting_id uuid, department_ids uuid[], patch jsonb
+) returns table (id uuid)
+language plpgsql security invoker set search_path = '' as $$
+declare
+  current_job public."Jobs"%rowtype;
+begin
+  -- Lock against concurrent edits and applicant FK checks. A department
+  -- transfer must never silently transfer access to submitted applications.
+  select j.* into current_job from public."Jobs" j
+  where j.id = posting_id and j.department_id = any(department_ids)
+    and coalesce((patch->>'department_id')::uuid, j.department_id) = any(department_ids)
+  for update;
+  if not found then return; end if;
+
+  if ((patch ? 'department_id' and (patch->>'department_id')::uuid is distinct from current_job.department_id)
+      or (patch ? 'questions' and patch->'questions' is distinct from current_job.questions))
+      and exists (select 1 from public."Applicants" a where a."jobID" = posting_id)
+  then
+    raise sqlstate 'PT409' using message = 'Cannot change the department or questions after applications arrive.';
+  end if;
+
+  return query update public."Jobs" as j set
+    job_title = coalesce(patch->>'job_title', j.job_title),
+    department_id = coalesce((patch->>'department_id')::uuid, j.department_id),
+    summary = coalesce(patch->>'summary', j.summary),
+    description = coalesce(patch->>'description', j.description),
+    questions = coalesce(patch->'questions', j.questions),
+    status = coalesce(patch->>'status', j.status),
+    opens_at = coalesce((patch->>'opens_at')::timestamptz, j.opens_at),
+    closes_at = coalesce((patch->>'closes_at')::timestamptz, j.closes_at),
+    application_url = coalesce(patch->>'application_url', j.application_url)
+  where j.id = current_job.id
+  returning j.id;
+end $$;
+revoke all on function public.edit_recruitment_posting(uuid,uuid[],jsonb) from public, anon, authenticated;
+grant execute on function public.edit_recruitment_posting(uuid,uuid[],jsonb) to service_role;
+
 create policy recruitment_open_postings on public."Jobs"
   for select to anon, authenticated
   using (status = 'open' and opens_at <= now() and now() < closes_at);

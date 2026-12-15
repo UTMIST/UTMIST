@@ -252,7 +252,7 @@ const ctx = contextFromProfile(profile); // profile: UserProfile | null
 Unknown / signed-out users resolve to `public` and never qualify for member-only
 targeting. Real cohort resolution (exec/internal) lands with
 [#289](https://github.com/UTMIST/UTMIST/issues/289); until then a signed-in user
-is `member` and an admin is `internal`.
+is always `member`. Client profile fields cannot assign staff cohorts.
 
 ### Beta preferences
 

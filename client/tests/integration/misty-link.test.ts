@@ -2,7 +2,7 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
-import { getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
+import { getMistyRecruitmentAccess, getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
 import { POST as signOutWebsite } from "@/app/(frontend)/api/auth/signout/route";
 import { evaluateFlag } from "@/shared/lib/flags/server";
@@ -337,6 +337,7 @@ it("reads fresh CMS roles for the linked website account and denies stale or una
 it.each([
   { active: true, roles: ["engineering-page"], enabled: true, mistMatch: true, canEdit: true },
   { active: true, roles: ["engineering-page"], enabled: true, canEdit: true },
+  { active: true, roles: ["analytics"], enabled: true, canEdit: false },
   { active: true, roles: ["unknown-role"], enabled: true, canEdit: false },
   { active: true, roles: ["proofs"], enabled: true, canEdit: false },
   { active: true, roles: [], enabled: true, canEdit: false },
@@ -425,4 +426,30 @@ it("requires a new website sign-in when the editor reopens the CMS after logout"
   await expect(authenticate(args)).resolves.toEqual({ user: null });
   expect(gateway).not.toHaveBeenCalled();
   expect(payload.find).toHaveBeenCalledTimes(1);
+});
+
+it("binds fresh recruitment grants to the linked person and fails closed on revocation", async () => {
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  const grants = { issuer, active: true, review: [otherUserId], manage_postings: [challengeId] };
+  gateway.mockImplementationOnce(async (request) => {
+    expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/recruitment-access`);
+    expect(request.cache).toBe("no-store");
+    return Response.json(grants);
+  });
+  await expect(getMistyRecruitmentAccess()).resolves.toEqual({
+    userId, review: [otherUserId], managePostings: [challengeId],
+  });
+  for (const response of [
+    { ...grants, issuer: "misty:production" }, { ...grants, active: false },
+    { ...grants, review: ["*"] }, { ...grants, manage_postings: ["invalid"] },
+    { ...grants, admin: true }, { ...grants, review: [], manage_postings: [] },
+  ]) {
+    gateway.mockResolvedValueOnce(Response.json(response));
+    await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  }
+  gateway.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
 });

@@ -1,8 +1,11 @@
 import { connection } from "next/server";
 import ProfilePageClient from "@/features/members/components/profile/ProfilePageClient";
-import { isMistyLinkingEnabled } from "@/shared/lib/server";
+import { getAdminUser, isMistyLinkingEnabled } from "@/shared/lib/server";
 
 export default async function ProfilePage() {
   await connection();
-  return <ProfilePageClient mistyLinkingEnabled={await isMistyLinkingEnabled()} />;
+  const [mistyLinkingEnabled, analytics] = await Promise.all([
+    isMistyLinkingEnabled(), getAdminUser("analytics"),
+  ]);
+  return <ProfilePageClient mistyLinkingEnabled={mistyLinkingEnabled} analyticsUserId={analytics?.id} />;
 }
