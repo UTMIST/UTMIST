@@ -2,7 +2,7 @@ import * as migration_20261105_212538_initial_payload from './20261105_212538_in
 import * as migration_20261123_224340_cms_collections from './20261123_224340_cms_collections';
 import * as migration_20261125_230544_review_fixes from './20261125_230544_review_fixes';
 import * as migration_20261126_202409_home_sections from './20261126_202409_home_sections';
-import * as migration_20261212_025811_remove_proofs from './20261212_025811_remove_proofs';
+import * as migration_20261215_022500_preview_workflow_smoke from './20261215_022500_preview_workflow_smoke';
 
 export const migrations = [
   {
@@ -26,8 +26,8 @@ export const migrations = [
     name: '20261126_202409_home_sections',
   },
   {
-    up: migration_20261212_025811_remove_proofs.up,
-    down: migration_20261212_025811_remove_proofs.down,
-    name: '20261212_025811_remove_proofs'
+    up: migration_20261215_022500_preview_workflow_smoke.up,
+    down: migration_20261215_022500_preview_workflow_smoke.down,
+    name: '20261215_022500_preview_workflow_smoke'
   },
 ];
