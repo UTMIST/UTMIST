@@ -19,6 +19,25 @@ it("uses the new navigation only when enabled", () => {
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
 });
 
+it("updates the current destination on navigation without treating the About fragment as the homepage", () => {
+  const { rerender } = render(<Navbar redesignEnabled />);
+  expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+
+  for (const pathname of ["/projects", "/events"]) {
+    mockPathname = pathname;
+    rerender(<Navbar redesignEnabled />);
+    expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("href", pathname);
+  }
+});
+
+it("identifies the current page inside an expanded submenu", async () => {
+  mockPathname = "/startups";
+  const user = userEvent.setup();
+  render(<Navbar redesignEnabled />);
+  await user.hover(screen.getByRole("button", { name: "Programs" }));
+  expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("href", mockPathname);
+});
+
 it("opens and closes the mobile menu, restoring focus on Escape", async () => {
   const user = userEvent.setup();
   render(<Navbar redesignEnabled />);
