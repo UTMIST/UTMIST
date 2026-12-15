@@ -1,13 +1,17 @@
 # Candidate profile and application UI
 
-Issue [#377](https://github.com/UTMIST/UTMIST/issues/377) adapts `/apply`
-(`client/src/features/recruitment/pages/apply.tsx`) to the recruitment
-contracts defined in [Contracts.md](Contracts.md).
+[`/apply`](../../../client/src/features/recruitment/pages/apply.tsx) defaults
+to `LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
+validates fields and returns a response without saving the application.
+
+To preview the [recruitment contracts](Contracts.md) with synthetic data,
+open `/apply?fixture=1` locally or on Preview. Vercel Production ignores
+`fixture=1`. Changes in this flow last only for the lifetime of the adapter.
 
 ## Structure
 
-- `client/src/features/recruitment/pages/apply.tsx` — route entry rendering
-  `CandidateApplicationFlow`.
+- `client/src/features/recruitment/pages/apply.tsx` — selects the legacy
+  form or the fixture preview.
 - `client/src/features/recruitment/components/candidate/CandidateApplicationFlow.tsx` —
   orchestrates loading, posting selection, profile saving, and application
   submission through `RecruitmentAdapter`.
@@ -26,12 +30,6 @@ contracts defined in [Contracts.md](Contracts.md).
   validation, phone formatting, and `RecruitmentAdapterError` mapping helpers.
 
 ## Adapter composition and fixture preview
-
-Normal visits to `/apply` continue to render `LegacyApplicationForm` (which
-submits to `/api/apply`) until live persistence replaces it in
-[#378](https://github.com/UTMIST/UTMIST/issues/378). The fixture-backed
-`CandidateApplicationFlow` is isolated to non-production previews via
-`/apply?fixture=1` (`VERCEL_ENV === "production"` always ignores `?fixture=1`).
 
 `CandidateApplicationFlow` accepts optional `adapter`, `candidateId`, and
 `initialPostingId` props. When omitted, it creates an isolated in-memory

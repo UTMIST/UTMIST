@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { AccessArgs } from "payload";
 
+import { MISTY_CMS_STRATEGY } from "@/cms/access";
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
 import { PAYLOAD_DATABASE_SCHEMA, PAYLOAD_ROUTES } from "@/cms/config";
 
@@ -33,14 +34,21 @@ describe("Payload CMS foundation", () => {
 
   it("uses a dedicated authenticated collection for Payload editors", () => {
     expect(PayloadUsers.slug).toBe("cms-users");
-    expect(PayloadUsers.auth).toBe(true);
+    expect(PayloadUsers.auth).toMatchObject({ disableLocalStrategy: { enableFields: true } });
     expect(PayloadUsers.admin?.useAsTitle).toBe("email");
   });
 
-  it.each([null, { id: "synthetic-editor" }])("retains collection permissions for user %j", async (user) => {
-    const args = { req: { user } } as AccessArgs;
-    for (const operation of ["create", "read", "update", "delete"] as const) {
-      expect(await PayloadUsers.access?.[operation]?.(args)).toBe(Boolean(user));
+  it("limits Misty editors to reading their own CMS account", async () => {
+    const user = { id: 7, collection: "cms-users", _strategy: MISTY_CMS_STRATEGY, cmsRoles: ["events"] };
+    const args = { req: { user } } as unknown as AccessArgs;
+    expect(await PayloadUsers.access?.read?.(args)).toEqual({ id: { equals: user.id } });
+    for (const operation of ["create", "update", "delete"] as const) {
+      expect(await PayloadUsers.access?.[operation]?.(args)).toBe(false);
     }
+  });
+
+  it.each([null, { id: 7, collection: "cms-users" }])("denies account reads without a Misty editor session", async (user) => {
+    const args = { req: { user } } as unknown as AccessArgs;
+    expect(await PayloadUsers.access?.read?.(args)).toBe(false);
   });
 });

@@ -79,41 +79,38 @@ public reads, so a CMS-enabled homepage then shows the explicit missing-content
 failure. Review the page before publishing; editor login does not make the
 public website display drafts.
 
-Only authenticated `cms-users` can write pages, read drafts, or read version
-history. Anonymous reads filter `_status: published`. The public adapter uses
+Linked website editors need the `website-pages` Misty role to write pages,
+read drafts, or read version history. Anonymous reads filter `_status: published`. The public adapter uses
 `draft: false`, `overrideAccess: false`, and no user, request, or editor cookie.
 The `CMS-Access` gate additionally protects the editor, REST, GraphQL and
-server actions. Supabase membership is not CMS editor authorization.
+server actions. See [editor permissions](Payload.md#editor-permissions).
 
 ## Initial content and migrations
 
-Use Node 24 and a disposable database. The Home sections migration extends
-the Pages schema from #521. It also marks the original homepage sponsors on
-databases seeded before **Show on Home** was added. If a testing database
-already ran the superseded #518 page migrations, export its editorial content
-and use a clean #521-based testing database before applying this branch’s
-migration. The two migration histories both create `pages`.
+With Node 24 and a disposable local database, follow [Payload setup](Payload.md#local-setup)
+and [migrate and seed the shared records](CMSCollections.md#local-seed).
+Check that your database uses the [checked-in migrations](../../client/src/cms/migrations/).
+If an older migration history already created `pages`, preserve editorial
+records and reconcile the schema before applying a conflicting migration.
 
-Follow [local setup](Payload.md#local-setup), including
-[creating the Payload schema](Payload.md#initialize-the-migration-schema).
-With local Payload environment variables exported, run from `client/`:
+From `client/`, run `npm run payload:seed:home` if you already exported
+`PAYLOAD_DATABASE_URI` and `PAYLOAD_SECRET`. The Home script runs directly
+under Node. To load the values from `.env` for just this command, check for
+conflicting shell variables and run the equivalent command below.
 
 ```bash
-NODE_ENV=production npm run payload:migrate
-NODE_ENV=production npm run payload:seed
-npm run payload:seed:home
+NODE_ENV=production node --env-file=.env src/cms/seeds/run-home.ts
 ```
 
-The general seed loads Partners and shared records. The Home import creates
-the page as a draft or adds sections to a pre-existing Home with no sections.
-It carries forward published legacy impact content and reuses existing event
-records. Review the Home draft and publish it through `/cms`. Re-running the
+The Home import creates a draft or adds sections to an existing Home with
+no sections. It carries forward published legacy impact content and reuses
+existing event records. Review the Home draft and publish it through `/cms`. Re-running the
 import preserves existing sections and their draft edits.
 
-The Home command defaults to standalone loopback Postgres. On an approved
-testing database with the canonical schema and shared records already in place,
-its `--testing` option accepts the scoped CMS login documented in
-[Payload](Payload.md#hosted-migrations).
+Production mode disables schema push. The Home command defaults to standalone
+loopback Postgres. For an approved testing import, confirm that the shared
+records and migrations are in place and use the [scoped CMS login](Payload.md#hosted-migrations)
+with the `--testing` option.
 
 ## Verification
 
@@ -125,7 +122,7 @@ verify its card updates. Save a newer draft and verify the previously published
 copy remains visible, including while signed in as an editor. Publishing
 missing/duplicate sections must fail. Anonymous writes, draft reads and
 version-history reads must be denied. Turning CMS access Off restores the
-static fallback. See the PR for run-specific evidence and screenshots.
+static fallback. Record run-specific evidence and screenshots in the PR.
 
 `home-page.test.ts` covers source selection, publication query options, fresh
 reads, schema failures and structural validation. `cms-pages.test.ts` covers

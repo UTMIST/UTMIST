@@ -283,21 +283,17 @@ export const signInWithGoogle = async (): Promise<void> => {
  * @returns Promise<void>
  */
 export const logout = async (): Promise<void> => {
-  try {
-    // Clear session on server
-    await fetch(AUTH_CONFIG.SIGNOUT_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    });
-    
-    // Sign out from Supabase client
-    const { error } = await supabase.auth.signOut();
-    
-    if (error) {
-      throw new Error(error.message);
-    }
-  } catch (error) {
-    throw error;
+  const response = await fetch(AUTH_CONFIG.SIGNOUT_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  if (!response.ok || response.redirected) {
+    throw new Error('Failed to sign out');
+  }
+
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    throw new Error(error.message);
   }
 };
 
@@ -426,4 +422,4 @@ export const onAuthStateChange = (callback: (user: AuthUser | null) => void) => 
 };
 
 // Export auth error constants for use in components
-export { AUTH_ERRORS }; 
+export { AUTH_ERRORS };
