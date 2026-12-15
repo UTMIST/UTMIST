@@ -45,7 +45,7 @@ can be saved. The Sponsors record must retain `sponsors` as its slug and templat
 | Legacy packages | At least one named package with a nonnegative price; benefits optional |
 | Partners and network | Up to 11 selections; network copy required when partners are selected; no published partners hides the network |
 | Additional partnership panel | Optional; no related links hides the entire panel; links require valid destinations, labels and the panel's headings/description |
-| Partner website/logo/alt | Optional; missing website makes a non-linked tile, missing logo shows the partner name, missing alt uses the partner name |
+| Partner website/logo/alt | All three are optional. Tiles without a website use the partner name as the image description. Linked logos default to the partner name when alt text is empty. |
 | Metadata | Optional SEO fields |
 
 Public readers apply the same content rules for their respective layouts.
@@ -68,9 +68,9 @@ multiple partners share the same logo.
     The heading, description and email also control the legacy contact form.
 - **Partners** selects organizations in display order. Publish each Partner and
   its linked Media record before publishing the page. The Partner supplies the
-  name and website. Media supplies the logo source and alt text. A missing,
-  unpublished, or unsupported image uses the published partner name in its
-  place. Draft partners are omitted. Multiple placements can reuse one logo. The
+  name and website. Media supplies the logo source and alt text. The `SponsorLogo` component
+  shows the published partner name when the image is missing, unpublished,
+  unsupported, or fails to load. The website link stays available. Draft partners are omitted. Multiple placements can reuse one logo. The
   **Show on Home** checkbox controls only the separately managed Home listing.
 - **Sponsorship packages** retains the existing priced tiers.
 - **Metadata** remains available for SEO. Unused shared fields such as FAQ,

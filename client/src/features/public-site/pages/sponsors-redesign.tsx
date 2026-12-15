@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { CardLink, ContentContainer, FlutedGlassBackground, PillLink } from "@/shared/ui";
 import { SPONSORS_DISPLAY_LIMIT, type SponsorsPageContent } from "@/shared/lib";
 import { sponsorAssets } from "@/features/public-site/data/home-sponsors";
+import SponsorLogo from "@/features/public-site/components/sponsor-logo";
 import PageScrollEffects from "@/features/public-site/components/page-scroll-effects";
 import "@/features/public-site/styles/sponsors-redesign.css";
 
@@ -43,13 +44,9 @@ function SponsorGrid({ partners }: { partners: SponsorsPageContent["partners"] }
             "--mobile-sponsor-row": mobileRow,
           } as CSSProperties;
           const src = logo?.asset ? sponsorAssets[logo.asset] : logo?.src;
-          const artwork = src ? (
-            <span className="sponsors-redesign-logo-frame relative block aspect-square overflow-hidden rounded-sm bg-white">
-              <Image src={src} alt={logo?.altText?.trim() || name} fill
-                sizes="(min-width: 1024px) 10vw, (min-width: 640px) 14vw, 27vw"
-                unoptimized={typeof src === "string"} className="object-contain p-2" />
-            </span>
-          ) : <span className="text-center text-sm leading-tight [overflow-wrap:anywhere]">{name}</span>;
+          const artwork = (
+            <SponsorLogo key={logo?.asset ?? logo?.src} src={src} name={name} alt={href ? logo?.altText : name} />
+          );
 
           return (
             <li key={id ?? name + index} data-home-reveal style={position} className="sponsors-redesign-mosaic-sponsor">

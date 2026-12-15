@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SPONSORS_DISPLAY_LIMIT, sponsorsPageSchema } from '@/shared/lib';
 import staticContent from '@/features/public-site/data/sponsors-redesign.json';
 
@@ -130,5 +130,38 @@ describe('Sponsors Page', () => {
     render(await SponsorsPage());
     expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', 'https://example.org/Alpha');
     expect(screen.getByRole('link', { name: 'Beta' })).toHaveAttribute('href', 'https://example.org/Beta');
+  });
+
+  it('names unlinked partners independently when they share a logo', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      partners: ['Alpha', 'Beta'].map(name => ({ partner: {
+        name, _status: 'published', website: '',
+        logo: { _status: 'published', kind: 'image', source: '/shared.svg', altText: 'Shared logo' },
+      } })),
+    }));
+    render(await SponsorsPage());
+    const roster = within(screen.getByRole('list', { name: 'Sponsors and partners' }));
+    expect(roster.queryByRole('link')).not.toBeInTheDocument();
+    expect(roster.getByRole('img', { name: 'Alpha' })).toBeInTheDocument();
+    expect(roster.getByRole('img', { name: 'Beta' })).toBeInTheDocument();
+  });
+
+  it('shows the partner name and keeps its link when the image fails to load', async () => {
+    mockRedesign.mockResolvedValue(true);
+    mockReadSponsors.mockResolvedValue(sponsorsPageSchema.parse({
+      ...staticContent,
+      partners: [{ partner: {
+        name: 'Alpha', _status: 'published', website: 'https://example.org/alpha',
+        logo: { _status: 'published', kind: 'image', source: '/removed.svg', altText: 'Brand artwork' },
+      } }],
+    }));
+    render(await SponsorsPage());
+    const link = screen.getByRole('link', { name: 'Alpha' });
+    fireEvent.error(within(link).getByRole('img'));
+    expect(within(link).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(link).getByText('Alpha')).toBeVisible();
+    expect(link).toHaveAttribute('href', 'https://example.org/alpha');
   });
 });
