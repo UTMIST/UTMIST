@@ -119,7 +119,6 @@ export default function BlogPage() {
             ref={scrollContainerRef}
             onScroll={handleScroll}
             className={`space-y-[0.25rem] overflow-y-auto px-0.5 scrollbar max-h-[320px] sm:max-h-[480px]`}
-            style={{ overscrollBehavior: 'contain' }}
           >
             {filteredArchive.map((blog, index) => (
               <BlogListItem

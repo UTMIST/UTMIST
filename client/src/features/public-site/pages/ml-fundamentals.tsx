@@ -719,7 +719,7 @@ function WorkshopModal({ isOpen, isAnimating, modalContent, modalType, weekNumbe
               modalContent.code.content.length > 0 ? (
                 <div className="p-6 overflow-y-auto h-full">
                   <div className="space-y-2">
-                      <div className="p-6 overflow-y-auto h-full space-y-4">
+                      <div className="p-6 overflow-x-auto h-full space-y-4">
                         {modalContent.code.content.length > 0 && (
                           <div className="space-y-2">
                             {modalContent.code.content.map((item: string, index: number) => (

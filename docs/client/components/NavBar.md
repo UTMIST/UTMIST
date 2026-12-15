@@ -43,7 +43,16 @@ the navbar DOM or reloading its logo.
 
 The legacy navbar keeps its original layout and direct EigenAI link. Its mobile
 menu locks body scrolling while open, restoring the previous overflow on
-close or unmount. Programs supports hover and click disclosure.
+close or unmount. Programs supports hover and click disclosure. On short
+screens, the menu scrolls below the fixed bar so users can reach Login or
+Profile. Compare the [top of the menu](../assets/navigation/menu-start.png)
+with [keyboard focus on Login](../assets/navigation/menu-end.png).
+
+## Scrolling on small screens
+
+The legacy, redesigned, and EigenAI menus scroll vertically when their links
+exceed the available height. Each menu uses `overscroll-behavior-y: none`
+to stop the gesture at its edges. The property does not inherit from the page.
 
 Tests in `navbar.test.tsx` and `pages/redesigned-navbar.test.tsx` cover both
 layouts, destinations, authentication state, menu interactions, route changes,
