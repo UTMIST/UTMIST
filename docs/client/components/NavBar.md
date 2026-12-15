@@ -37,8 +37,10 @@ fragment does not mark the homepage as current.
 Events and its chevron are one link to `/events`. Hover, keyboard focus, or
 ArrowDown reveals EigenAI. On touch, the first tap reveals the submenu and the
 next follows Events. Programs uses a shared `Button` to reveal MISTic R&D and MLF.
-Only one submenu opens at a time. Escape closes the submenu and restores its
-trigger's focus, or closes the main disclosure and focuses the menu toggle.
+Only one submenu opens at a time. Inside the navbar, Escape closes the submenu
+and returns focus to its trigger, or closes the main disclosure and focuses the
+menu toggle. If hover opens a submenu while focus is outside the navbar,
+Escape dismisses it without moving focus.
 Navigation and pathname changes dismiss open menus.
 
 ## Legacy navigation

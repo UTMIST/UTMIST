@@ -83,6 +83,21 @@ it("opens EigenAI on Events hover while keeping Events a direct page link", asyn
   expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
 });
 
+it("dismisses a hover-opened submenu with Escape without taking focus from the page", async () => {
+  const user = userEvent.setup();
+  render(<><Navbar redesignEnabled /><button>Read more</button></>);
+  const outside = screen.getByRole("button", { name: "Read more" });
+  await user.click(outside);
+  const programs = screen.getByRole("button", { name: "Programs" });
+  await user.hover(programs);
+  expect(programs).toHaveAttribute("aria-expanded", "true");
+
+  await user.keyboard("{Escape}");
+
+  expect(programs).toHaveAttribute("aria-expanded", "false");
+  expect(outside).toHaveFocus();
+});
+
 it("supports the Events submenu with keyboard controls and restores focus on Escape", async () => {
   const user = userEvent.setup();
   render(<Navbar redesignEnabled />);

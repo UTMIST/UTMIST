@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 
 import { useUser } from "@/shared/lib/client";
@@ -47,6 +47,21 @@ function Navigation({ pathname, signedIn }: { pathname: string; signedIn: boolea
   const toggle = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const touchNavigation = useRef(false);
+
+  useEffect(() => {
+    if (!dropdown) return;
+
+    // Hover can open a submenu while keyboard focus remains outside the nav.
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (event.target instanceof Node && !navigation.current?.contains(event.target)) {
+        setDropdown(null);
+      }
+    }
+
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => document.removeEventListener("keydown", dismissOnEscape);
+  }, [dropdown]);
 
   function closeMenus() {
     setOpen(false);
