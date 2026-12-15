@@ -2,8 +2,8 @@
 
 `client/src/features/public-site/components/home-impact-tiles.tsx` is a server
 component rendered inside the white About content, directly above the purple mission band. It
-receives `HomeImpactContent` from the page's existing content reader; it does
-not fetch data or maintain client state.
+receives the `impact` section of [`HomePageContent`](../types/Home.md) from
+the page reader. The component has no data fetching or client state.
 
 The compact `home-card-heading` title and 16px introduction are centered above
 the dashboard. There is no separate projects CTA here: each known metric links

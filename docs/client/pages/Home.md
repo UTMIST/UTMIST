@@ -3,7 +3,7 @@
 The route shell `client/src/app/(frontend)/page.tsx` re-exports
 `features/public-site/pages/home.tsx`. The server page chooses `home-legacy.tsx`
 or `home-redesign.tsx` through `isWebRedesignEnabled()` from `@/shared/lib/server`.
-The same request-scoped decision selects the shared navbar. `Web-Redesign`
+The same decision selects the shared navbar and footer. `Web-Redesign`
 defaults Off and fails closed; refresh after changing its value. See
 [flag setup and preview instructions](../flags.md#website-redesign).
 
@@ -12,10 +12,10 @@ defaults Off and fails closed; refresh after changing its value. See
 | Source | Responsibility |
 | --- | --- |
 | `data/home-content.ts` | Legacy copy |
-| `data/home-events.ts` | Event IDs, titles, descriptions, destinations, categories, and artwork |
-| `data/home-sponsors.ts` | Sponsor logos and destinations |
-| `data/home-faq.ts` | Questions and answers shared by both layouts |
-| `data/home-page.json` | Static fallback and initial CMS content |
+| `data/home-events.ts` | Map event placements to card props and artwork |
+| `data/home-sponsors.ts` | Bundled logo mapping and legacy sponsor list |
+| `data/home-faq.ts` | Legacy FAQ entries from the static page data |
+| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) | Static fallback and initial CMS content |
 | `lib/home-page.ts` | Published page through the shared CMS policy |
 | `lib/home-impact.ts` | Legacy layout’s impact section from the same page |
 | `components/home-impact-tiles.tsx` | Linked statistic tiles in a dashboard frame cropped at the mission section |
@@ -27,8 +27,8 @@ Payload in explicitly enabled local development and Vercel Preview; Production
 always uses the static source. Once CMS mode is selected, missing or invalid
 content raises an error. See the [content reader contract](../ContentReader.md).
 
-Keep content separate from presentation. Event artwork and categories belong to
-event records, not array positions or titles. Use stable event IDs as React keys.
+Keep content separate from presentation. The Home event placement owns the
+artwork and category. A linked published event supplies its title and summary. Use stable event IDs as React keys.
 The [event card](../components/HomeEventCard.md) renders those records and reuses
 [EigenAI artwork](../components/EigenAIEventArtwork.md) from the shared library.
 Recurring event cards use an edition-neutral caption; dated event pages own

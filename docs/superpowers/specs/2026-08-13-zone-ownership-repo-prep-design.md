@@ -26,7 +26,7 @@ there are no leads, all owners are devs, and one person may own multiple zones.
 |---|---|---|
 | **Public site** | Homepage, departments, projects, sponsors page, blog, startups, program pages; first target for auto-updating content | `/`, `departments`, `projects`, `sponsors`, `blog`, `startups`, `ai2`, `eigenai`, `ml-fundamentals` |
 | **Recruitment** | Applicant portal: application intake, review, interview scheduling (including its admin screens) | `apply`, `applicants`, recruitment parts of `admin` |
-| **Careers** | Company job postings surface for sponsors/partners | `careers` |
+| **Careers** | Internal UTMIST role listings and application links | `careers` |
 | **Events** | Event pages, registration, post-event content (including event management screens) | `events` |
 | **Members** | Auth flows, profile, dashboard, leaderboard; future home of the compute-platform UI | `auth`, `profile`, `dashboard` |
 

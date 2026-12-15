@@ -45,7 +45,7 @@ procedure are recorded in [CMS collections and seed](CMSCollections.md).
 | Careers | Careers — `careers` | Internal opening, department, description, application link, and opening/closing information |
 | Content | Startup listings — `startups` | Company names, descriptions, and logos currently embedded in the [Startups page](../../client/src/features/public-site/pages/startups.tsx). No individual startup route. |
 | Website | Media — `media` | Shared images/documents and descriptive metadata |
-| Operations | Content Sections — `content-sections` | Transitional content for the Home reader |
+| Operations | Content Sections — `content-sections` | Legacy sections retained for review and [Home import](PageContent.md#initial-content-and-migrations) |
 
 ## Page records
 
