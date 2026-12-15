@@ -23,7 +23,7 @@ export function PostingSelector({
     <fieldset className="space-y-4">
       <legend
         id="posting-selector-heading"
-        className="text-xl font-semibold text-gray-900"
+        className="text-[28px] font-medium leading-snug"
       >
         1. Select an open posting
       </legend>
@@ -52,10 +52,10 @@ export function PostingSelector({
             return (
               <label
                 key={posting.id}
-                className={`flex cursor-pointer flex-col rounded-xl border p-5 text-left transition focus-within:ring-2 focus-within:ring-[var(--secondary)] focus-within:ring-offset-2 ${
+                className={`flex cursor-pointer flex-col rounded-md border p-5 text-left transition focus-within:ring-2 focus-within:ring-[var(--secondary)] focus-within:ring-offset-2 ${
                   isSelected
                     ? "border-[var(--secondary)] bg-[var(--accent)] ring-2 ring-[var(--secondary)]"
-                    : "border-[var(--border)] bg-white hover:border-[var(--brand-soft)] hover:bg-[var(--muted)]"
+                    : "border-[var(--recruitment-border)] bg-white hover:border-[var(--brand-soft)] hover:bg-[var(--muted)]"
                 }`}
               >
                 <input

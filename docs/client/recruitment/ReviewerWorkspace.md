@@ -56,3 +56,13 @@ persistence, stage transitions, and signed resume links — tracked in the
 downstream W1 live-integration tasks under epic
 [#274](https://github.com/UTMIST/UTMIST/issues/274)) can swap in a live
 adapter without rewriting these UI components.
+
+## Visual reference
+
+The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, compact table, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; the table scrolls within its container. Shared palette tokens live in `components/recruitment-theme.ts`.
+
+Summary counts describe the currently loaded, department-scoped results; the total becomes “Matching applications” when filters apply. Loading and failed requests show a dash instead of a misleading count. Interview counts include scheduled and completed interviews. These are computed locally from the adapter response, with no additional database access.
+
+The current contract's stage labels, search/posting/stage filters, and attributed notes remain authoritative. Extra membership filters, signed resume links, a positions-management tab, and in-row stage mutations from the mockup are not added by the styling pass. Stage transitions remain in the existing guarded detail workflow.
+
+The original artwork is downloaded into `client/public/recruitment/`: `misty-moon.png`, `application.svg`, `filter-arrow.svg`, and `view-arrow.svg`. Keep the moon's crop and rotation, and the SVGs' native dimensions. No expiring Figma asset URL is used at runtime.

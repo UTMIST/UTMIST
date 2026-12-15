@@ -44,6 +44,26 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     );
   });
 
+  it("keeps summary counts scoped to the filtered applications", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByText("Alice Candidate");
+    const summary = screen.getByRole("region", { name: "Application summary" });
+    const countCard = (label: string) =>
+      within(summary).getByText(label).parentElement?.parentElement;
+    expect(countCard("Total applications")).toHaveTextContent("2");
+    expect(countCard("Interview")).toHaveTextContent("1");
+
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "Alice" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    await waitFor(() => {
+      expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+      expect(countCard("Matching applications")).toHaveTextContent("1");
+    });
+    expect(countCard("Interview")).toHaveTextContent("0");
+  });
+
   it("switches department scope when selecting another preview reviewer", async () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);

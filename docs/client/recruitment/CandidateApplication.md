@@ -51,3 +51,9 @@ authenticated user resolution, and resume upload storage can be wired in
   `conflict`, `unavailable`, `authentication_required`, `forbidden`, `unknown`)
   to accessible inline alerts and field-level messages (`details.field`), with
   retry support on initial load failures.
+
+## Visual reference
+
+The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives.
+
+The contract remains authoritative: the minimal profile and posting-specific questions replace the design's longer membership questionnaire. Native posting radios, validation, save/submit errors, and the application receipt remain functional. The existing site navigation, role-detail hero, and decorative card prototype are outside this form update. The application history follows the form.

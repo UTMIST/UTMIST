@@ -1,5 +1,10 @@
 "use client";
 
+import { Button, Textarea } from "@/shared/ui";
+import {
+  recruitmentTheme,
+  recruitmentTypography,
+} from "@/features/recruitment/components/recruitment-theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createFixtureRecruitmentAdapter,
@@ -144,8 +149,7 @@ export function CandidateApplicationFlow({
   );
 
   const selectedPosting = useMemo(
-    () =>
-      postings.find((posting) => posting.id === selectedPostingId) ?? null,
+    () => postings.find((posting) => posting.id === selectedPostingId) ?? null,
     [postings, selectedPostingId],
   );
 
@@ -366,25 +370,40 @@ export function CandidateApplicationFlow({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-10">
+    <div
+      style={recruitmentTheme}
+      className={`${recruitmentTypography} mx-auto max-w-[1440px] space-y-10 px-4 py-10 sm:px-10 lg:px-[94px] lg:py-14`}
+    >
       <header className="space-y-2">
         <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
           Candidate application preview · Fixture data
         </span>
-        <h1 className="text-3xl font-bold text-gray-900">Apply to UTMIST</h1>
+        <h1 className="text-4xl font-medium tracking-tight text-[var(--recruitment-blue)] sm:text-5xl">
+          Apply to UTMIST
+        </h1>
         <p className="text-sm text-[var(--muted-foreground)]">
           Select an open role, confirm your minimal candidate profile, and
           submit your responses.
         </p>
       </header>
 
-      <CandidateApplicationsList applications={applications} />
-
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="space-y-8 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm sm:p-8"
+        className="space-y-10 rounded-[22px] bg-[var(--recruitment-surface)] px-5 py-8 sm:px-10 lg:px-16 lg:py-14"
       >
+        <div className="space-y-2.5">
+          <h2 className="text-[34px] font-medium leading-snug">
+            Apply for this position
+          </h2>
+          <p className="text-xl text-[var(--recruitment-muted)]">
+            {selectedPosting?.title ?? "Choose your next role at UTMIST"}
+          </p>
+          <p className="text-base text-[var(--recruitment-muted)]">
+            * Required
+          </p>
+        </div>
+
         <PostingSelector
           postings={postings}
           selectedPostingId={selectedPostingId}
@@ -393,7 +412,7 @@ export function CandidateApplicationFlow({
           onSelect={handleSelectPosting}
         />
 
-        <hr className="border-[var(--border)]" />
+        <hr className="border-[var(--recruitment-rule)]" />
 
         <CandidateProfileSection
           email={candidate.email}
@@ -407,7 +426,7 @@ export function CandidateApplicationFlow({
           onSaveProfile={handleSaveProfile}
         />
 
-        <hr className="border-[var(--border)]" />
+        <hr className="border-[var(--recruitment-rule)]" />
 
         <section
           aria-labelledby="posting-questions-heading"
@@ -416,7 +435,7 @@ export function CandidateApplicationFlow({
           <div>
             <h2
               id="posting-questions-heading"
-              className="text-xl font-semibold text-gray-900"
+              className="text-[28px] font-medium leading-snug"
             >
               3. Application questions
             </h2>
@@ -437,7 +456,7 @@ export function CandidateApplicationFlow({
           </div>
 
           {selectedPosting && (
-            <div className="space-y-5">
+            <div className="space-y-7">
               {selectedPosting.questions.map((question) => {
                 const errorKey = `answers.${question.id}`;
                 const errorMessage = fieldErrors[errorKey];
@@ -447,14 +466,14 @@ export function CandidateApplicationFlow({
                   <div key={question.id} className="flex flex-col gap-1.5">
                     <label
                       htmlFor={inputId}
-                      className="text-sm font-medium text-gray-800"
+                      className="text-lg font-medium sm:text-xl"
                     >
                       {question.prompt}
                       {question.required && (
                         <span className="ml-1 text-red-600">*</span>
                       )}
                     </label>
-                    <textarea
+                    <Textarea
                       id={inputId}
                       rows={4}
                       value={currentAnswers[question.id] ?? ""}
@@ -465,15 +484,18 @@ export function CandidateApplicationFlow({
                       aria-describedby={
                         errorMessage ? `${inputId}-error` : undefined
                       }
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+                      className={`w-full rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
                         errorMessage
                           ? "border-red-400"
-                          : "border-[var(--border)]"
+                          : "border-[var(--recruitment-border)]"
                       }`}
                       placeholder="Write your response..."
                     />
                     {errorMessage && (
-                      <p id={`${inputId}-error`} className="text-xs text-red-600">
+                      <p
+                        id={`${inputId}-error`}
+                        className="text-xs text-red-600"
+                      >
                         {errorMessage}
                       </p>
                     )}
@@ -511,7 +533,8 @@ export function CandidateApplicationFlow({
         )}
 
         <div className="flex items-center justify-end">
-          <button
+          <Button
+            size="lg"
             type="submit"
             disabled={isSubmitting || postings.length === 0}
             style={
@@ -519,16 +542,17 @@ export function CandidateApplicationFlow({
                 ? undefined
                 : { background: "var(--button-gradient)" }
             }
-            className={`w-full rounded-lg px-6 py-3 text-base font-semibold transition sm:w-auto ${
+            className={`h-auto w-full rounded-full px-6 py-3 text-base font-medium transition sm:w-auto ${
               isSubmitting || postings.length === 0
                 ? "cursor-not-allowed bg-gray-200 text-gray-500"
                 : "text-white hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
             }`}
           >
             {isSubmitting ? "Submitting application..." : "Submit application"}
-          </button>
+          </Button>
         </div>
       </form>
+      <CandidateApplicationsList applications={applications} />
     </div>
   );
 }
