@@ -18,7 +18,7 @@ export function CandidateApplicationsList({
     >
       <h2
         id="candidate-applications-heading"
-        className="ui-section-heading"
+        className="candidate-card-heading"
       >
         Your submitted applications
       </h2>

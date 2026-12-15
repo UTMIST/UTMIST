@@ -7,6 +7,6 @@
   text-wrap: balance;
 }
 
-.candidate-application h3 {
+.candidate-application :is(h3, .candidate-card-heading) {
   @apply text-xl font-semibold leading-tight tracking-tight;
 }

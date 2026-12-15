@@ -63,7 +63,7 @@ The [desktop](../assets/recruitment/candidate-desktop.png) and
 [mobile](../assets/recruitment/candidate-mobile.png) design references show the
 earlier candidate layout with synthetic data.
 
-The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives. Role details and application history use the same Instrument Sans, section headings, and muted copy as the public site. Form labels and choices use the base text size.
+The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives. Role details use the same Instrument Sans, section headings, and muted copy as the public site. Application history uses a smaller card heading. Form labels and choices use the base text size.
 
 The candidate preview starts with the [Video Editor sample](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=321-35).
 Back to Open Positions reveals the role selector and Apply now jumps to the
