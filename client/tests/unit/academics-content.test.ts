@@ -32,9 +32,12 @@ beforeEach(() => {
 afterEach(() => { process.env = originalEnv; });
 
 describe("Academics editorial permissions", () => {
-  it.each([null, { collection: "members" }, { role: "admin" }, { collection: "cms-users" }])("checks editor identity for %j", async (user) => {
+  it.each([null, { collection: "members" }, { role: "admin" }, { collection: "cms-users" },
+    { collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["partners"] },
+    { collection: "cms-users", _strategy: "misty-website-session", cmsRoles: ["website-pages"] },
+  ])("checks editor identity for %j", async (user) => {
     const args = { req: { user } } as AccessArgs;
-    const allowed = user?.collection === "cms-users";
+    const allowed = user?.cmsRoles?.includes("website-pages") ?? false;
     for (const operation of ["create", "update", "delete", "readVersions"] as const) {
       expect(await AcademicsPages.access?.[operation]?.(args)).toBe(allowed);
     }

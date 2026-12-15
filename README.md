@@ -1,87 +1,51 @@
-<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
-<a id="readme-top"></a>
-<!--
-*** Thanks for checking out the Best-README-Template. If you have a suggestion
-*** that would make this better, please fork the repo and create a pull request
-*** or simply open an issue with the tag "enhancement".
-*** Don't forget to give the project a star!
-*** Thanks again! Now go create something AMAZING! :D
--->
-
-
-
-<!-- PROJECT SHIELDS -->
-<!--
-*** I'm using markdown "reference style" links for readability.
-*** Reference links are enclosed in brackets [ ] instead of parentheses ( ).
-*** See the bottom of this document for the declaration of the reference variables
-*** for contributors-url, forks-url, etc. This is an optional, concise syntax you may use.
-*** https://www.markdownguide.org/basic-syntax/#reference-style-links
--->
-<!-- PROJECT LOGO -->
-<br />
-<div align="center">
-  <a href="https://github.com/UTMIST/utmist-website-2025-2026">
-    <img src="docs/images/UTMIST_logo.png" alt="Logo" width="420" height="360">
+<p align="center">
+  <a href="https://www.utmist.ca/">
+    <img src="docs/images/UTMIST_logo.png" alt="UTMIST" width="160">
   </a>
+</p>
 
-<h3 align="center">UTMIST Website</h3>
+# UTMIST website
 
-  <p align="center">
-    Club website for the University of Toronto Machine Intelligence Student Team (UTMIST)
-    <br />
-    <a href="https://github.com/UTMIST/utmist-website-2025-2026"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="https://utmist.gitlab.io/">View Demo</a>
-    &middot;
-    <a href="https://github.com/UTMIST/utmist-website-2025-2026/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
-    &middot;
-    <a href="https://github.com/UTMIST/utmist-website-2025-2026/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
-  </p>
-</div>
+The University of Toronto Machine Intelligence Student Team (UTMIST)
+uses this site to share student projects, promote events and recruit members.
+This repository contains the public website, member accounts, recruitment
+tools and content editor in one [Next.js application](client/README.md).
 
-<!-- GETTING STARTED -->
-## Getting Started
+[Visit the site](https://www.utmist.ca/) · [Browse the docs](docs/README.md) ·
+[Report a bug](https://github.com/UTMIST/UTMIST/issues/new?template=bug_report.md) ·
+[Request a feature](https://github.com/UTMIST/UTMIST/issues/new?template=feature_request.md)
 
-Please refer to [Development Environment Setup Documentation](docs/Setup.md).
+## Run locally
 
-<!-- CONTRIBUTING -->
-## Contributing
+Use **Node.js 24**. These commands assume a fresh checkout and nvm.
+See [Node setup](docs/Setup.md#nodejs-24) for other version managers.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how work goes from an issue to `main`
-— claiming an issue, branch and commit conventions, the checks to run before
-pushing, and what to expect from review.
+```bash
+cd client
+nvm install
+npm ci
+cp env.example .env
+```
 
-New contributors: start with [docs/Setup.md](docs/Setup.md), then pick up a
-[`good first issue`](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+Ask the web team for the **testing** values of `NEXT_PUBLIC_SUPABASE_URL`
+and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Put them in `client/.env`, then run
+`npm run dev` from `client/` and open [localhost:3000](http://localhost:3000).
+Keep credentials out of Git. The [setup guide](docs/Setup.md) covers Windows,
+other version managers and optional integrations.
 
-Joining the dev team? [docs/ONBOARDING.md](docs/ONBOARDING.md) is your first
-week: what you're responsible for, how work gets assigned, and what we expect
-from each other.
+## Contribute
 
-## Zones & ownership
+- **Joining the team?** Start with [onboarding](docs/ONBOARDING.md).
+- **Looking for a task?** Browse [good first issues](https://github.com/UTMIST/UTMIST/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  and comment to claim one. [Areas](docs/AREAS.md) describe the work on an
+  issue. [Zones](docs/ZONES.md) identify who reviews the files in a PR.
+- **Updating site content?** Find the [page guide](docs/README.md#pages-and-workflows)
+  or follow the [Home publishing instructions](docs/client/PageContent.md).
 
-The codebase is split into ownership **zones** (design system, platform,
-DevEx/CI-CD, and one per feature). See [docs/ZONES.md](docs/ZONES.md) for the
-map. Issues and PRs get labeled with the zone they touch automatically, and
-CODEOWNERS routes review to that zone's owner.
+Before pushing, run `npm run lint && npm run typecheck && npm test` from
+`client/`. Follow the [contribution guide](CONTRIBUTING.md) to open a PR.
+Merging to `main` triggers the production deployment.
 
-<!-- LICENSE -->
 ## License
 
-Distributed under the MIT License. See `LICENSE.txt` for more information.
-
-<!-- CONTACT -->
-## Contact
-
-Ambrose Ling - [@GitHub](https://github.com/ambroseling) - ambrose.ling@mail.utoronto.ca
-
-Kenny Cui - [@GitHub](https://github.com/KCui0327) - kenny.cui@mail.utoronto.ca
-
-Project Link: [https://github.com/UTMIST/utmist-website-2025-2026](https://github.com/UTMIST/utmist-website-2025-2026)
-
-<!-- ACKNOWLEDGMENTS -->
-## Acknowledgments
-
-* This README used a template designed by Othneil Drew, please do checkout the [repository](https://github.com/othneildrew/Best-README-Template)!
+[MIT](LICENSE.txt)

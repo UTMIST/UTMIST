@@ -1,13 +1,10 @@
 # Authentication & middleware
 
-Owned by the Platform zone (see [ZONES.md](../../ZONES.md#platform)). Covers
-everything under `client/src/shared/lib/auth/`, `client/src/shared/lib/supabase/`,
-and `client/src/middleware.ts`, plus the sign-in/session pages under
-`client/src/app/auth/` (`features/members/pages/`).
-
-There is no separate backend. Auth is Supabase (email/password, cookie-backed
-sessions), and every server-side check runs inside this Next.js app — either
-in `middleware.ts` or in a route handler / server component.
+[Platform](../../ZONES.md#platform) maintains Supabase clients, middleware
+and server guards. [Members](../../ZONES.md#members) owns the
+[auth routes](../../../client/src/app/(frontend)/auth/) and
+[account flows](../../../client/src/features/members/). Supabase provides
+email and password authentication with cookie-backed sessions.
 
 ## The two layers
 
@@ -23,6 +20,9 @@ in `middleware.ts` or in a route handler / server component.
    ```
    USER_PATHS = ["/dashboard", "/api", "/admin", "/applicants"]
    ```
+
+   `/api/auth/misty` checks its own session. It returns JSON 404 when linking
+   is disabled and 401 for unauthenticated membership checks when enabled.
 
    Middleware only knows signed-in vs. signed-out. It cannot tell an admin
    from an ordinary member — the file says so in its own comment.
@@ -51,8 +51,8 @@ in `middleware.ts` or in a route handler / server component.
 > `client/README.md` and as a code comment in `guards.ts` and
 > `supabase/middleware.ts`.
 
-This is the standard the audit in [`Audit.md`](Audit.md) checks the codebase
-against. As implemented today:
+The [auth audit](Audit.md) records an earlier review. The current routes use
+the following checks.
 
 | Surface | Kind | Guard used |
 | --- | --- | --- |
@@ -60,14 +60,20 @@ against. As implemented today:
 | `/applicants` | server component | `requireAdmin()` |
 | `/applicants/[profile]` | server component | `requireAdmin()` |
 | `GET /api/applications` | route handler | `getAdminUser()` (403 if absent) |
-| `POST /api/apply` | route handler | none — public intake, writes the submitter's own data only |
+| `GET /api/umami/overview` | route handler | Checks the Supabase user and the profile's `admin` field before querying Umami. |
+| `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields without persisting them. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
+| `/api/auth/misty` | route handler | Either `MISTMatch` or `CMS-Access` enabled. Supabase Auth user, plus a verified session ID for code requests and confirmations. |
 
-A page or route calling a guard becomes dynamically rendered. `npm run build`
-output shows `ƒ` (Dynamic) rather than `○` (Static) next to a gated route —
-that's the quick way to confirm a surface is actually gated.
+Verify access by checking the server-side guard and testing denied requests.
+The `ƒ` marker in a build report only indicates dynamic rendering. Public pages
+that evaluate request-time flags also have this marker.
 
 ## Flows
+
+### Misty account linking
+
+The **Misty account** card on `/profile` lets a signed-in user verify UTMIST membership with a code sent to their Misty email. Supabase owns website registration, sign-in, password recovery, and application identity. See [Misty verification](Misty.md) for the link lifecycle and rollout.
 
 ### Sign-in
 
@@ -85,9 +91,9 @@ that's the quick way to confirm a surface is actually gated.
 
 ### Session refresh
 
-Entirely `shared/lib/supabase/middleware.ts`'s `updateSession()` — see "The
-two layers" above. Every request re-derives the user from cookies via
-`supabase.auth.getUser()`; there is no separate refresh endpoint.
+On matched requests, `updateSession()` in `shared/lib/supabase/middleware.ts`
+reads the user from cookies with `supabase.auth.getUser()` and passes refreshed
+cookies to the response. See [the two layers](#the-two-layers).
 
 ### Sign-out
 
@@ -95,8 +101,7 @@ Client-side `logout()` in `auth/client.ts` does **both**: POSTs to
 `POST /api/auth/signout` (→ `features/members/api/signout.ts`, which calls
 server-side `supabase.auth.signOut()` to clear cookies) **and** calls
 `supabase.auth.signOut()` on the browser client directly. Both calls target
-the same Supabase session; the route exists so the httpOnly cookie is cleared
-server-side.
+the same Supabase session. The route clears the server session cookies.
 
 ### Password reset
 
@@ -150,6 +155,6 @@ server-only code. Auth-relevant exports:
 | --- | --- | --- |
 | Universal | `@/shared/lib` | `AuthErrorCode`, `UserProfile`, `AuthUser` types |
 | Client-only | `@/shared/lib/client` | Everything in `auth/client.ts` and `auth/user.ts`, `useUser()` |
-| Server-only | `@/shared/lib/server` | `createClient`, `updateSession`, all of `auth/guards.ts` |
+| Server-only | `@/shared/lib/server` | `createClient`, `updateSession`, all of `auth/guards.ts`, `getMistyMembership()` and the Misty linking operations |
 
 Full rules: [`docs/FileStructure.md`](../../FileStructure.md#the-four-platform-barrels).

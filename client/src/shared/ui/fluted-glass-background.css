@@ -1,0 +1,12 @@
+.fluted-glass-canvas {
+    opacity: 0;
+}
+
+.fluted-glass-backdrop:has(.fluted-glass-canvas[data-ready="true"]) .fluted-glass-fallback,
+.fluted-glass-backdrop:has(.fluted-glass-canvas[data-ready="true"]) .fluted-glass-fallback-tint {
+    visibility: hidden;
+}
+
+.fluted-glass-canvas[data-ready="true"] {
+    opacity: 1;
+}

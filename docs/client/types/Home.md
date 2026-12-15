@@ -1,76 +1,27 @@
+# Homepage types
 
-## `Event`
+## Page content
 
-Represents a general event with core details such as the title, description, and an external URL.
+Import `HomePageContent` and `homePageSchema` from `@/shared/lib`.
+The [schema](../../../client/src/shared/lib/content/home-page.ts) validates
+the eight homepage sections and their links, media and event placements.
+Both the [bundled data](../../../client/src/features/public-site/data/home-page.ts)
+and published CMS content use that contract. See [Home publishing](../PageContent.md)
+for the editable fields.
 
-```ts
-export interface Event {
-  title: string;
-  description: string;
-  url: string;
-}
-```
+| Component | Data contract |
+| --- | --- |
+| [Home event card](../components/HomeEventCard.md) | [`pageEvent`](../../../client/src/features/public-site/data/home-events.ts) converts a placement to `HomeEvent`, including category, destination and artwork. |
+| [Impact tiles](../components/HomeImpactTiles.md) | The impact section supplies ordered statistics. [`StatItem`](../components/Statistics.md) supports optional class names for the wrapper, number and description. |
+| [Sponsor mosaic](../components/Sponsors.md) | `HomePageContent["sponsors"]["items"]` contains bundled or externally sourced logo entries. |
+| [FAQ](../components/Faq.md) | Each entry provides a `question` and `answer`. |
 
-**Fields:**
+## Legacy components
 
-* `title` (`string`): The name or headline of the event.
-* `description` (`string`): A short summary of the event's content or purpose.
-* `url` (`string`): A link to additional event details or a registration page.
+[`types/home.ts`](../../../client/src/features/public-site/types/home.ts)
+defines `Event` and `EventCardProps` with `title`, `description` and `url`
+for [event cards](../components/cards/EventsCard.md). [`HeroCardProps`](../components/cards/HeroCard.md)
+takes a static image, title and description.
 
----
-
-## `EventCardProps`
-
-Used as props for the `EventCard` component, typically to render a preview of an event in card format.
-
-```ts
-export interface EventCardProps {
-  title: string;
-  description: string;
-  url: string;
-}
-```
-
-**Fields:**
-
-* `title` (`string`): The event’s title displayed on the card.
-* `description` (`string`): A short explanation of the event.
-* `url` (`string`): A hyperlink used by the card for redirection.
-
----
-
-## `HeroCardProps`
-
-Defines the structure of props for a hero section card, used for featured content.
-
-```ts
-export interface HeroCardProps {
-  image: StaticImageData;
-  title: string;
-  description: string;
-}
-```
-
-**Fields:**
-
-* `image` (`StaticImageData`): A statically imported image (used with `next/image`).
-* `title` (`string`): The headline or main title of the hero card.
-* `description` (`string`): Supporting text below the title for additional context.
-
----
-
-## `StatItemProps`
-
-Used to display a statistic or key figure along with a descriptive label.
-
-```ts
-export interface StatItemProps {
-  number: string;
-  description: string;
-}
-```
-
-**Fields:**
-
-* `number` (`string`): The main numeric/statistical value (e.g., "10+", "95%", etc.).
-* `description` (`string`): A label describing what the number represents.
+The legacy [organization section](../components/OrganizationImpact.md)
+receives `HomeImpactContent` from the [impact loader](../../../client/src/features/public-site/lib/home-impact.ts).

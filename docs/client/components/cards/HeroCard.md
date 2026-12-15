@@ -1,62 +1,22 @@
-# HeroCard Component Documentation
+# Legacy homepage hero card
 
-## Overview
-The HeroCard component is a reusable React component that displays a featured image with an associated title and description. It's designed for highlighting key content sections on the UTMIST website.
+[`HeroCard`](../../../../client/src/features/public-site/components/cards/hero-card.tsx)
+pairs a photo with a heading and paragraph. The
+[legacy homepage](../../../../client/src/features/public-site/pages/home-legacy.tsx)
+uses it for the introduction and mission.
 
-## Props
-| Prop | Type | Description |
-|------|------|-------------|
-| `image` | `string` | URL or path to the image to be displayed |
-| `title` | `string` | Heading text for the card |
-| `description` | `string` | Descriptive text content |
+[`HeroCardProps`](../../../../client/src/features/public-site/types/home.ts)
+requires a statically imported image (`StaticImageData`), `title` and
+`description`. The title also supplies the image's alternative text.
 
-## Structure
-```
-HeroCard
-├── Image Container
-│   └── Next.js Optimized Image
-└── Content Container
-    ├── Title (h1)
-    └── Description (p)
-```
-
-## Usage Example
 ```tsx
-import HeroCard from '@/components/hero-card';
+import HeroCard from "@/features/public-site/components/cards/hero-card";
+import photo from "@/assets/photos/eigenai-exec-photo.webp";
 
-function Page() {
-  return (
-    <HeroCard
-      image="/path/to/image.jpg"
-      title="Who We Are"
-      description="Description text goes here..."
-    />
-  );
-}
+<HeroCard image={photo} title="Who We Are" description="Meet the team." />
 ```
 
-## Features
-- Optimized image loading using Next.js `Image` component
-- Responsive design
-- Rounded corners for images
-- Structured content layout
-- TypeScript support with defined prop types
-
-## Styling
-- Uses CSS modules from `home.css`
-- Image container supports object-fit cover
-- Rounded corners via `rounded-2xl` class
-- Custom classes:
-  - `hero-card-container`: Main wrapper
-  - `hero-card-image`: Image container
-  - `hero-card-content`: Text content wrapper
-  - `hero-card-title`: Title styling
-  - `hero-card-description`: Description text styling
-
-## Dependencies
-- next/image
-- home.css styles
-- TypeScript types
-
-## File Location
-hero-card.tsx
+The image fills its container using `object-fit: cover`. The
+[legacy stylesheet](../../../../client/src/styles/home.css) defines the
+`hero-card-*` classes. The [redesigned homepage](../../pages/Home.md)
+uses its own section layout.

@@ -65,7 +65,7 @@ const PhotosGrid = () => {
 
 const HeroSection = () => {
   return (
-    <section className="flex flex-col gap-4 md:gap-6">
+    <section data-hero-theme="neutral" className="flex flex-col gap-4 md:gap-6">
       {/* Hero Component */}
       <HeroIntroductionSection />
       <HeroStartupSection />

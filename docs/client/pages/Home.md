@@ -3,7 +3,7 @@
 The route shell `client/src/app/(frontend)/page.tsx` re-exports
 `features/public-site/pages/home.tsx`. The server page chooses `home-legacy.tsx`
 or `home-redesign.tsx` through `isWebRedesignEnabled()` from `@/shared/lib/server`.
-The same request-scoped decision selects the shared navbar. `Web-Redesign`
+The same decision selects the shared navbar and footer. `Web-Redesign`
 defaults Off and fails closed; refresh after changing its value. See
 [flag setup and preview instructions](../flags.md#website-redesign).
 
@@ -11,22 +11,24 @@ defaults Off and fails closed; refresh after changing its value. See
 
 | Source | Responsibility |
 | --- | --- |
-| `data/home-content.ts` | Shared copy and shorter About/mission introductions for the redesigned layout |
-| `data/home-events.ts` | Event IDs, titles, descriptions, destinations, categories, and artwork |
-| `data/home-sponsors.ts` | Sponsor logos and destinations |
-| `data/home-faq.ts` | Questions and answers shared by both layouts |
-| `lib/home-impact.ts` | Typed impact introduction and statistics |
+| `data/home-content.ts` | Legacy copy |
+| `data/home-events.ts` | Map event placements to card props and artwork |
+| `data/home-sponsors.ts` | Bundled logo mapping and legacy sponsor list |
+| `data/home-faq.ts` | Legacy FAQ entries from the static page data |
+| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) | Static fallback and initial CMS content |
+| `lib/home-page.ts` | Published page through the shared CMS policy |
+| `lib/home-impact.ts` | Legacy layout’s impact section from the same page |
 | `components/home-impact-tiles.tsx` | Linked statistic tiles in a dashboard frame cropped at the mission section |
-| `pages/home-redesign.tsx` | Section composition and homepage-specific marketing copy |
+| `pages/home-redesign.tsx` | Section composition using validated page content |
 
-The impact reader supplies the hero's first three statistics and all impact
+The page’s impact section supplies the hero's first three statistics and all impact
 tiles from the same data. Values describe cumulative community impact. It reads
 Payload in explicitly enabled local development and Vercel Preview; Production
 always uses the static source. Once CMS mode is selected, missing or invalid
 content raises an error. See the [content reader contract](../ContentReader.md).
 
-Keep content separate from presentation. Event artwork and categories belong to
-event records, not array positions or titles. Use stable event IDs as React keys.
+Keep content separate from presentation. The Home event placement owns the
+artwork and category. A linked published event supplies its title and summary. Use stable event IDs as React keys.
 The [event card](../components/HomeEventCard.md) renders those records and reuses
 [EigenAI artwork](../components/EigenAIEventArtwork.md) from the shared library.
 Recurring event cards use an edition-neutral caption; dated event pages own
@@ -45,15 +47,16 @@ Import primitives through `@/shared/ui` and interactive shell components through
 - [ContentContainer](../components/ContentContainer.md) aligns the navbar and
   section content within a centered 80rem outer width and responsive gutters.
   Section backgrounds remain full width.
-- The hero pause, mobile menu, scroll-to-top and footer social controls use
+- The hero pause control and mobile menu toggle use
   [IconButton](../components/IconButton.md). The discipline network uses `Button`.
 - [Section](../components/Section.md) owns standard vertical spacing with plain/tinted
   variants; [SectionIntro](../components/SectionIntro.md) owns heading and action rhythm.
 - [CardLink](../components/CardLink.md) has flat event/impact and raised sponsor
   variants. Both share border, corner radius and keyboard/pointer feedback.
 - [Badge](../components/Badge.md) has light/dark tones for categories and photo captions.
-- [Footer](../components/Footer.md) owns its legacy/standard variants. The client
-  shell selects the standard footer only on the flagged homepage.
+- [Footer](../components/Footer.md) owns the shared site-wide redesign and
+  uses the default blue fluted-glass treatment when `Web-Redesign` is enabled;
+  flag-off traffic retains the legacy footer.
 - Use each primitive's documented variant or tone props. Keep layout classes
   at call sites and visual treatments in the library.
 - `EigenAIEventArtwork` is shared with the Events page.
@@ -67,7 +70,7 @@ Import primitives through `@/shared/ui` and interactive shell components through
 `shared/ui/primitives.css` owns section typography; `styles/home-redesign.css`
 defines the remaining homepage type roles. Use these
 classes instead of giving each section its own size, weight, tracking or colour.
-Instrument Sans is the interface and content font, including the scoped footer.
+Instrument Sans is the interface and content font, including the shared footer.
 Sponsor logos and event wordmarks retain their own brand artwork.
 
 | Role | Class | Phone / tablet / desktop |
@@ -100,22 +103,19 @@ MISTic R&D retains its separate tinted treatment.
 Section content is separated by `--ui-section-gap`: 56px on phones, 80px from
 640px, and 96px from 1024px. `Section` contributes half on each edge, avoiding
 doubled padding between neighbours. About's mission and impact blocks, both
-sides of the community statement, and the standard footer use the same scale.
+sides of the community statement use the same scale.
 The full-height hero keeps its own internal composition.
 
 Sections appear in this order: hero, About (white introduction, white impact
 dashboard, purple mission band), sponsors, events, startups, and FAQ. Each About block
 uses `ContentContainer` to maintain the shared horizontal alignment.
 
-The shared `PublicSiteHero` fills at least `100dvh`. It owns the same responsive
-container, centered reading column, heading scale, and CTA spacing on the homepage
-and Academics. The homepage supplies its blue theme, copy, and statistics aside.
-The full University of Toronto Machine
+The blue hero fills at least `100svh`. The full University of Toronto Machine
 Intelligence Student Team name is the primary heading, with the club's scale
 claim above it. Statistics sit beside the centered copy on desktop and below it
-on smaller screens. The reusable `hero-light-background.tsx` owns the
-pause control and canvas, using its default blue `home` theme;
-`hero-light-renderer.ts` owns WebGL resources and accepts a color palette. Three
+on smaller screens. `home-hero-background.tsx` configures the shared
+`FlutedGlassBackground`; `shared/lib/fluted-glass-renderer.ts` owns WebGL
+resources for both the hero and redesigned footer. Three
 parallel diagonal light bands span the viewport and follow mouse/pen movement
 gently, retaining their spacing while the vertical ribs remain fixed. A dark
 overlay keeps the reading area calm; the canvas retains native pixel density.
@@ -123,11 +123,10 @@ Pointer movement is captured on the document and checked against the hero's
 bounds, so the navbar, dropdowns and other overlays do not block the light's
 response or lose their own interactions. Leaving the hero or viewport, scrolling,
 or switching windows releases the light back to its ambient path.
-The 44px pause control lines up with the 44px scroll-to-top control at the hero's
-initial viewport position: both sit 16px from the bottom with a 20px gap.
-Rendering
-stops when paused, offscreen, or in a hidden tab. Reduced motion uses a still
-frame. A local background image covers unavailable or lost WebGL contexts.
+The 44px pause control sits 16px from the hero's bottom and right edges and
+scrolls with the hero. Rendering stops when paused, offscreen, or in a hidden tab.
+Reduced motion starts with a still frame and visitors can choose to play the
+animation. A local background image covers unavailable or lost WebGL contexts.
 The blue hero ends at a straight edge above the white About section. Its
 canvas and fallback are clipped to the hero, with no extended backdrop, colour
 interpolation, or fade mask. The renderer sizes the canvas to the hero itself;
@@ -226,8 +225,10 @@ wave paths; the buttons, focus order and selected state are shared across layout
 MISTic R&D's four benefit descriptions stack below 375px so narrow phones have
 comfortable reading widths; larger screens retain the two-column benefit grid.
 
-The community statement is selectable HTML with decorative editor annotations,
-edge fading, and selection handles. Clean indigo streaks enter from both viewport
+The default community statement is selectable HTML with decorative editor
+annotations, edge fading, and selection handles. Edited statements wrap in
+solid indigo with the decorative toolbar above the text.
+Clean indigo streaks enter from both viewport
 edges and taper toward the highlighted phrase. Their 5em height adds dark colour
 without crossing the text. A lighter trailing stroke follows each streak;
 both follow the composition's tilt and scale to the side gutters.
@@ -283,3 +284,13 @@ centering, wrapping, contrast, and touch targets. Verify keyboard navigation,
 menu dismissal, network selection, animation pause, reduced motion, and both
 flag states. Behavior tests cover these controls and content propagation;
 marketing copy and visual styling are not pinned by unit tests.
+
+## CMS source
+
+The redesigned homepage reads all eight sections from **Pages → Home** through
+the shared CMS reader in opted-in local development and Preview. The legacy
+layout reads only impact from that page. Production retains static content.
+The import shares the static fallback JSON, and native drafts preserve the
+last published page. See [PageContent](../PageContent.md) for publishing, media
+identities and verification. `HomeCopy` renders plain text with optional line
+breaks and existing emphasis; it never interprets CMS text as HTML.

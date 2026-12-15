@@ -1,6 +1,5 @@
-# Moved
+# Client file structure
 
-This document is out of date and has been replaced.
-
-- Repository and `client/src/` layout: see [`../FileStructure.md`](../FileStructure.md)
-- Zone ownership (who owns which paths): see [`../ZONES.md`](../ZONES.md)
+See the [repository layout](../FileStructure.md) for route examples, feature
+directories and shared imports. Use [zones](../ZONES.md) to find the owner
+of a path or the [documentation index](../README.md) to find a feature guide.

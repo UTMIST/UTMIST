@@ -48,25 +48,16 @@ Check for conflicting shell variables or `.env.development.local` overrides.
 The effective Supabase hostname must be `lrbvknlviodxhhuautfi.supabase.co`.
 The testing CMS session pooler is `aws-0-us-east-2.pooler.supabase.com:5432`,
 database `postgres`, pooled username `utmist_payload.lrbvknlviodxhhuautfi`.
-Hosted Payload requires the TLS and migration implementation from
-[#507](https://github.com/UTMIST/UTMIST/pull/507); use Compose until that code
-is available in your checkout. See [Payload](Payload.md).
+The [Payload adapter](../../client/src/cms/database.ts) verifies Supabase TLS.
+Apply [hosted migrations](Payload.md#hosted-migrations) explicitly. Use
+[Compose](Payload.md#local-setup) to experiment with schema changes.
 
 ## Schema and synthetic content
 
-The branch was created with `with_data: false`. Its six application tables,
-functions, grants, RLS policies, and profile-creation trigger were initialized
-from schema definitions only. Its three Storage buckets and nine policies
-were recreated without copying files. Payload's initial migration
-`20261105_212538_initial_payload` created the CMS tables under its scoped role.
-
-Supabase's initial schema replay referenced `utmist_payload` before that custom
-role existed. After provisioning the role and applying the schema explicitly,
-the application/Payload schema was compared with Production and the matching
-Supabase baseline `20261106002045` was recorded as applied in testing. For a
-future branch, provision a separate CMS password and role before retrying a
-schema replay that references it. Never copy Production's role password, and
-never mark a migration applied without verifying that its schema is present.
+When provisioning a testing branch, copy schema definitions and access rules
+without copying Production data. Create a scoped `utmist_payload` role with
+its own password before replaying migrations that reference the role. Verify
+the schema before marking a migration as applied.
 
 Use synthetic accounts and records in testing. Production users, resumes,
 editor accounts, and content are not test fixtures. For a test login, a
@@ -76,10 +67,10 @@ The profile trigger creates its application profile. No production Auth user
 or session is reused. OAuth provider/SMTP secrets are not copied by branching;
 configure testing providers separately if a feature needs them.
 
-For CMS content, an authorized testing administrator bootstraps an editor and
-uses the existing proof/content collections. The hosted editor/access/flag
-walkthrough remains in [#495](https://github.com/UTMIST/UTMIST/issues/495).
-Keep Production CMS access Off during that foundation work.
+For CMS testing, link a test website account to Misty, grant it the role for
+the collection under test, and use synthetic records in that collection. Follow the
+[Preview verification steps](Payload.md#isolated-preview-verification) and
+[Home edit walkthrough](ContentReader.md#end-to-end-verification).
 
 Apply reviewed schema changes explicitly to testing before Production. Do not
 use schema resets or automatic development schema push on the shared branch.
@@ -99,24 +90,13 @@ Production values; a production deploy cannot use testing or placeholders.
 The key-claim check does not verify a JWT signature or replace live access
 tests. Guard tests run as a required step in the existing `build` job.
 
-The environment secrets are provisioned before the workflow switches to them.
-Finish the rollout in this order:
+When changing credentials or database targets, verify each GitHub environment
+and Vercel target against the table above. Refresh active previews because
+older deployments retain their configuration. Retire deployments with stale
+credentials or revoke those credentials. Verify synthetic edits in testing and
+confirm that Production rejects testing credentials and sessions. Record the
+deployment IDs and results in the related issue or PR.
 
-1. Merge the CI environment/guard change and verify the required build and
-   production deploy select **Preview** and **Production**, respectively.
-2. Remove the four legacy repository-level Supabase/Payload secrets listed
-   above after confirming the scoped secrets work. Retain unrelated secrets
-   such as `VERCEL_TOKEN` and the Maps key. Older workflow revisions still
-   rely on the legacy entries until this transition is complete.
-3. Refresh active previews so they consume the new Vercel settings. Older
-   deployments retain their build/runtime configuration; changing project
-   settings does not rewrite them. Retire historical previews with Production
-   credentials or invalidate their former credentials as part of #374.
-4. Verify a synthetic edit in testing, production rejection of testing API
-   keys/session tokens, and production rejection of the testing CMS password.
-   Record the tested deployment IDs and finish #374 only after the transition
-   and historical-access cleanup are complete.
-
-The maintainer approved persistent Micro compute for this branch. It is billed
-hourly while running, including when idle; see [Supabase branch pricing](https://supabase.com/docs/guides/platform/manage-your-usage/branching).
-Evidence and remaining work belong to [#374](https://github.com/UTMIST/UTMIST/issues/374).
+The persistent testing branch consumes compute while idle. See
+[Supabase branch pricing](https://supabase.com/docs/guides/platform/manage-your-usage/branching)
+and [the environment isolation issue](https://github.com/UTMIST/UTMIST/issues/374).

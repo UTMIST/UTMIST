@@ -5,6 +5,8 @@ The `academics-pages` collection supplies Foundations to Frontiers at
 `client/src/cms/collections/AcademicsPages.ts`; the public contract and validation
 live in `shared/lib/content/academics.ts`, exported through `@/shared/lib`.
 
+Editing drafts and versions requires the Misty `website-pages` role.
+
 ## Editable content
 
 | Editor tab | Fields |
@@ -36,7 +38,7 @@ classes or executable markup.
 
 ## Drafts, publishing and permissions
 
-Only authenticated Payload `cms-users` editors may create, update, delete or
+Only Misty editors with the `website-pages` role may create, update, delete or
 read versions. Supabase membership does not grant CMS permissions. The existing
 `CMS-Access` gate still protects all CMS entry points.
 
@@ -67,26 +69,23 @@ error instead of silently substituting preview data.
 2. Enable `CMS-Access` and `Web-Redesign` in local fixtures or authenticated local
    overrides. Keep Vercel/provider context unset when using fixtures, then start
    `npm run dev`. Restore fixture defaults before committing.
-3. Create or sign into a local editor at `/cms`. Open **Academics pages** and
+3. Sign in as an authorized editor at `/cms`. Open **Academics pages** and
    create the **Foundations to Frontiers** record. Complete the required tabs,
    including at least one topic/session, FAQ and team profile, then publish.
 4. Open `/ml-fundamentals`. Save an edited heading as a draft; the public heading
    stays unchanged. Publish it, then reload the page to see the change. No
    content PR, rebuild or server restart is needed. Saving does not update an
    already open page automatically.
-5. `CMS-Access` also opts the homepage into its existing local example. Create
-   the `home-impact` Content Section using the [reader recipe](ContentReader.md#local-edit-proof)
-   if testing homepage navigation with CMS enabled.
+5. To verify homepage navigation with CMS enabled, [import and publish
+   the Home page](PageContent.md#initial-content-and-migrations).
 
 The loader calls Next's `connection()` before reading and performs a new query
 on every request. Generated types come from `npm run payload:generate-types`;
-do not edit them by hand. The universal barrel uses explicit `.ts` exports so
-Payload's native Node 24 CLI and Next share validators without CMS importing
-feature components.
+do not edit them by hand. The collection and the public reader use the same validators.
 
 Disposable local development databases use Payload's schema-push workflow.
 Builds and hosted environments require explicit migrations. The checked-in
-`academics_pages` migration follows the initial Payload migration and adds the
+`academics_pages` migration extends the existing Payload schema with the
 Academics tables, draft history and document-lock relationship. Apply it using
 the [hosted migration procedure](Payload.md#hosted-migrations) before using this
 collection on a hosted CMS; never run development schema push there. The

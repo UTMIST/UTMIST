@@ -14,7 +14,7 @@ with its content on short screens. `PublicSiteHero` gives it the same responsive
 container, centered reading column, type scale, and CTA spacing as the homepage.
 Both actions use shared `PillLink` components. It reuses the homepage's animated glass
 background with the F2F mint/teal palette, a pause control, and a still frame for
-reduced motion. The original Figma artwork is the fallback when WebGL is
+reduced motion. The shared background provides a static fallback when WebGL is
 unavailable. The page uses the standard shared site
 footer, including the existing platform icons, instead of the Figma footer.
 
@@ -38,10 +38,10 @@ It does not change board assignments or constitute rollout acceptance.
   FAQ disclosure uses native `details`/`summary`, with the first answer open.
 - `components/public-site-hero.tsx` owns hero geometry shared with the homepage.
   See [PublicSiteHero](../components/PublicSiteHero.md).
-- `components/hero-light-background.tsx` is the reusable client background used
+- `components/home-hero-background.tsx` is the reusable client background used
   by the homepage and Academics. Academics selects its `f2f` theme; pointer
   tracking, pause, offscreen suspension, and GPU cleanup use the same renderer.
-  See [HeroLightBackground](../components/HeroLightBackground.md).
+  See [FlutedGlassBackground](../components/FlutedGlassBackground.md).
 - `components/academic-session-card.tsx` accepts an `AcademicSession`. Each
   optional resource URL is independent; a missing URL renders an unavailable
   label, never a fake link or a link to a different session. Published resources

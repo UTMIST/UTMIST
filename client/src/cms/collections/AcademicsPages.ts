@@ -1,12 +1,12 @@
-import type { Access, CollectionConfig, Field, TextField, TextareaField, TextFieldSingleValidation } from "payload";
+import type { CollectionConfig, Field, TextField, TextareaField, TextFieldSingleValidation } from "payload";
 import type { z } from "zod";
-// Payload's Node 24 CLI needs a native ESM path to the same shared barrel.
+import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import {
   academicsTextSchema, academicsOptionalTextSchema, academicsOptionalLinkSchema,
   academicsImageSchema, academicsOptionalImageSchema, academicsDateSchema,
-} from "../../shared/lib/index.ts";
+} from "../../shared/lib/content/academics.ts";
 
-const isEditor: Access = ({ req }) => req.user?.collection === "cms-users";
+const isEditor = cmsEditor("website-pages");
 const validateWith = (schema: z.ZodTypeAny) => (value: unknown) => {
   const result = schema.safeParse(value);
   return result.success || result.error.issues[0].message;
@@ -40,13 +40,14 @@ export const AcademicsPages: CollectionConfig = {
   slug: "academics-pages",
   labels: { singular: "Academics page", plural: "Academics pages" },
   admin: {
+    hidden: hideWithoutCmsRole("website-pages"),
     useAsTitle: "key", defaultColumns: ["key", "_status", "updatedAt"],
     description: "Manage F2F copy, workshops, FAQs and team profiles. Save Draft keeps the published page unchanged; Publish makes your changes available.",
   },
   versions: { drafts: true, maxPerDoc: 25 },
   access: {
     create: isEditor, update: isEditor, delete: isEditor, readVersions: isEditor,
-    read: ({ req }) => req.user?.collection === "cms-users" || { _status: { equals: "published" } },
+    read: publishedOrCmsEditor("website-pages"),
   },
   fields: [
     {

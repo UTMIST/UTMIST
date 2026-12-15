@@ -1,9 +1,27 @@
 import { requireAdmin } from "@/shared/lib/server";
 import ApplicantsPageClient from "@/features/recruitment/components/ApplicantsPageClient";
+import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
+import type { ReviewerId } from "@/features/recruitment/types";
+
+interface ApplicantsPageProps {
+  searchParams?: Promise<{ reviewer?: string | string[] }>;
+}
 
 // Applicant records are PII. This page is admin-only — see shared/lib/auth/guards.ts.
-export default async function ApplicantsPage() {
+export default async function ApplicantsPage({
+  searchParams,
+}: ApplicantsPageProps = {}) {
   await requireAdmin();
 
-  return <ApplicantsPageClient />;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const rawReviewer = resolvedSearchParams?.reviewer;
+  const requestedReviewer = Array.isArray(rawReviewer)
+    ? rawReviewer[0]
+    : rawReviewer;
+  const matchedReviewer = recruitmentFixtureSeed.reviewers.find(
+    (reviewer) => reviewer.id === requestedReviewer,
+  );
+  const initialReviewerId: ReviewerId | undefined = matchedReviewer?.id;
+
+  return <ApplicantsPageClient initialReviewerId={initialReviewerId} />;
 }
