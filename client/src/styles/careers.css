@@ -1,29 +1,15 @@
 @import "@fontsource/instrument-sans/latin-600.css";
 @import "@fontsource/instrument-sans/latin-700.css";
 
-.careers-redesign :is(h1, h2, h3, h4) {
+.careers-redesign :is(h2, h3, h4) {
   font-family: inherit;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-.careers-redesign h1,
 .careers-department h3,
 .careers-period h3 {
   font-weight: 500;
-}
-
-/* Keep the title legible when a bright band moves behind the text. */
-.careers-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: radial-gradient(ellipse at center, rgb(0 0 0 / 45%), transparent 80%);
-}
-
-.careers-glass:not(:has(canvas[data-ready="true"])) + button {
-  display: none;
 }
 
 /* Two equal strips, including their trailing gutters, form one continuous loop. */

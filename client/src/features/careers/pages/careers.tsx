@@ -17,7 +17,7 @@ import {
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
 import { isWebRedesignEnabled } from "@/shared/lib/server";
 import {
-  Button, ContentContainer, FlutedGlassBackground, PillLink, Section, SectionIntro, StatItem,
+  Button, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
 
 function PositionList({ positions, closed = false }: { positions: CareerListing[]; closed?: boolean }) {
@@ -64,29 +64,16 @@ export default async function CareersPage() {
 
   return (
     <main className="careers-redesign ui-surface font-eigen-body" data-ui-tone="light">
-      <section
-        className="relative isolate grid min-h-[30rem] place-items-center overflow-hidden bg-black pt-32 pb-20 text-center text-white sm:min-h-[34rem] sm:pt-40 sm:pb-24"
-        aria-labelledby="careers-title"
-        data-ui-tone="dark"
-      >
-        <FlutedGlassBackground
-          className="careers-glass"
-          motionToggleClassName="absolute bottom-4 right-4 z-10"
-          priority
-          showMotionToggle
-        />
-        <ContentContainer className="relative">
-          <h1 id="careers-title" className="text-[clamp(2.625rem,13vw,3rem)] leading-none tracking-[-0.045em] sm:text-[clamp(3rem,7vw,5rem)]">
-            {content.introduction.heading}
-          </h1>
-          <p className="mx-auto mt-5 max-w-lg text-lg leading-snug text-balance wrap-anywhere sm:text-[1.375rem]">
-            {content.introduction.description}
-          </p>
-          <PillLink className="mt-7" href="#open-positions" tone="dark">
+      <PublicSiteHero
+        headingId="careers-title"
+        title={content.introduction.heading}
+        description={content.introduction.description}
+        actions={(
+          <PillLink href="#open-positions" tone="dark">
             Explore open positions
           </PillLink>
-        </ContentContainer>
-      </section>
+        )}
+      />
 
       <CommunityPhotos />
 

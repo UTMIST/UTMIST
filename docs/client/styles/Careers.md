@@ -1,9 +1,9 @@
 # Careers page styles
 
 The redesigned [Careers page](../pages/Careers.md) uses shared sections,
-`PillLink` actions and the same `FlutedGlassBackground` as the homepage.
-Navigation sits over the hero. The playback button stays hidden when the
-static background is in use.
+`PillLink` actions and the standard [PublicSiteHero](../components/PublicSiteHero.md).
+The hero owns its height, typography, navigation clearance, glass backdrop and
+playback control. The photo strip follows it directly.
 
 [`careers.css`](../../../client/src/styles/careers.css) scopes typography to
 the redesigned page, alternates the blue and teal department headers and

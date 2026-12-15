@@ -11,8 +11,9 @@ the existing recruitment system.
 `Web-Redesign` controls the page layout independently of `CMS-Access`. With
 `Web-Redesign` off, `/careers` keeps the legacy static Careers page and does not
 read Payload. With it on, the redesigned page is rendered and `CMS-Access`
-selects its content source as described below. The redesigned hero reuses the
-shared fluted-glass backdrop, playback control, and reduced-motion behavior.
+selects its content source as described below. The introduction uses the standard
+[PublicSiteHero](../components/PublicSiteHero.md) with the shared glass backdrop
+and an **Explore open positions** link to the listings.
 
 ## Source selection
 
@@ -80,6 +81,9 @@ Apply links have role-specific accessible names and use
 `noopener noreferrer` when opening a new tab. The Careers stylesheet adapts the
 photo layout, department grid, position rows, and recruitment timeline for
 desktop and mobile widths, and respects reduced-motion preferences.
+
+See the [desktop](../assets/careers/desktop.webp) and
+[mobile](../assets/careers/mobile.webp) layouts with the static listings.
 
 ## Update the static listings
 
