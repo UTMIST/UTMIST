@@ -13,8 +13,6 @@ and run the commands inside WSL.
 
 ### Node.js 24
 
-Use **Node 24.22.3 or a newer 24.x patch**. This is the minimum Node 24 release supported by Payload.
-
 Clone the repository and enter the application directory before selecting
 your Node version.
 
