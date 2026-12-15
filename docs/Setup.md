@@ -1,107 +1,68 @@
-# Development Environment Setup
+# Run the website locally
 
-This is the only setup guide you need. If you get through it and `npm run dev`
-serves the site at `http://localhost:3000`, you are ready to pick up an issue —
-see [CONTRIBUTING.md](../CONTRIBUTING.md).
-
-The site is a single full-stack Next.js app living in `client/`. Server-side
-logic is in route handlers under `client/src/app/(frontend)/api/` and the
-embedded Payload route group. There is no separate backend service to run.
+The website, API routes and Payload editor run in one Next.js app under
+[`client/`](../client/README.md). For ordinary website development you need
+Node 24 and access to the team's testing Supabase project. You can run the
+[automated checks](#everyday-commands) without team credentials.
 
 ## Prerequisites
 
+Use Git and a Unix shell on macOS or Linux. On Windows, follow
+[Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+and run the commands inside WSL.
+
 ### Node.js 24
 
-Use **Node 24.22.3 or a newer 24.x patch**. Payload requires at least
-24.22.3 on the Node 24 line. Older versions fail in ways that do not name the real cause — Next 16
-refuses to start, and Jest crashes inside its own config loader. `npm install`
-will stop you before you get that far.
+Use **Node 24.22.3 or a newer 24.x patch**. This is the minimum Node 24 release supported by Payload.
 
-The version is pinned in [`client/.nvmrc`](../client/.nvmrc) and
-[`client/.tool-versions`](../client/.tool-versions), so a version manager will
-pick it up automatically:
-
-```bash
-cd client
-
-nvm use          # nvm — reads .nvmrc, add `nvm install` first time
-mise install     # mise — reads .tool-versions
-asdf install     # asdf — reads .tool-versions
-```
-
-No version manager? Install Node 24 LTS from
-[nodejs.org](https://nodejs.org/). Then confirm:
-
-```bash
-node -v          # must print v24.22.3 or a newer v24.x
-```
-
-### Operating system
-
-macOS and Linux work directly.
-
-On Windows, use **Windows Subsystem for Linux** — the tooling here assumes a
-UNIX shell, and every command in this guide is written for one. See
-[Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install);
-Ubuntu 22.04 or newer is a good default.
-
-## Setup
-
-### 1. Clone and install
+Clone the repository and enter the application directory before selecting
+your Node version.
 
 ```bash
 git clone https://github.com/UTMIST/UTMIST.git
 cd UTMIST/client
-npm install
 ```
+
+Choose **one** way to install Node. CI reads [`.nvmrc`](../client/.nvmrc).
+[`.tool-versions`](../client/.tool-versions) pins the same version.
+
+| Tool | Command in `client/` |
+| --- | --- |
+| nvm | `nvm install` on first use, then `nvm use` in new shells |
+| mise | `mise install` |
+| asdf | `asdf install` with the Node.js plugin installed |
+| Manual installation | Install Node 24 from [nodejs.org](https://nodejs.org/) |
+
+## Setup
+
+### 1. Install dependencies
+
+```bash
+node -v    # expect v24.x
+npm ci
+```
+
+`npm ci` installs the locked dependencies and sets up the
+[pre-commit hook](../.husky/pre-commit). Run all subsequent npm commands
+from `client/`.
 
 ### 2. Configure environment variables
 
-The app reads its configuration from `client/.env`. Copy the template:
+For a fresh checkout, copy [`env.example`](../client/env.example).
 
 ```bash
 cp env.example .env
 ```
 
-Then fill in the values. [`client/env.example`](../client/env.example) documents
-each one and marks which are required — the app will not boot without the
-Supabase pair, Payload requires its secret and Postgres URI when `/cms` is
-used, and `npm run build` fails without the Google Maps key.
+Replace `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
+`client/.env` with the matching **testing** values from the web team.
+Contributors with Vercel access can instead [pull Development settings](client/Environments.md#credential-setup)
+into `.env.local`. That file takes priority over `.env`. Check for conflicting
+values before switching databases.
 
-**You will not be able to fill these in on your own.** Ask a web team lead for
-access to the shared credentials.
-
-`.env` is gitignored. Never commit it.
-
-Hosted local development uses the shared **testing** Supabase branch, also
-used by Vercel previews. Production credentials are reserved for Production.
-See [environment setup](client/Environments.md) for the target identities,
-Development env pull, synthetic accounts, and optional local Compose setup.
-
-### Google Maps venue preview
-
-Ask a web team lead for the shared development value of
-`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Google Cloud administrators can create one by
-selecting the UTMIST project in the
-[Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials),
-enabling **Maps Embed API**, and creating an API key under **APIs & Services >
-Credentials**. Configure the key with both of these restrictions:
-
-- **Application restriction:** Websites, including `http://localhost:3000/*`
-  for local development and the production/preview HTTPS origins that use it.
-- **API restriction:** Maps Embed API only.
-
-Put the value in `client/.env` and restart `npm run dev`:
-
-```dotenv
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_key_here
-```
-
-The `NEXT_PUBLIC_` prefix means the key is intentionally included in the
-browser-visible embed URL. Referrer and API restrictions are therefore
-required; never rely on the environment file alone to protect it. Deployment
-owners must also add the value to GitHub Actions secrets and the appropriate
-Vercel project environments.
+Development and Preview share test records. Use synthetic accounts and data.
+Keep `.env` and `.env.local` private and use Production credentials only in
+Production.
 
 ### 3. Run it
 
@@ -109,80 +70,70 @@ Vercel project environments.
 npm run dev
 ```
 
-The site is served at `http://localhost:3000`.
+Open [http://localhost:3000](http://localhost:3000). Restart the server after
+changing environment variables.
 
-The Payload editor is served by the same process at `http://localhost:3000/cms`.
-It creates its tables only in the configured Postgres `payload` schema. See
-[`docs/client/Payload.md`](client/Payload.md) before using it for the first time.
+## Optional integrations
+
+| Feature | What to configure |
+| --- | --- |
+| [EigenAI venue preview](client/pages/EigenAI.md) | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Without it the page still offers directions. |
+| [Admin analytics](client/pages/Admin.md) | `UMAMI_API_ENDPOINT` and `UMAMI_API_KEY` for Umami charts |
+| Résumé uploads | Google Drive service account and folder ID from [`env.example`](../client/env.example) |
+| [Feature flags](client/flags.md#local-flags-without-vercel-access) | Use the local fixtures or [connect to Vercel](client/flags.md#set-up-this-project) |
+| [Misty linking](client/auth/Misty.md) | Gateway, issuer and matching Supabase server key. Enable `MISTMatch` or `CMS-Access`. |
+| [Payload editor](client/Payload.md#local-setup) | `PAYLOAD_SECRET`, `PAYLOAD_DATABASE_URI`, `CMS-Access` and a linked website account with [Misty grants](client/Payload.md#editor-permissions) |
+
+The editor uses the same server at [`/cms`](http://localhost:3000/cms).
+Docker is needed only if you choose disposable local Postgres. If you're
+testing Home edits, follow the [migration and publishing steps](client/PageContent.md#initial-content-and-migrations)
+before enabling CMS reads.
+
+### Google Maps venue preview
+
+Request the shared development key from the web team. To provision a key,
+a project administrator can enable **Maps Embed API** for UTMIST and create
+an API key in the [Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials).
+The embed URL exposes the key to browsers. Restrict it to Maps Embed API and
+the website referrers that use it, including `http://localhost:3000/*` for
+local development. Add the key to the appropriate GitHub Actions secrets
+and Vercel project environments for deployments.
 
 ## Everyday commands
 
-Run these from `client/`:
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Production build |
-| `npm start` | Serve a production build (run `build` first) |
-| `npm run lint` | ESLint |
-| `npm run lint:fix` | ESLint, fixing what it can automatically |
-| `npm run typecheck` | Generate Next route types, then typecheck |
-| `npm test` | Full Jest suite |
-| `npm run test:watch` | Jest, re-running on change |
-| `npm run payload:generate-types` | Refresh generated Payload document types |
-| `npm run payload:generate-importmap` | Refresh Payload admin component imports |
-
-Before pushing, run the three checks CI gates on:
+Before pushing, run the same three checks as the pre-commit hook.
 
 ```bash
 npm run lint && npm run typecheck && npm test
 ```
 
-Installing the client dependencies also configures a pre-commit hook that runs
-the test suite, typecheck, and lint check. A commit is blocked if any check
-fails.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local server with hot reload |
+| `npm run lint:fix` | Apply automatic ESLint fixes |
+| `npm run typecheck` | Generate Next.js route types and run TypeScript |
+| `npm run test:watch` | Re-run Jest on changes |
+| `npm run build` | Generate Payload files and build the site for production |
+| `npm start` | Serve the production build locally |
 
-See [docs/client/Testing.md](client/Testing.md) for how the test suite is
-organized and how to add tests.
+See [test commands](../client/tests/README.md), [Payload generation](client/Payload.md#generated-files-and-commands)
+and [CI checks](../CONTRIBUTING.md#what-ci-checks) for more detail.
 
 ## Troubleshooting
 
-**`npm ERR! code EBADENGINE` … `Required: {"node":"24.x"}`**
+- **`EBADENGINE`** — [select Node 24](#nodejs-24) in the current shell and
+  rerun `npm ci`. The project enforces this version through [`.npmrc`](../client/.npmrc).
+- **Missing Supabase variables or an invalid URL** — replace both template
+  values in [step 2](#2-configure-environment-variables), check `.env.local`
+  and restart the server.
+- **`/cms` returns 404** — check [`CMS-Access`](client/Payload.md#availability-flag-443).
+  If the editor opens but collections are missing, check the account's Misty grants.
+- **Postgres connection fails** — verify the target, port and URL encoding in
+  `PAYLOAD_DATABASE_URI`. For Compose, run `npm run payload:db:start` and
+  [initialize the schema](client/Payload.md#initialize-the-migration-schema).
+- **TypeScript reports missing image declarations** — `npm run typecheck`
+  generates `next-env.d.ts` before running the compiler.
+- **WSL issues** — see [Microsoft's troubleshooting guide](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting).
 
-You are on the wrong Node version. This is the error working correctly — it is
-telling you up front instead of letting Next or Jest fail confusingly later.
-Switch to the pinned Node 24 patch (see [Prerequisites](#nodejs-24)) and re-run.
-
-**`Missing Supabase environment variables. Please check your .env file.`**
-
-`client/.env` is missing or incomplete. See
-[step 2](#2-configure-environment-variables). Restart the dev server after
-editing it — Next only reads env files at startup.
-
-**EigenAI shows a directions link instead of an embedded map**
-
-`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is optional. When it is unset, `/eigenai`
-remains usable and shows a directions link in place of the embedded map.
-
-**`Error: cannot connect to Postgres` when opening `/cms`**
-
-Check `PAYLOAD_DATABASE_URI`, including URL-encoding special characters in the
-password. The database role must be able to create and use objects in the
-dedicated `payload` schema. Do not use the production database for local work.
-
-**`tsc` reports errors for every image import**
-
-Run `npm run typecheck` rather than `tsc --noEmit` directly. The type
-declarations for image imports live in `next-env.d.ts`, which Next generates and
-git ignores; the `typecheck` script runs `next typegen` first to produce it.
-
-**WSL problems**
-
-See [Microsoft's WSL troubleshooting guide](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting).
-
-## Where to go next
-
-- [CONTRIBUTING.md](../CONTRIBUTING.md) — branching, commits, PRs, picking an issue
-- [docs/FileStructure.md](FileStructure.md) — how the repo is laid out
-- [docs/client/](client/) — per-page and per-component reference
-- [client/README.md](../client/README.md) — auth and architecture notes
+Next, [pick an issue](../CONTRIBUTING.md#picking-something-to-work-on) or
+[browse the documentation](README.md).

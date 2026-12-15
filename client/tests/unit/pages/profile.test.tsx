@@ -7,9 +7,10 @@ const mockLogout = jest.fn();
 const mockEvaluateFlag = jest.fn();
 
 jest.mock('next/server', () => ({ connection: jest.fn() }));
-jest.mock('@/shared/lib/server', () => ({
+jest.mock('@/shared/lib/flags/server', () => ({
   evaluateFlag: (key: string) => mockEvaluateFlag(key),
 }));
+jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/flags/misty'));
 
 jest.mock('@/features/members/components/profile/MistyAccountCard', () => ({
   __esModule: true,
@@ -100,13 +101,12 @@ describe('Profile Page', () => {
     expect(await screen.findByTestId('admin-card')).toBeInTheDocument();
   });
 
-  it('shows the Misty card when MISTMatch is enabled', async () => {
-    mockEvaluateFlag.mockResolvedValue(true);
+  it.each(['MISTMatch', 'CMS-Access'])('shows the Misty card with only %s enabled', async (enabled) => {
+    mockEvaluateFlag.mockImplementation(async (flag: string) => flag === enabled);
     mockGetCurrentUser.mockResolvedValue({ id: '1' });
     mockGetCurrentUserProfile.mockResolvedValue({ id: '1', name: 'Jane' });
     render(await ProfilePage());
 
-    expect(mockEvaluateFlag).toHaveBeenCalledWith('MISTMatch');
     expect(await screen.findByRole('region', { name: 'Misty account' })).toBeInTheDocument();
   });
 

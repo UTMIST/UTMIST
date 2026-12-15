@@ -24,8 +24,10 @@ The `Dropdown` component wraps the shadcn `Select` primitives with UTMIST stylin
 ## Usage
 
 ```tsx
+"use client";
+
 import { useState } from "react";
-import { Dropdown, type DropdownItem } from "@/components/ui/dropdown";
+import { Dropdown, type DropdownItem } from "@/shared/ui/client";
 
 const options: DropdownItem[] = [
   { label: "AI²", value: "ai2" },
@@ -59,5 +61,3 @@ export function Example() {
 ## Demo
 
 Interactive examples are available at `/dev/dropdown` while developing locally.
-
-

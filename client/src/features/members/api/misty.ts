@@ -3,9 +3,9 @@ import { CMS_ROLES } from "@/cms/access";
 import type { MistyMembership } from "@/shared/lib";
 import {
   confirmMistyLink,
-  evaluateFlag,
   getMistyCmsAccess,
   getMistyMembership,
+  isMistyLinkingEnabled,
   isWebsiteOrigin,
   MistyLinkError,
   startMistyLink,
@@ -27,7 +27,7 @@ function errorResponse(error: unknown) {
 }
 
 async function includeWebsiteEditorAccess(membership: MistyMembership): Promise<MistyMembership> {
-  if (membership.status !== "active" || !(await evaluateFlag("CMS-Access"))) return membership;
+  if (membership.status !== "active") return membership;
   const access = await getMistyCmsAccess();
   return CMS_ROLES.some((role) => access?.roles.includes(role))
     ? { ...membership, canEditWebsite: true }
@@ -35,7 +35,7 @@ async function includeWebsiteEditorAccess(membership: MistyMembership): Promise<
 }
 
 export async function GET() {
-  if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
+  if (!(await isMistyLinkingEnabled())) return json({ error: "Not Found" }, 404);
   try {
     return json(await includeWebsiteEditorAccess(await getMistyMembership()));
   } catch (error) {
@@ -44,7 +44,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!(await evaluateFlag("MISTMatch"))) return json({ error: "Not Found" }, 404);
+  if (!(await isMistyLinkingEnabled())) return json({ error: "Not Found" }, 404);
   if (!isWebsiteOrigin(request)) {
     return json({ error: "This request must come from the website." }, 403);
   }

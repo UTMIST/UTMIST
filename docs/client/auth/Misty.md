@@ -19,7 +19,7 @@ on their current [Misty grants for each collection](../Payload.md#editor-permiss
 
 Platform and Misty maintainers review the model, recovery, unlinking, and offboarding behavior before enabling the integration. Use synthetic website accounts and a controlled active Misty test identity for the first isolated Preview.
 
-`MISTMatch` is Off by default. It hides the profile card and returns 404 from `/api/auth/misty` while Off. After configuring the Preview, turn it On for the test browser through Vercel Toolbar and reload `/profile`. Turning it Off again disables the integration for requests that follow the dashboard. [Flag configuration](../flags.md#mistmatch-availability)
+The profile card and `/api/auth/misty` are available when either `MISTMatch` or `CMS-Access` is On. When both are Off, the card is hidden and the route returns 404. For a CMS Preview, enable `CMS-Access` in the test browser through Vercel Toolbar and reload `/profile`. [Flag configuration](../flags.md#mistmatch-availability)
 
 | Setting | Value |
 | --- | --- |

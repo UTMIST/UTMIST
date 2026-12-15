@@ -1,89 +1,26 @@
-## 📄 BlogPage Component Documentation
+# Blog
 
-### 📁 Location
+The [`/blog` route](../../../client/src/app/(frontend)/blog/page.tsx) renders
+[`BlogPage`](../../../client/src/features/public-site/pages/blog.tsx), the
+DeMISTify newsletter archive.
 
-* **Path**: `pages/BlogPage.tsx` (or `.jsx` if not using TypeScript)
-* **Imports**:
+## Add or reorder an article
 
-  * Global styles from `@/styles/blog.css`
-  * Components: `BlogCardLarge`, `BlogCardSmall`
-  * Image asset: `fibseq.png` (used as a placeholder)
+Edit the `posts` array in [`posts.json`](../../../client/src/assets/posts.json).
+Supply `title`, `date`, `author` and the article `url`. An `image` is optional.
+The [blog helpers](../../../client/src/features/public-site/api/blog.ts) use
+array order, so inserting a new article at the top shifts the older entries.
 
----
+| Array positions | Where articles appear |
+| --- | --- |
+| 1–3 | One large featured card and up to two small cards |
+| 4–9 | Recent posts grid |
+| 10 onward | Searchable archive |
 
-### 🧩 Component: `BlogPage()`
+The page loads these groups on mount. Search matches a substring of the
+archive title or date, ignoring case. It leaves the featured and recent
+sections unchanged.
 
-#### ✅ Purpose:
-
-Displays a blog landing page featuring:
-
-* A **hero section** introducing the newsletter
-* A featured blog post (`BlogCardLarge`)
-* Two highlighted smaller blog posts (`BlogCardSmall`)
-* A responsive **grid** of additional blog posts
-
----
-
-### 📌 Sections:
-
-#### `1. Hero Section`
-
-```jsx
-<div className="hero-section">
-  <h2 className="hero-title">DeMISTify</h2>
-  <p className="hero-subtitle">UTMIST’s technical content newsletter</p>
-</div>
-```
-
-* Title and subtitle introducing the blog series.
-
-#### `2. Featured Blogs`
-
-```jsx
-<div className="hero-blog-section">
-  <BlogCardLarge ... />
-  <BlogCardSmall ... />
-  <BlogCardSmall ... />
-</div>
-```
-
-* Large card for a main feature.
-* Two small cards for recent or highlighted posts.
-
-#### `3. Blog Grid`
-
-```jsx
-<div className="blog-grid-section mt-12 px-56">
-  <h3>More from DeMISTify</h3>
-  <div className="grid ...">
-    {blogList.map(... => <BlogCardSmall />)}
-  </div>
-</div>
-```
-
-* Displays 6 additional blogs using the `blogList` array.
-* Responsive grid: `1` column on mobile, `2` on small screens, `3` on large.
-
----
-
-### 📦 `blogList[]` Data
-
-An array of blog metadata:
-
-```ts
-{
-  title: string;
-  date: string;
-  image: StaticImageData;
-  url: string;
-}
-```
-
-Used to populate the blog grid.
-
----
-
-### 📘 Related Components
-
-* `BlogCardLarge`: Displays a prominent featured blog card.
-* `BlogCardSmall`: Compact blog preview used in lists and grids.
+Check the article's destination and placement on `/blog`. For behaviour
+changes, see the [blog tests](../../../client/tests/unit/pages/blog.test.tsx).
+For layout changes, see [blog styles](../styles/Blog.md).

@@ -1,20 +1,15 @@
 # Auth/session audit — findings
 
-Part of [F4: Platform audit](https://github.com/UTMIST/UTMIST/issues/272).
-Audit scope only, per that epic: this records what exists, what is verified,
-and what needs a focused fix. It does not fix anything and does not approve
-anything for production. See [`Architecture.md`](Architecture.md) for the
-system this audit checked against.
-
-**Audited:** 2026-09-14. **Auditor:** Michelle Liu (Platform zone owner).
+Michelle Liu (Platform) conducted this [F4 audit](https://github.com/UTMIST/UTMIST/issues/272)
+on 2026-09-14. The findings, coverage gaps and proposed follow-ups below
+describe that review. See [authentication and middleware](Architecture.md)
+for current route paths, guards and session handling.
 
 ## 1. Per-surface protection standard — compliance
 
-Checked every page/route reachable under `client/src/app/admin/`,
-`client/src/app/applicants/`, and the API routes in
-`client/src/app/api/applications/`, `api/apply/`, `api/drive_upload/`,
-against the AGENTS.md rule (any surface exposing applicant PII sits behind
-`requireAdmin()`/`getAdminUser()`).
+The review covered `/admin`, `/applicants`, applicant detail pages and the
+applications, intake and upload APIs. It checked the [applicant data rule](../../../AGENTS.md#access-control)
+for `requireAdmin()` and `getAdminUser()`.
 
 | Surface | Guard | Status |
 | --- | --- | --- |
@@ -83,7 +78,5 @@ inside this audit. Recommended targets:
 | 6 | `reset-password` ad hoc auth check | F4/F5 (Platform) | `shared/lib`-pattern consistency |
 | — | Middleware/callback/set-cookie/signout test gaps | F4/F5 (Platform) | Test infrastructure for Platform-owned code |
 
-None of these issues have been filed yet — this table is the input for that
-step, not a record of it. Only the resulting fix issues' integration/release
-tasks should depend on them, per the F4 working convention; this audit issue
-itself is not blocked by any of them.
+Check [the issue tracker](https://github.com/UTMIST/UTMIST/issues) for
+current follow-up status before filing additional work.
