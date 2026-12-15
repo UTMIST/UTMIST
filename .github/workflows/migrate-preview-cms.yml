@@ -51,11 +51,13 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        name: Check out the default branch database guard
+        name: Check out the default branch verification scripts
         with:
           ref: ${{ github.sha }}
           path: migration-workflow
-          sparse-checkout: scripts/verify-database-target.mjs
+          sparse-checkout: |
+            scripts/verify-database-target.mjs
+            scripts/verify-payload-migrations.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -64,6 +66,7 @@ jobs:
         with:
           ref: ${{ steps.source.outputs.sha }}
           path: approved-pr
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -84,15 +87,11 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           PAYLOAD_DATABASE_URI: ${{ secrets.PAYLOAD_DATABASE_URI }}
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
+          BASE_SHA: ${{ github.sha }}
         run: |
           node ../../migration-workflow/scripts/verify-database-target.mjs testing
           npm run payload:migrate:status
           npm run payload:migrate < /dev/null
           status=$(npm run payload:migrate:status)
           printf '%s\n' "$status"
-          plain_status=$(sed -E $'s/\x1b\[[0-9;]*m//g' <<< "$status")
-          if ! grep -Eq '│[[:space:]]*Ran[[:space:]]*│' <<< "$plain_status" ||
-            grep -Eq '│[[:space:]]*No[[:space:]]*│' <<< "$plain_status"; then
-            echo "::error::Could not verify that all Payload migrations are applied."
-            exit 1
-          fi
+          node ../../migration-workflow/scripts/verify-payload-migrations.mjs "$BASE_SHA" <<< "$status"
