@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import {
+  AuthRetryableFetchError,
   AuthSessionMissingError,
   createClient as makeSupabaseClient,
 } from "@supabase/supabase-js";
@@ -117,6 +118,18 @@ it.each([
   {},
 ])("rejects invalid profile edits before writing", async (patch) => {
   expect((await patchProfile(request("PATCH", patch))).status).toBe(400);
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("reports a retryable Auth outage before reading or updating a profile", async () => {
+  identity.mockResolvedValue({
+    data: { user: null },
+    error: new AuthRetryableFetchError("Connection failed", 503),
+  });
+  expect((await getProfile()).status).toBe(503);
+  const response = await patchProfile(request("PATCH", { name: "Candidate" }));
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "unavailable" });
   expect(http).not.toHaveBeenCalled();
 });
 

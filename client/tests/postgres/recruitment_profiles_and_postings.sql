@@ -106,6 +106,14 @@ select pg_temp.expect((select count(*) = 1 from public.open_recruitment_postings
 do $$
 begin
   begin
+    update public."Jobs" set closes_at = 'infinity';
+    raise exception 'Published job accepted infinite closing time';
+  exception when check_violation then null; end;
+  begin
+    update public."Jobs" set opens_at = '-infinity';
+    raise exception 'Published job accepted infinite opening time';
+  exception when check_violation then null; end;
+  begin
     update public."Jobs" set department_id = null;
     raise exception 'Published job accepted a missing department';
   exception when check_violation then null; end;

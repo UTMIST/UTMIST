@@ -87,7 +87,7 @@ leaves the existing booking and both slot reservations untouched.
 
 Postings follow the same rule. `status` alone does not make a posting open:
 `listOpenPostings` also requires the clock to fall inside `opensAt`-`closesAt`,
-and `submitApplication` re-checks that window so a posting that closes while a
+and `getPosting` enforces the same window. `submitApplication` re-checks it so a posting that closes while a
 candidate is still filling in the form cannot still take the submission.
 Opening is inclusive and closing is exclusive, so the closing instant itself
 already refuses. Both refusals carry `unavailable`.
@@ -129,7 +129,7 @@ Application records and reviewer data follow the downstream W1 tasks.
 | Applicants `notes` | `ReviewerNote[]` | Replace the unattributed blob with notes carrying author and timestamps. No score or rubric. |
 | Applicants candidate/job links and timestamps | `candidateId`, `postingId`, `submittedAt`, `updatedAt` | Required W1 relationships/metadata where missing. |
 | `Jobs.job_title`, `department_id` | `Posting.title`, `Posting.department` | Join the stable hiring department UUID to its display name. |
-| `Jobs` publication fields | Status, open/close times, application URL, summary, description, questions | Existing rows start as drafts. An open posting requires a complete destination, window, and question list. |
+| `Jobs` publication fields | Status, open/close times, application URL, summary, description, questions | Existing rows start as drafts. An open posting requires a complete destination, finite application window, and question list. |
 
 Legacy `Pending` plus `Scheduled` maps to `interview_scheduled`; `Pending` plus
 `Finished` maps to `interviewed`; accept, reject, and waitlist take precedence.

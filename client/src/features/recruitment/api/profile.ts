@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/shared/lib/server";
 import { recruitmentId } from "@/features/recruitment/types";
 import { createCandidatePostingAdapter } from "@/features/recruitment/adapters/candidate-posting-data";
@@ -12,8 +13,15 @@ async function ownProfile(request?: Request) {
     const db = await createClient();
     const {
       data: { user },
+      error,
     } = await db.auth.getUser();
-    if (!user)
+    if (isAuthRetryableFetchError(error) || (error?.status ?? 0) >= 500) {
+      return recruitmentJson(
+        { error: "Authentication is temporarily unavailable.", code: "unavailable" },
+        503,
+      );
+    }
+    if (error || !user)
       return recruitmentJson({ error: "Sign in to access your profile." }, 401);
     const adapter = createCandidatePostingAdapter(db);
     const id = recruitmentId("user", user.id);

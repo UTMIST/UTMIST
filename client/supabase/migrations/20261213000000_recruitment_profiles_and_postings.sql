@@ -100,7 +100,11 @@ alter table public."Jobs"
   add column opens_at timestamptz,
   add column closes_at timestamptz,
   add column application_url text,
-  add constraint recruitment_posting_window check (opens_at < closes_at),
+  add constraint recruitment_posting_window check (
+    (opens_at is null or isfinite(opens_at)) and
+    (closes_at is null or isfinite(closes_at)) and
+    opens_at < closes_at
+  ),
   add constraint recruitment_posting_destination check (
     public.valid_recruitment_destination(application_url)
   ),

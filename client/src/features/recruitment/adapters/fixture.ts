@@ -114,7 +114,9 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
   }
 
   async getPosting(postingId: PostingId): Promise<Posting> {
-    return clone(this.requirePosting(postingId));
+    const posting = this.requirePosting(postingId);
+    if (this.postingUnavailableReason(posting)) throw this.notFound("Posting");
+    return clone(posting);
   }
 
   async submitApplication(
@@ -586,7 +588,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
   /**
    * Why this posting cannot take an application right now, or undefined when
-   * it can. Listing and submission both ask this one question, so a posting is
+   * it can. Listing, detail and submission ask this one question, so a posting is
    * never advertised on terms the submission path would refuse. `status` alone
    * is not enough: an Open posting is still shut outside its own window.
    * Closing is exclusive, so the closing instant itself no longer accepts.
