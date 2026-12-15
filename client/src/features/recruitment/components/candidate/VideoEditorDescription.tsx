@@ -1,11 +1,11 @@
 export function VideoEditorDescription() {
   return (
-    <div className="space-y-12 text-black sm:text-xl sm:leading-[1.12] lg:max-w-[1034px]">
+    <div className="max-w-3xl space-y-12">
       <section>
-        <h2 className="mb-5 text-xl font-semibold leading-snug">
+        <h2 className="ui-section-heading mb-5">
           The Content Department
         </h2>
-        <p>
+        <p className="ui-section-copy">
           The Content Department at UTMIST{" "}
           <strong>
             creates educational media that brings AI/ML to a wider audience
@@ -22,10 +22,10 @@ export function VideoEditorDescription() {
         </p>
       </section>
       <section>
-        <h2 className="mb-5 text-xl font-semibold leading-snug">
+        <h2 className="ui-section-heading mb-5">
           What You’ll Do
         </h2>
-        <ul className="list-disc pl-7">
+        <ul className="ui-section-copy list-disc space-y-2 pl-6">
           <li>
             <strong>Edit Short-Form Videos:</strong> Edit scripted content into
             polished Reels, Shorts, and TikToks, applying hooks, pacing,
@@ -49,10 +49,10 @@ export function VideoEditorDescription() {
         </ul>
       </section>
       <section>
-        <h2 className="mb-5 text-xl font-semibold leading-snug">
+        <h2 className="ui-section-heading mb-5">
           We’re Looking For
         </h2>
-        <ul className="list-disc pl-7">
+        <ul className="ui-section-copy list-disc space-y-2 pl-6">
           <li>
             Experience editing short-form video (personal projects, freelance,
             or coursework all count)
@@ -67,7 +67,7 @@ export function VideoEditorDescription() {
           <li>Interest in ML/AI topics</li>
           <li>Comfortable working to a monthly deadline</li>
         </ul>
-        <p className="mt-7">
+        <p className="ui-section-copy mt-7">
           <strong>Weekly Hours:</strong> 3–5 hrs/week, higher during launch and
           around monthly release weeks.
           <br />
@@ -77,7 +77,7 @@ export function VideoEditorDescription() {
           <strong>Reports To:</strong> Video Content Director. Collaborates
           directly with the team’s writers/researchers on every video.
         </p>
-        <p className="mt-7">
+        <p className="ui-section-copy mt-7">
           We will be evaluating applications on a{" "}
           <strong>rolling basis until all spots are filled.</strong> For those
           who are invited to an interview, you will receive an email from us

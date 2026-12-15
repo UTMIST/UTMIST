@@ -1,5 +1,7 @@
 "use client";
 
+import "./candidate-application.css";
+
 import { VideoEditorDescription } from "./VideoEditorDescription";
 import { FacultyQuestion, VideoEditorQuestions } from "./VideoEditorQuestions";
 import {
@@ -9,11 +11,8 @@ import {
   videoEditor,
 } from "./video-editor-fixture";
 import { MistyDeck } from "./MistyDeck";
-import { Button, PillLink, PublicSiteHero, Textarea } from "@/shared/ui";
-import {
-  recruitmentTheme,
-  recruitmentTypography,
-} from "@/features/recruitment/components/recruitment-theme";
+import { Button, PillLink, PublicSiteHero, SectionIntro, Textarea } from "@/shared/ui";
+import { recruitmentTheme } from "@/features/recruitment/components/recruitment-theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   createFixtureRecruitmentAdapter,
@@ -428,7 +427,7 @@ export function CandidateApplicationFlow({
       <div
         style={recruitmentTheme}
         data-ui-tone="light"
-        className={recruitmentTypography + " mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-10"}
+        className="candidate-application mx-auto max-w-6xl space-y-10 px-4 py-8 font-eigen-body sm:px-10"
       >
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_306px]">
           <div>
@@ -477,16 +476,14 @@ export function CandidateApplicationFlow({
           onSubmit={handleSubmit}
           className="scroll-mt-24 space-y-10 rounded-[22px] [&_input]:scroll-mt-24 [&_textarea]:scroll-mt-24 bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
         >
-          <div className="space-y-2.5">
-            <h2 className="ui-section-heading">
-              Apply for this position
-            </h2>
-            <p className="ui-section-copy">
-              {isVideoEditor
+          <div>
+            <SectionIntro
+              title="Apply for this position"
+              description={isVideoEditor
                 ? "2026–27 UTMIST application"
                 : (selectedPosting?.title ?? "Choose your next role at UTMIST")}
-            </p>
-            <p className="text-sm text-muted-foreground">
+            />
+            <p className="mt-3 text-sm text-muted-foreground">
               * Required
             </p>
           </div>
@@ -523,23 +520,20 @@ export function CandidateApplicationFlow({
                 className="space-y-7 border-t border-[var(--recruitment-rule)] pt-3"
               >
                 <div>
-                  <h2
-                    id="posting-questions-heading"
-                    className="text-xl font-semibold"
-                  >
+                  <h3 id="posting-questions-heading">
                     02  /  Application questions
-                  </h2>
+                  </h3>
                   {selectedPosting ? (
-                    <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                    <p className="ui-section-copy mt-3">
                       Applying to{" "}
-                      <span className="font-semibold text-gray-900">
+                      <span className="font-semibold text-primary">
                         {selectedPosting.title}
                       </span>{" "}
                       ({selectedPosting.department.name}) —{" "}
                       {selectedPosting.description}
                     </p>
                   ) : (
-                    <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                    <p className="ui-section-copy mt-3">
                       Select a posting above to view its application questions.
                     </p>
                   )}
@@ -556,7 +550,7 @@ export function CandidateApplicationFlow({
                         <div key={question.id} className="flex flex-col gap-1.5">
                           <label
                             htmlFor={inputId}
-                            className="text-lg font-medium sm:text-xl"
+                            className="text-base font-medium leading-relaxed"
                           >
                             {question.prompt}
                             {question.required && (
@@ -581,7 +575,7 @@ export function CandidateApplicationFlow({
                             }`}
                             placeholder="Write your response..."
                           />
-                          <span className="self-end text-sm text-[var(--recruitment-muted)]">
+                          <span className="self-end text-sm text-muted-foreground">
                             {currentAnswers[question.id]?.match(/\S+/g)?.length ??
                               0}{" "}
                             words
@@ -602,14 +596,14 @@ export function CandidateApplicationFlow({
               </section>
 
               <section aria-label="Resume status" className="space-y-2.5">
-                <h3 className="text-xl">Resume or CV</h3>
+                <h3>Resume or CV</h3>
                 <div className="grid min-h-32 place-content-center gap-2 rounded-md border border-[var(--recruitment-border)] bg-white p-5 text-center">
                   <span className="mx-auto rounded-full bg-[var(--recruitment-surface)] px-5 py-2 font-medium">
                     {candidate.resumeUploadedAt
                       ? "Resume on file"
                       : "No resume on file"}
                   </span>
-                  <p className="text-sm text-[var(--recruitment-muted)]">
+                  <p className="text-sm text-muted-foreground">
                     {candidate.resumeUploadedAt
                       ? "Updated " + formatDisplayDate(candidate.resumeUploadedAt)
                       : "File uploads are unavailable in this preview."}

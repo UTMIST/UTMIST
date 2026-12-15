@@ -1,0 +1,12 @@
+@import "@fontsource/instrument-sans/latin-600.css";
+@import "@fontsource/instrument-sans/latin-700.css";
+@reference "tailwindcss";
+
+.candidate-application :is(h2, h3) {
+  font-family: inherit;
+  text-wrap: balance;
+}
+
+.candidate-application h3 {
+  @apply text-xl font-semibold leading-tight tracking-tight;
+}

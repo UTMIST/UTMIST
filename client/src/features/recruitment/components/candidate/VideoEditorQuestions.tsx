@@ -16,11 +16,10 @@ export interface AnswerFields {
 }
 
 const field =
-  "h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-lg shadow-none";
-const heading =
-  "border-t border-[var(--recruitment-rule)] pt-3 text-xl font-semibold leading-snug";
-const label = "text-lg font-medium leading-7 sm:text-xl";
-const hint = "text-base font-normal text-[var(--recruitment-muted)]";
+  "h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none";
+const heading = "border-t border-[var(--recruitment-rule)] pt-3";
+const label = "text-base font-medium leading-relaxed";
+const hint = "text-sm leading-relaxed text-muted-foreground";
 
 function Choices({
   id,
@@ -52,7 +51,7 @@ function Choices({
           return (
             <label
               key={option}
-              className={`flex items-start gap-3 py-[7px] text-lg leading-[25px] has-disabled:opacity-60 ${
+              className={`flex items-start gap-3 py-[7px] text-base leading-relaxed has-disabled:opacity-60 ${
                 id === "faculty" && option === "Other"
                   ? "sm:col-start-1 sm:row-start-[var(--rows)]"
                   : ""
@@ -149,7 +148,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
           }}
         />
         {id === "interest" && (
-          <p className={`text-right ${words > 200 ? "text-red-700" : hint}`}>
+          <p className={`text-right text-sm leading-relaxed ${words > 200 ? "text-red-700" : "text-muted-foreground"}`}>
             {words} / 200 words
           </p>
         )}
@@ -181,9 +180,9 @@ export function VideoEditorQuestions(props: AnswerFields) {
       </div>
       {!returning && (
         <section className="space-y-7">
-          <h2 className={heading}>
+          <h3 className={heading}>
             02  /  Additional Questions for New Members
-          </h2>
+          </h3>
           <p className="ui-section-copy">
             We’d like to collect your inputs to inform us on decision-making and
             program ideation. Thank you!
@@ -194,9 +193,9 @@ export function VideoEditorQuestions(props: AnswerFields) {
       )}
       {!isNew && (
         <section className="space-y-7">
-          <h2 className={heading}>
+          <h3 className={heading}>
             03  /  Additional Questions for Returning Members
-          </h2>
+          </h3>
           <p className="ui-section-copy">
             If you have any advice or constructive feedback to UTMIST or your
             previous department, please feel free to share. Thank you!
@@ -206,10 +205,10 @@ export function VideoEditorQuestions(props: AnswerFields) {
         </section>
       )}
       <section className="space-y-7">
-        <h2 className={heading}>
+        <h3 className={heading}>
           04  /  Now, we’d love to get to know you better!
-        </h2>
-        <div className="space-y-4 ui-section-copy">
+        </h3>
+        <div className="ui-section-copy space-y-4">
           <p>
             This section includes a few questions about you and your thoughts on
             the executive role. It should take approximately 30 minutes to
@@ -248,7 +247,7 @@ function ResumePicker() {
         device.
       </p>
       <div className="flex flex-col items-center gap-3 rounded-lg border border-[var(--recruitment-border)] bg-white p-6">
-        <label className="relative cursor-pointer rounded-full bg-[var(--recruitment-surface)] px-6 py-3 text-lg font-medium focus-within:ring-2 focus-within:ring-[var(--secondary)]">
+        <label className="relative cursor-pointer rounded-full bg-[var(--recruitment-surface)] px-6 py-3 text-base font-medium focus-within:ring-2 focus-within:ring-[var(--secondary)]">
           Choose file
           <input
             id="sample-resume"

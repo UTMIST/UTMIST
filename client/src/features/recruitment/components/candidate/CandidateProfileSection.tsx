@@ -39,12 +39,9 @@ export function CandidateProfileSection({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2
-            id="candidate-profile-heading"
-            className="text-xl font-semibold leading-snug"
-          >
+          <h3 id="candidate-profile-heading">
             01  /  About you
-          </h2>
+          </h3>
         </div>
         <Button
           size="sm"
@@ -95,7 +92,7 @@ export function CandidateProfileSection({
           <div className="flex flex-col gap-2.5">
             <label
               htmlFor="candidateName"
-              className="text-lg font-medium sm:text-xl"
+              className="text-base font-medium leading-relaxed"
             >
               Full name <span className="text-red-600">*</span>
             </label>
@@ -125,7 +122,7 @@ export function CandidateProfileSection({
         >
           <label
             htmlFor="candidateEmail"
-            className="text-lg font-medium sm:text-xl"
+            className="text-base font-medium leading-relaxed"
           >
             {facultyQuestion ? "U of T Email" : "Account email"}
           </label>
@@ -134,7 +131,7 @@ export function CandidateProfileSection({
             type="email"
             value={email}
             readOnly
-            className="h-14 rounded-md border border-[var(--recruitment-border)] bg-white px-4 py-3 text-base shadow-none text-gray-600"
+            className="h-14 rounded-md border border-[var(--recruitment-border)] bg-white px-4 py-3 text-base shadow-none text-muted-foreground"
           />
         </div>
 
@@ -146,14 +143,14 @@ export function CandidateProfileSection({
           aria-invalid={Boolean(errors.year)}
           aria-describedby={errors.year ? "candidateYear-error" : undefined}
         >
-          <legend className="text-lg font-medium sm:text-xl">
+          <legend className="text-base font-medium leading-relaxed">
             Year of study <span className="text-red-600">*</span>
           </legend>
           <div className="grid gap-x-7 gap-y-0.5 sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-4">
             {YEAR_OPTIONS.map((year) => (
               <label
                 key={year}
-                className="flex cursor-pointer items-center gap-3 py-[7px] text-lg leading-[25px]"
+                className="flex cursor-pointer items-center gap-3 py-[7px] text-base leading-relaxed"
               >
                 <input
                   type="radio"
@@ -177,7 +174,7 @@ export function CandidateProfileSection({
         <div className="flex flex-col gap-2.5 md:col-span-2">
           <label
             htmlFor="candidateSchool"
-            className="text-lg font-medium sm:text-xl"
+            className="text-base font-medium leading-relaxed"
           >
             {facultyQuestion
               ? "University (if non-UofT student (Canada Only), otherwise mention N/A)"
@@ -210,7 +207,7 @@ export function CandidateProfileSection({
         <div className="flex flex-col gap-2.5 md:col-span-2">
           <label
             htmlFor="candidateFieldOfStudy"
-            className="text-lg font-medium sm:text-xl"
+            className="text-base font-medium leading-relaxed"
           >
             {facultyQuestion
               ? "Discipline and Program of Study (Major, Minor, Specialist, Certificate)"
@@ -247,7 +244,7 @@ export function CandidateProfileSection({
             <div className="flex flex-col gap-2.5">
               <label
                 htmlFor="candidateGraduationYear"
-                className="text-lg font-medium sm:text-xl"
+                className="text-base font-medium leading-relaxed"
               >
                 Expected graduation year
               </label>
@@ -268,7 +265,7 @@ export function CandidateProfileSection({
         <div className="flex flex-col gap-2.5">
           <label
             htmlFor="candidatePhone"
-            className="text-lg font-medium sm:text-xl"
+            className="text-base font-medium leading-relaxed"
           >
             Phone number
           </label>
@@ -318,28 +315,28 @@ function NameFields({
   );
   return (
     <>
-      <label className="flex flex-col gap-2.5 text-lg font-medium sm:text-xl">
+      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
         First Name *
         <Input
           required
           autoComplete="given-name"
           value={first}
           pattern=".*\S.*"
-          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-lg shadow-none"
+          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
           onChange={(event) => {
             setFirst(event.target.value);
             onChange(event.target.value + " " + last);
           }}
         />
       </label>
-      <label className="flex flex-col gap-2.5 text-lg font-medium sm:text-xl">
+      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
         Last Name *
         <Input
           required
           autoComplete="family-name"
           value={last}
           pattern=".*\S.*"
-          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-lg shadow-none"
+          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
           onChange={(event) => {
             setLast(event.target.value);
             onChange(first + " " + event.target.value);

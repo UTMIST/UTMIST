@@ -23,7 +23,7 @@ export function PostingSelector({
     <fieldset className="space-y-4">
       <legend
         id="posting-selector-heading"
-        className="text-xl font-semibold"
+        className="ui-section-heading"
       >
         Select an open posting
       </legend>
@@ -77,10 +77,10 @@ export function PostingSelector({
                   )}
                 </div>
 
-                <span className="mt-3 text-lg font-semibold text-gray-900">
+                <span className="mt-3 text-base font-semibold text-primary">
                   {posting.title}
                 </span>
-                <span className="mt-1 text-sm text-gray-700">
+                <span className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {posting.summary}
                 </span>
                 <span className="mt-2 text-xs text-[var(--muted-foreground)]">
