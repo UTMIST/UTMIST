@@ -131,10 +131,16 @@ why, which issue it closes and how to verify it. Include screenshots for
 visual changes.
 
 - **Link the issue** with `Closes #142` so it closes on merge.
-- **Keep PRs small.** The [size labeler](.github/workflows/pr-size-label.yml)
-  counts additions and deletions. For larger changes, explain how to review them.
+- **Keep PRs small.** The [labeler](.github/workflows/zone-label.yml) counts
+  additions and deletions to determine size. For larger changes, explain how
+  to review them.
 - **Mark it draft** if it is not ready — a draft PR is a good way to get early
   feedback without asking anyone to do a full review.
+
+The labeler updates size and zone labels when you open, reopen, or push to a PR.
+If a merge conflict or a pending fork approval prevents the PR workflow from
+running, a separate check on `main` picks up the change. GitHub schedules that
+check every 15 minutes.
 
 ### What CI checks
 
