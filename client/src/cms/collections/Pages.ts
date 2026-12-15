@@ -1,10 +1,13 @@
 import type { CollectionConfig, Condition } from "payload";
 
 import { homePagePublishSchema } from "../../shared/lib/content/home-page.ts";
+import { SPONSORS_DISPLAY_LIMIT } from "../../shared/lib/content/sponsors-limits.ts";
+import { sponsorsPagePublishSchema } from "../../shared/lib/content/sponsors-page.ts";
 import { cmsEditor, hideWithoutCmsRole, publishedOrCmsEditor } from "../access.ts";
 import { validateSlug } from "../fields.ts";
 import { academicsFields } from "../academics-fields.ts";
 import { homeSections } from "../home-sections.ts";
+import { sponsorsRedesign } from "./sponsors-fields.ts";
 
 const pageTemplates = [
   "home",
@@ -20,10 +23,15 @@ const pageTemplates = [
   "ml-fundamentals",
 ].map((value) => ({ label: value, value }));
 
-const routedPageTemplates = ["home", "ml-fundamentals"] as const;
+const routedPageTemplates = {
+  home: "homepage",
+  "ml-fundamentals": "Academics page",
+  sponsors: "Sponsors page",
+} as const;
 
 const otherTemplates: Condition = (_, siblingData) => siblingData.template !== "home";
-const genericCopy: Condition = (_, { template }) => template !== "home" && template !== "ml-fundamentals";
+const showIntroductionAndPartners: Condition = (_, { template }) => template !== "home" && template !== "ml-fundamentals";
+const genericCopy: Condition = (_, { template }) => !Object.hasOwn(routedPageTemplates, template);
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -45,19 +53,32 @@ export const Pages: CollectionConfig = {
       async ({ data, originalDoc }) => {
         const slug = data?.slug === undefined ? originalDoc?.slug : data.slug;
         const template = data?.template === undefined ? originalDoc?.template : data.template;
-        const route = routedPageTemplates.find(value =>
-          [slug, template, originalDoc?.slug, originalDoc?.template].includes(value),
-        );
+        for (const [route, label] of Object.entries(routedPageTemplates)) {
+          if (![slug, template, originalDoc?.slug, originalDoc?.template].includes(route)) continue;
+          if (slug === route && template === route) continue;
 
-        if (route && (slug !== route || template !== route)) {
           const { ValidationError } = await import("payload");
           throw new ValidationError({
             collection: "pages",
             errors: [{
               path: slug === route ? "template" : "slug",
-              message: `The ${route === "home" ? "homepage" : "Academics page"} must keep "${route}" as its slug and template.`,
+              message: `The ${label} must keep "${route}" as its slug and template.`,
             }],
           });
+        }
+        const status = data?._status ?? originalDoc?._status;
+        if (template === "sponsors" && status === "published") {
+          const result = sponsorsPagePublishSchema.safeParse({
+            ...originalDoc, ...data,
+            introduction: data?.introduction === null ? null : { ...originalDoc?.introduction, ...data?.introduction },
+            sponsors: data?.sponsors === null ? null : { ...originalDoc?.sponsors, ...data?.sponsors },
+          });
+          if (!result.success) {
+            const { ValidationError } = await import("payload");
+            throw new ValidationError({ collection: "pages", errors: result.error.issues.map(issue => ({
+              path: issue.path.join("."), message: issue.message,
+            })) });
+          }
         }
         return data;
       },
@@ -103,13 +124,14 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "introduction",
-      admin: { condition: genericCopy },
+      admin: { condition: showIntroductionAndPartners },
       type: "group",
       fields: [
         { name: "heading", type: "text", required: true },
         { name: "description", type: "textarea", required: true },
       ],
     },
+    sponsorsRedesign,
     {
       name: "faq",
       admin: { condition: genericCopy },
@@ -156,8 +178,10 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "partners",
-      admin: { condition: genericCopy },
+      admin: { condition: showIntroductionAndPartners, description: `Sponsors pages can select up to ${SPONSORS_DISPLAY_LIMIT} partners, displayed in order.` },
       type: "array",
+      validate: (value, { data }) => !data || !("template" in data) || data.template !== "sponsors" || !value || value.length <= SPONSORS_DISPLAY_LIMIT
+        || `Sponsors pages can select at most ${SPONSORS_DISPLAY_LIMIT} partners.`,
       fields: [
         {
           name: "partner",
@@ -168,7 +192,10 @@ export const Pages: CollectionConfig = {
         {
           name: "context",
           type: "text",
-          admin: { description: "For example, sponsorship package or tier." },
+          admin: {
+            condition: (data) => data.template !== "sponsors",
+            description: "For example, sponsorship package or tier.",
+          },
         },
       ],
     },

@@ -7,6 +7,7 @@ export default function HomeHeroBackground({ accentColor }: { accentColor?: stri
       accentColor={accentColor}
       className="home-hero-backdrop"
       canvasClassName="home-hero-canvas"
+      geometryScale="viewport"
       motionToggleClassName="home-hero-motion-toggle absolute bottom-4 right-4 z-10"
       priority
       showMotionToggle
