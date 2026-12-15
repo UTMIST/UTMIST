@@ -1,12 +1,8 @@
-import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import AcademicsRedesign from "@/features/public-site/pages/academics-redesign";
 import { academicsContent } from "@/features/public-site/data/academics";
 
-jest.mock("@/features/public-site/components/public-site-hero", () => ({
-  __esModule: true,
-  default: ({ title, actions }: { title: ReactNode; actions: ReactNode }) => <section><h1>{title}</h1>{actions}</section>,
-}));
+jest.mock("@/shared/ui/fluted-glass-background", () => ({ FlutedGlassBackground: () => null }));
 
 it("renders edited content, ordered rows, and independently cleared resources through the existing page", () => {
   const edited = {

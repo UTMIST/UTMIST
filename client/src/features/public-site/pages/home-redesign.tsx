@@ -1,10 +1,9 @@
 import Image from "next/image";
 
-import { ContentContainer, PillLink, Section, SectionIntro } from "@/shared/ui";
+import { ContentContainer, PillLink, PublicSiteHero, Section, SectionIntro } from "@/shared/ui";
 import { readHomePage } from "@/features/public-site/lib/home-page";
 import { pageEvent } from "@/features/public-site/data/home-events";
 import HomeCopy from "@/features/public-site/components/home-copy";
-import PublicSiteHero from "@/features/public-site/components/public-site-hero";
 import HomeImpactTiles from "@/features/public-site/components/home-impact-tiles";
 import HomeDisciplineNetwork from "@/features/public-site/components/home-discipline-network";
 import HomeEventCard from "@/features/public-site/components/home-event-card";
@@ -22,15 +21,17 @@ export default async function RedesignedHome() {
     <PageScrollEffects className="home-redesign ui-surface" data-homepage="redesign">
       <a href="#home-content" className="sr-only z-50 rounded-full bg-white px-5 py-3 text-secondary focus:not-sr-only focus:fixed focus:left-6 focus:top-6">Skip to content</a>
       <PublicSiteHero
-        className="home-hero home-dark"
+        variant="immersive"
         headingId="home-heading"
         contentId="home-content"
         eyebrow={hero.eyebrow}
         title={hero.heading.split("\n").map((line, index) => <span className="block" key={index}>{line}{" "}</span>)}
         description={<HomeCopy text={hero.description} highlight="University of Toronto." accent />}
-        actions={hero.links.map((link, index) => <PillLink key={index} href={link.href} tone="dark">{link.label}</PillLink>)}
-        aside={
-          <dl className="home-hero-statistics mx-auto grid w-full max-w-[640px] grid-cols-3 gap-4 lg:col-start-1 lg:row-start-1 lg:max-w-none lg:grid-cols-1 lg:gap-7 lg:self-end">
+        actions={hero.links.map((link, index) => (
+          <PillLink key={index} href={link.href} tone="dark">{link.label}</PillLink>
+        ))}
+        aside={(
+          <dl className="home-hero-statistics mx-auto grid w-full max-w-[640px] grid-cols-3 gap-4 lg:max-w-none lg:grid-cols-1 lg:gap-7">
             {impact.statistics.slice(0, 3).map((stat, index) => (
               <div key={stat.id ?? index} className="home-stat-marker relative flex flex-col items-center text-center lg:max-w-[190px] lg:items-start lg:pl-6 lg:text-left">
                 <dt className="home-caption order-2 mt-2">{stat.description}</dt>
@@ -38,7 +39,7 @@ export default async function RedesignedHome() {
               </div>
             ))}
           </dl>
-        }
+        )}
       />
 
       <section id="about-us" aria-labelledby="about-heading" data-ui-tone="light" className="home-about overflow-hidden bg-background pt-[var(--ui-section-gap)]">

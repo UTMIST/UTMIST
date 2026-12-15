@@ -2,9 +2,8 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { AcademicsContent } from "@/shared/lib";
-import { ContentContainer, PillLink, Section } from "@/shared/ui";
+import { ContentContainer, PillLink, PublicSiteHero, Section } from "@/shared/ui";
 import { AcademicSessionCard } from "@/features/public-site/components/academic-session-card";
-import PublicSiteHero from "@/features/public-site/components/public-site-hero";
 import { academicsArchivePath } from "@/features/public-site/data/academics";
 import "@/styles/academics.css";
 

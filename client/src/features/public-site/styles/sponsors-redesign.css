@@ -24,12 +24,6 @@
   outline-offset: 4px;
 }
 
-.sponsors-redesign-hero {
-  min-height: clamp(24rem, 38vw, 33.9375rem);
-  padding-block: 7.75rem 3.75rem;
-  --ui-focus-color: var(--focus-on-dark);
-}
-
 .sponsors-redesign-display {
   font-family: var(--sponsors-display);
   font-weight: 500;

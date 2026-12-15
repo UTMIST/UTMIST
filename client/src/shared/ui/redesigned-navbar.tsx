@@ -35,7 +35,6 @@ export default function RedesignedNavbar() {
   const { user } = useUser();
   const pathname = usePathname();
   const signedIn = Boolean(user);
-  const overlaysHero = pathname === "/" || pathname === "/ml-fundamentals" || pathname === "/sponsors";
   const [menuPathname, setMenuPathname] = useState(pathname);
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
@@ -57,7 +56,7 @@ export default function RedesignedNavbar() {
   }
 
   return (
-    <header data-ui-tone="dark" data-navigation="standard" className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${overlaysHero ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
+    <header data-ui-tone="dark" data-navigation="standard" className="ui-surface redesigned-navbar relative z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
