@@ -4,7 +4,7 @@
 to `LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
 validates fields and returns a response without saving the application.
 
-Enable [Recruitment-Preview](../flags.md#recruitment-preview) and open
+Enable [Web-Redesign](../flags.md#recruitment-preview) and open
 `/apply` with synthetic data. The preview uses the shared public hero and
 site navbar. Its Video Editor posting and questions come from code fixtures.
 Changes last for the lifetime of the in-memory adapter.

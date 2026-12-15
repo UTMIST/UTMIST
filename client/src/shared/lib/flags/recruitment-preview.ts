@@ -1,8 +1,6 @@
 import "server-only";
 
-import { connection } from "next/server";
-
-import { evaluateFlag } from "./server";
+import { isWebRedesignEnabled } from "./web-redesign";
 
 export async function isRecruitmentPreviewEnabled(): Promise<boolean> {
   const environment = process.env.VERCEL_ENV;
@@ -10,6 +8,5 @@ export async function isRecruitmentPreviewEnabled(): Promise<boolean> {
     return false;
   }
 
-  await connection();
-  return evaluateFlag("Recruitment-Preview");
+  return isWebRedesignEnabled();
 }

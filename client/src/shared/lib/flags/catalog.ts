@@ -10,15 +10,6 @@ export const flagCatalog = {
       { value: true, label: "Website redesign" },
     ],
   },
-  "Recruitment-Preview": {
-    description: "Show the synthetic candidate and reviewer recruitment previews",
-    origin: "https://vercel.com/utmist-infrastructure/client/flag/Recruitment-Preview",
-    defaultValue: false,
-    options: [
-      { value: false, label: "Off" },
-      { value: true, label: "Preview" },
-    ],
-  },
   "CMS-Access": {
     description: "Access to the UTMIST CMS controls",
     origin: "https://vercel.com/utmist-infrastructure/client/flag/CMS-Access",

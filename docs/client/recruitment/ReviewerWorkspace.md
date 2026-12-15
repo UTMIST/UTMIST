@@ -16,7 +16,7 @@ Department restrictions are enforced in addition to the admin guard through
 `transitionApplication`, `addReviewerNote`). Feature flags never grant data
 access.
 
-With [Recruitment-Preview](../flags.md#recruitment-preview) enabled, both
+With [Web-Redesign](../flags.md#recruitment-preview) enabled, both
 routes use synthetic records and label changes as temporary. Detail links and
 return links preserve the selected synthetic reviewer. Year filters accept
 stored member values and fixture labels.

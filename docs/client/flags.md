@@ -40,17 +40,12 @@ their content sources.
 
 ## Recruitment preview
 
-The `Recruitment-Preview` flag defaults to Off and is available in local
-development and on non-production Vercel deployments. Use a protected Preview
-deployment to share the synthetic workflow. When enabled, `/apply` shows the
-candidate preview, and `/applicants` and its detail pages show the reviewer
-preview after the admin check. When disabled, `/apply` uses the existing form
-and the reviewer preview routes return 404. Production always uses the
-disabled behavior.
-
-For credential-free local development, temporarily enable
-`Recruitment-Preview` in `fixtures.ts` and restart the server. Both
-previews use fixture data independently of `CMS-Access`.
+On protected Preview deployments and in local development, enabling
+`Web-Redesign` also makes the synthetic recruitment flows available. `/apply`
+shows the candidate preview, and `/applicants` and its detail pages show the
+reviewer preview after the admin check. With the flag off or in production,
+`/apply` uses the existing form and the reviewer preview routes return 404.
+Both previews use fixture data independently of `CMS-Access`.
 
 ## MISTMatch availability
 

@@ -35,7 +35,6 @@ const COHORT_RANK: Record<Cohort, number> = {
 const DEFAULT_FLAGS: Readonly<Record<string, FixtureFlag>> = {
   showDemoBanner: { enabled: true },
   "CMS-Access": { enabled: false },
-  "Recruitment-Preview": { enabled: false },
   "Web-Redesign": { enabled: false },
   MISTMatch: { enabled: false },
   betaFeature: { enabled: true, minCohort: "member" },
