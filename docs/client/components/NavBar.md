@@ -18,9 +18,9 @@ import { Navbar } from "@/shared/ui/client";
 
 ## Redesigned navigation
 
-`shared/ui/redesigned-navbar.tsx` overlays the heroes on Home, Academics and
-Sponsors and uses a dark background on other routes. All three pages share the
-same logo size, gutters, typography, links and controls. Equal outer grid columns keep desktop links centered between
+The redesigned navbar overlays any [PublicSiteHero](PublicSiteHero.md). Its CSS
+uses `body:has([data-public-site-hero])` so a page without a hero keeps an
+in-flow dark header without needing a list of routes. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
-import { CardLink, ContentContainer, FlutedGlassBackground, PillLink } from "@/shared/ui";
+import { CardLink, ContentContainer, PillLink, PublicSiteHero } from "@/shared/ui";
 import { SPONSORS_DISPLAY_LIMIT, type SponsorsPageContent } from "@/shared/lib";
 import { sponsorAssets } from "@/features/public-site/data/home-sponsors";
 import SponsorLogo from "@/features/public-site/components/sponsor-logo";
@@ -74,13 +74,11 @@ export default function RedesignedSponsors({ content }: { content: SponsorsPageC
       <a href="#sponsors-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:p-3">
         Skip to sponsorship information
       </a>
-      <section aria-labelledby="sponsors-title" data-ui-tone="dark" className="sponsors-redesign-hero relative isolate flex items-center bg-black text-center text-white">
-        <FlutedGlassBackground geometryScale="viewport" priority showMotionToggle motionToggleClassName="absolute right-4 bottom-4 z-10" />
-        <ContentContainer>
-          <h1 id="sponsors-title" className="ui-hero-heading">{sponsors.heroHeading}</h1>
-          <p className="ui-section-copy mx-auto mt-7 max-w-md">{sponsors.heroDescription}</p>
-        </ContentContainer>
-      </section>
+      <PublicSiteHero
+        headingId="sponsors-title"
+        title={sponsors.heroHeading}
+        description={sponsors.heroDescription}
+      />
 
       <ContentContainer id="sponsors-content" tabIndex={-1} className="sponsors-redesign-container">
         <section aria-labelledby="sponsors-introduction" className="grid gap-7 py-16 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center md:gap-10 lg:gap-16 lg:py-32 xl:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)] xl:gap-24">

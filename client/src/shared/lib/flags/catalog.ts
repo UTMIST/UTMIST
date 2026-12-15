@@ -2,7 +2,7 @@
 // Register a flag here once; definitions.ts supplies its runtime evaluator.
 export const flagCatalog = {
   "Web-Redesign": {
-    description: "Show the redesigned homepage and shared website navigation",
+    description: "Show the redesigned homepage, page heroes, navigation and footer",
     origin: "https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign",
     defaultValue: false,
     options: [

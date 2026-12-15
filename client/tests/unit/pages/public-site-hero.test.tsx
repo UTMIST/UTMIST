@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import HomeHeroBackground from "@/features/public-site/components/home-hero-background";
-import { Footer } from "@/shared/ui";
+import { Footer, HeroSection, PublicSiteHero } from "@/shared/ui";
+import { WebRedesignProvider } from "@/shared/ui/client";
 
 const mockSetPaused = jest.fn();
 const mockSetFooterPaused = jest.fn();
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 it("lets a visitor pause and resume the decorative background with the keyboard", async () => {
   const user = userEvent.setup();
-  render(<section><HomeHeroBackground /></section>);
+  render(<PublicSiteHero title="Hero" headingId="hero-title" />);
 
   await user.tab();
   expect(screen.getByRole("button", { name: "Pause background animation" })).toHaveFocus();
@@ -42,8 +42,8 @@ it("lets a visitor pause and resume the decorative background with the keyboard"
   expect(mockSetPaused).toHaveBeenLastCalledWith(false);
 });
 
-it("releases the renderer when the homepage is unmounted", () => {
-  const { unmount } = render(<section><HomeHeroBackground /></section>);
+it("releases the renderer when the hero is unmounted", () => {
+  const { unmount } = render(<PublicSiteHero title="Hero" headingId="hero-title" />);
   unmount();
   expect(mockDispose).toHaveBeenCalledTimes(1);
 });
@@ -53,7 +53,7 @@ it.each([false, true])("synchronizes both controls with reduced motion set to %s
   const user = userEvent.setup();
   render(
     <>
-      <section aria-label="Hero"><HomeHeroBackground /></section>
+      <PublicSiteHero variant="immersive" title="Hero" headingId="hero-title" />
       <Footer variant="redesign" />
     </>,
   );
@@ -79,4 +79,24 @@ it.each([false, true])("synchronizes both controls with reduced motion set to %s
   expect(footer.getByRole("button", { name: initialAction })).toBeInTheDocument();
   expect(mockSetPaused).toHaveBeenLastCalledWith(reducedMotion);
   expect(mockSetFooterPaused).toHaveBeenLastCalledWith(reducedMotion);
+});
+
+it("only starts a hero renderer for the redesigned version of an existing page", () => {
+  const page = (enabled: boolean) => (
+    <WebRedesignProvider enabled={enabled}>
+      <HeroSection title="Programs" subtitle="Find a program" />
+    </WebRedesignProvider>
+  );
+  const { rerender } = render(page(false));
+  expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  expect(mockSetPaused).not.toHaveBeenCalled();
+
+  rerender(page(true));
+  const hero = within(screen.getByRole("region", { name: "Programs" }));
+  expect(hero.getByRole("button", { name: "Pause background animation" })).toBeInTheDocument();
+  expect(mockSetPaused).toHaveBeenCalled();
+
+  rerender(page(false));
+  expect(mockDispose).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

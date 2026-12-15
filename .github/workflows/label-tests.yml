@@ -1,10 +1,13 @@
-name: Ready label tests
+name: Label tests
 
 on:
   pull_request:
     paths:
       - .github/workflows/blocked-ready-automation.yml
-      - .github/workflows/ready-label-tests.yml
+      - .github/workflows/label-tests.yml
+      - .github/workflows/pr-label-events.yml
+      - .github/workflows/zone-label.yml
+      - scripts/pr-labels.test.mjs
       - scripts/ready-label.test.mjs
   workflow_dispatch:
 
@@ -19,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: client/.nvmrc
-      - run: node --test scripts/ready-label.test.mjs
+      - run: node --test scripts/ready-label.test.mjs scripts/pr-labels.test.mjs

@@ -8,6 +8,7 @@ import {
   SiteFooter,
   ScrollToTop,
   HideOnEigenAI,
+  WebRedesignProvider,
 } from "@/shared/ui/client";
 import { Toaster } from "react-hot-toast";
 
@@ -47,7 +48,7 @@ export default async function RootLayout({
             allowCandidatePreview={process.env.VERCEL_ENV !== "production"}
           />
         </HideOnEigenAI>
-        {children}
+        <WebRedesignProvider enabled={redesignEnabled}>{children}</WebRedesignProvider>
         <HideOnEigenAI>
           <SiteFooter redesignEnabled={redesignEnabled} />
         </HideOnEigenAI>

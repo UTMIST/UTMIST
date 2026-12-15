@@ -14,6 +14,7 @@ jest.mock("next/script", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/shared/ui", () => ({ Footer: () => null }));
 jest.mock("@/shared/ui/client", () => ({
   Navbar: () => null,
+  WebRedesignProvider: ({ children }: { children: ReactNode }) => children,
   SiteFooter: (props: unknown) => { mockSiteFooter(props); return null; },
   ScrollToTop: () => <button>Scroll to top</button>,
   HideOnEigenAI: (props: { children: ReactNode }) => mockHideOnEigenAI(props),

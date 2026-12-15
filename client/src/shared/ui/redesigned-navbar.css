@@ -6,3 +6,9 @@
 @media (prefers-reduced-motion: reduce) {
   .redesigned-navbar * { transition: none !important; }
 }
+
+body:has([data-public-site-hero]) .redesigned-navbar {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+}
