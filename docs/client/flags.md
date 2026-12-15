@@ -11,18 +11,20 @@ The [beta preference store](#beta-preferences) is still in memory.
 ## Website redesign
 
 [`Web-Redesign`](https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign)
-controls the homepage, Academics page, shared navbar and footer together. It is
+controls Home, Academics, Sponsors, the shared navbar and the footer. It is
 registered in `catalog.ts` and `fixtures.ts` with a code default of Off. Provider
 values are managed in `utmist-infrastructure/client`; inspect the intended
 environment before changing rollout settings.
 
-- **Off** selects the legacy homepage, MLF page, navbar, footer and scroll-to-top button.
-- **On** selects the redesigned homepage, glass navbar and themed footer.
-  It also shows Foundations to Frontiers at `/ml-fundamentals` and links to
-  the preserved [2025 archive](pages/Academics.md).
-  EigenAI uses its dedicated navigation in either state.
-  The [candidate fixture](recruitment/CandidateApplication.md) also selects
-  its own navbar variant in either state outside Vercel Production.
+- **Off** selects the legacy homepage, ML Fundamentals page, Sponsors page,
+  navbar, footer and scroll-to-top button.
+- **On** selects the redesigned homepage and Sponsors page, glass navbar and
+  themed footer. It also shows Foundations to Frontiers at `/ml-fundamentals`
+  and links to the preserved [2025 archive](pages/Academics.md).
+
+EigenAI uses its dedicated navigation in either state.
+Outside Vercel Production, the [candidate fixture](recruitment/CandidateApplication.md)
+at `/apply?fixture=1` uses its own navbar whether the flag is on or off.
 
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
 it in one browser without changing the default for other visitors. Refresh after
@@ -32,10 +34,9 @@ restart `npm run dev`, and restore `false` before committing. No new env var is
 required. Production ignores browser overrides and fails closed to the old site.
 
 The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server`.
-Its request-scoped decision is shared by the frontend layout, homepage, and
-Academics page. The helper also fails Off if its evaluator rejects.
-See [Home page](pages/Home.md) and [Academics](pages/Academics.md) for component
-ownership and content sources.
+The frontend layout and pages share one decision per request. The helper returns
+Off if its evaluator rejects. See [Home](pages/Home.md), [Academics](pages/Academics.md)
+and [Sponsors](pages/Sponsors.md) for their content sources.
 
 ## MISTMatch availability
 

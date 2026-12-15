@@ -1,0 +1,1 @@
+export const SPONSORS_DISPLAY_LIMIT = 11;

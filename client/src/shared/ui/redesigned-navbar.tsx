@@ -35,7 +35,7 @@ export default function RedesignedNavbar({ candidate = false }: { candidate?: bo
   const { user } = useUser();
   const pathname = usePathname();
   const signedIn = Boolean(user);
-  const overlaysHero = pathname === "/" || pathname === "/ml-fundamentals";
+  const overlaysHero = pathname === "/" || pathname === "/ml-fundamentals" || pathname === "/sponsors";
   const [menuPathname, setMenuPathname] = useState(pathname);
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);

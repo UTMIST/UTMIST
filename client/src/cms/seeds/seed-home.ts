@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 
 import document from "../../features/public-site/data/home-page.json" with { type: "json" };
+import sponsors from "../../features/public-site/data/sponsors.json" with { type: "json" };
 import { homePagePublishSchema, homePageSchema, type HomePageContent } from "../../shared/lib/content/home-page.ts";
 
 export const homeEventSlugs = {
@@ -27,7 +28,12 @@ export async function seedHomePage(
   const home = latest ?? (await payload.find({ ...homeQuery, draft: false })).docs[0];
   if (home?.sections?.length) return "already-exists" as const;
 
-  const fallback = homePageSchema.parse(document);
+  const fallback = homePageSchema.parse({
+    ...document,
+    sections: document.sections.map(section => section.blockType === "sponsors"
+      ? { ...section, items: sponsors }
+      : section),
+  });
   const events = await Promise.all(fallback.events.items.map(async ({ artwork, category, description, href, imageAlt, title }) => {
     const slug = homeEventSlugs[artwork];
     const matches = await payload.find({

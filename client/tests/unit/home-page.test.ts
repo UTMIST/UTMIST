@@ -2,8 +2,7 @@
 import { homePageSchema } from "@/shared/lib";
 import { Pages } from "@/cms/collections/Pages";
 import { readHomePage } from "@/features/public-site/lib/home-page";
-import { homePageContent, staticHomeSponsorItems } from "@/features/public-site/data/home-page";
-import document from "@/features/public-site/data/home-page.json";
+import { homePageContent, homePageDocument as document, staticHomeSponsorItems } from "@/features/public-site/data/home-page";
 
 const mockFind = jest.fn();
 const mockEvaluate = jest.fn();

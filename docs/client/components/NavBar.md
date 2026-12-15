@@ -18,9 +18,9 @@ import { Navbar } from "@/shared/ui/client";
 
 ## Redesigned navigation
 
-`shared/ui/redesigned-navbar.tsx` overlays the homepage and Academics heroes and
-uses a dark background on other routes. The same logo size, gutters, typography,
-links, and controls apply to both pages. Equal outer grid columns keep desktop links centered between
+`shared/ui/redesigned-navbar.tsx` overlays the heroes on Home, Academics and
+Sponsors and uses a dark background on other routes. All three pages share the
+same logo size, gutters, typography, links and controls. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`

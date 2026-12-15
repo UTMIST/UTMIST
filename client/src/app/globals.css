@@ -36,6 +36,7 @@
   --focus-on-light: var(--secondary);
   --focus-on-dark: var(--brand-lilac);
   --ui-focus-color: var(--focus-on-light);
+  --ui-card-raised-shadow: 0 5px 16px color-mix(in srgb, var(--secondary) 8%, transparent);
   --ui-copy-color: var(--muted-foreground);
   --ui-accent-color: var(--secondary);
   --ui-transition-duration: 180ms;

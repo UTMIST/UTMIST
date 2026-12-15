@@ -20,3 +20,24 @@ export const payloadPageReader = createContentReader(async (slug) => {
   });
   return withHomeRelationships(page, partners.docs);
 });
+
+export const payloadSponsorsPageReader = createContentReader(async (slug) => {
+  const [{ getPayload }, { default: config }] = await Promise.all([
+    import("payload"), import("@payload-config"),
+  ]);
+  const payload = await getPayload({ config });
+  const result = await payload.find({
+    collection: "pages",
+    where: { and: [
+      { slug: { equals: slug } },
+      { template: { equals: "sponsors" } },
+      { _status: { equals: "published" } },
+    ] },
+    draft: false,
+    overrideAccess: false,
+    depth: 2,
+    limit: 1,
+    pagination: false,
+  });
+  return result.docs[0] ?? null;
+});
