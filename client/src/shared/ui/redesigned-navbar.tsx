@@ -35,10 +35,10 @@ export default function RedesignedNavbar() {
   const { user } = useUser();
   const pathname = usePathname();
   // Keying by pathname closes a menu after Back/Forward navigation as well.
-  return <Navigation key={pathname} isHome={pathname === "/"} signedIn={Boolean(user)} />;
+  return <Navigation key={pathname} signedIn={Boolean(user)} />;
 }
 
-function Navigation({ isHome, signedIn }: { isHome: boolean; signedIn: boolean }) {
+function Navigation({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [dropdown, setDropdown] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -51,7 +51,7 @@ function Navigation({ isHome, signedIn }: { isHome: boolean; signedIn: boolean }
   }
 
   return (
-    <header data-ui-tone="dark" className={`ui-surface redesigned-navbar z-30 font-eigen-body text-white ${isHome ? "absolute inset-x-0 top-0" : "relative bg-[var(--nav-ink)]"}`}>
+    <header data-ui-tone="dark" className="ui-surface redesigned-navbar relative z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
