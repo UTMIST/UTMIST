@@ -50,8 +50,17 @@
 
 .sponsors-redesign-mosaic-grid[aria-label] {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.sponsors-redesign-mosaic-sponsor {
+  grid-column: var(--mobile-sponsor-column) / span 2;
+  grid-row: var(--mobile-sponsor-row);
+}
+
+.sponsors-redesign-logo-frame {
+  width: 80%;
 }
 
 .sponsors-redesign-tile {
@@ -64,7 +73,7 @@
   place-items: center;
   border-radius: 0.25rem;
   background: var(--surface-hover);
-  padding: clamp(0.375rem, 0.9vw, 0.875rem);
+  padding: 0;
   color: white;
   box-shadow: 0 3px 6px #0004;
 }
@@ -170,6 +179,11 @@
 @media (min-width: 40rem) {
   .sponsors-redesign-mosaic-grid[aria-label] {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .sponsors-redesign-mosaic-sponsor {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 

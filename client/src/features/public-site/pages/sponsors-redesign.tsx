@@ -30,14 +30,23 @@ function SponsorGrid({ partners }: { partners: SponsorsPageContent["partners"] }
       <ul aria-label="Sponsors and partners" className="sponsors-redesign-mosaic-grid">
         {partners.map(({ id, name, href, logo }, index) => {
           const slot = desktopSponsorSlots[index];
+          const mobileRow = Math.floor(index / 3) + 1;
+          const mobileRemainder = partners.length % 3;
+          const isFinalRow = mobileRemainder > 0 && index >= partners.length - mobileRemainder;
+          const mobileColumn = isFinalRow
+            ? (mobileRemainder === 1 ? 3 : 2 + (index - (partners.length - 2)) * 2)
+            : (index % 3) * 2 + 1;
           const position = {
             "--sponsor-column": slot % desktopSponsorColumns + 1,
             "--sponsor-row": Math.floor(slot / desktopSponsorColumns) + 1,
+            "--mobile-sponsor-column": mobileColumn,
+            "--mobile-sponsor-row": mobileRow,
           } as CSSProperties;
           const src = logo?.asset ? sponsorAssets[logo.asset] : logo?.src;
           const artwork = src ? (
-            <span className="relative block aspect-square w-full max-w-28 overflow-hidden rounded-sm bg-white">
-              <Image src={src} alt={logo?.altText?.trim() || name} fill sizes="112px"
+            <span className="sponsors-redesign-logo-frame relative block aspect-square overflow-hidden rounded-sm bg-white">
+              <Image src={src} alt={logo?.altText?.trim() || name} fill
+                sizes="(min-width: 1024px) 10vw, (min-width: 640px) 14vw, 27vw"
                 unoptimized={typeof src === "string"} className="object-contain p-2" />
             </span>
           ) : <span className="text-center text-sm leading-tight [overflow-wrap:anywhere]">{name}</span>;
