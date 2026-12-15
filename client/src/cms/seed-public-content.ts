@@ -1,3 +1,4 @@
+import { academicsContent } from "../shared/lib/content/academics-fixture.ts";
 import { defaultHomeSponsorAssetsBySource } from "../shared/lib/content/page-assets.ts";
 
 import {
@@ -11,7 +12,6 @@ import {
 
 type SeedCollection =
   | "careers"
-  | "content-sections"
   | "events"
   | "media"
   | "pages"
@@ -274,23 +274,11 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       {
         ...page,
         ...(page.slug === "events" ? { featuredEvents: featuredEventIds } : {}),
+        ...(page.slug === "ml-fundamentals" ? { academics: academicsContent } : {}),
       },
       result,
     );
   }
-
-  await createIfMissing(
-    payload,
-    "content-sections",
-    "key",
-    {
-      key: "home-impact",
-      heading: seedSourceData.homeImpactContent.heading,
-      statistics: seedSourceData.homeImpactContent.statistics,
-      status: "published",
-    },
-    result,
-  );
 
   const settingsVersions = await payload.findGlobalVersions({
     limit: 1,

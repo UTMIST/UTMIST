@@ -1,9 +1,9 @@
 import type { Payload } from "payload";
 
 import document from "../../features/public-site/data/home-page.json" with { type: "json" };
-import { homePagePublishSchema, homePageSchema } from "../../shared/lib/content/home-page.ts";
+import { homePagePublishSchema, homePageSchema, type HomePageContent } from "../../shared/lib/content/home-page.ts";
 
-const homeEventSlugs = {
+export const homeEventSlugs = {
   eigenai: "eigenai",
   cucai: "cucai",
   ai2: "ai-squared",
@@ -11,24 +11,22 @@ const homeEventSlugs = {
 } as const;
 
 /** Operator-only Local API helper; callers must validate the database target. */
-export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "update">) {
-  const existing = await payload.find({
+export async function seedHomePage(
+  payload: Pick<Payload, "find" | "create" | "update">,
+  readArchivedImpact?: () => Promise<Partial<Omit<HomePageContent["impact"], "blockType">> | undefined>,
+) {
+  const homeQuery = {
     collection: "pages",
     where: { slug: { equals: document.slug } },
     limit: 1,
     depth: 0,
-    draft: true,
     pagination: false,
     overrideAccess: true,
-  });
-  const home = existing.docs[0];
+  } as const;
+  const { docs: [latest] } = await payload.find({ ...homeQuery, draft: true });
+  const home = latest ?? (await payload.find({ ...homeQuery, draft: false })).docs[0];
   if (home?.sections?.length) return "already-exists" as const;
 
-  const legacy = await payload.find({
-    collection: "content-sections",
-    where: { and: [{ key: { equals: "home-impact" } }, { status: { equals: "published" } }] },
-    overrideAccess: false, depth: 0, limit: 1, pagination: false,
-  });
   const fallback = homePageSchema.parse(document);
   const events = await Promise.all(fallback.events.items.map(async ({ artwork, category, description, href, imageAlt, title }) => {
     const slug = homeEventSlugs[artwork];
@@ -47,12 +45,11 @@ export async function seedHomePage(payload: Pick<Payload, "find" | "create" | "u
     });
     return { artwork, category, imageAlt, event: record.id };
   }));
-  const impact = legacy.docs[0];
   const { sections } = homePagePublishSchema.parse({
     sections: [
       fallback.hero,
       fallback.about,
-      impact ? { ...fallback.impact, heading: impact.heading, description: impact.description, statistics: impact.statistics } : fallback.impact,
+      { ...fallback.impact, ...await readArchivedImpact?.() },
       fallback.mission,
       fallback.sponsors,
       { ...fallback.events, items: events },
