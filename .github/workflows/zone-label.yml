@@ -6,30 +6,51 @@ on:
   workflow_run:
     workflows: [PR label events]
     types: [completed]
+  # Conflicts can prevent a PR run entirely, and forks may await approval.
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 
 permissions: {}
 
 jobs:
   resolve:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       (github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.conclusion == 'action_required'))
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       pull-requests: read
     outputs:
       numbers: ${{ steps.prs.outputs.result }}
     steps:
-      - name: Find the open PRs for this branch
+      - name: Find open PRs to label
         id: prs
         uses: actions/github-script@v9
         with:
           script: |
+            const options = { ...context.repo, state: 'open', per_page: 100 };
+            if (context.eventName === 'schedule') {
+              // Start at the last successful sweep's creation time so delayed
+              // runs and pushes during that sweep don't leave a gap.
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'zone-label.yml',
+                event: 'schedule', status: 'success', per_page: 1,
+              });
+              const previous = data.workflow_runs[0];
+              const prs = await github.paginate(github.rest.pulls.list, options);
+              return prs
+                .filter(pr => !previous || pr.updated_at >= previous.created_at)
+                .map(pr => pr.number);
+            }
+
             // Fork runs may have an empty workflow_run.pull_requests array.
             const { head_repository, head_branch } = context.payload.workflow_run;
             if (!head_repository?.owner?.login || !head_branch) return [];
             const prs = await github.paginate(github.rest.pulls.list, {
-              ...context.repo,
-              state: 'open',
-              per_page: 100,
+              ...options,
               head: `${head_repository.owner.login}:${head_branch}`,
             });
             return prs

@@ -137,6 +137,11 @@ visual changes.
 - **Mark it draft** if it is not ready — a draft PR is a good way to get early
   feedback without asking anyone to do a full review.
 
+The labeler updates size and zone labels when you open, reopen, or push to a PR.
+If a merge conflict or a pending fork approval prevents the PR workflow from
+running, a separate check on `main` picks up the change. GitHub schedules that
+check every 15 minutes.
+
 ### What CI checks
 
 Every PR targeting `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Its

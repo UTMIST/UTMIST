@@ -30,9 +30,45 @@ test('resolve open PRs by repository and branch even when a fork run has no PR n
       ];
     },
   };
-  const context = { repo, payload: { workflow_run: run } };
+  const context = { repo, eventName: 'workflow_run', payload: { workflow_run: run } };
   assert.deepEqual(await resolvePRs(github, context), [4]);
   run.head_repository = null;
+  assert.deepEqual(await resolvePRs(github, context), []);
+});
+
+test('scheduled checks cover conflicting PRs and unapproved forks without a PR run', async () => {
+  const context = { repo, eventName: 'schedule', payload: {} };
+  const list = () => {};
+  let runs = [];
+  const github = {
+    rest: {
+      pulls: { list },
+      actions: {
+        async listWorkflowRuns(options) {
+          assert.deepEqual(options, {
+            ...repo, workflow_id: 'zone-label.yml', event: 'schedule', status: 'success', per_page: 1,
+          });
+          return { data: { workflow_runs: runs } };
+        },
+      },
+    },
+    async paginate(method, options) {
+      assert.equal(method, list);
+      assert.deepEqual(options, { ...repo, state: 'open', per_page: 100 });
+      return [
+        { number: 4, updated_at: '2026-01-01T09:07:00Z', labels: [{ name: 'size/s' }] },
+        { number: 5, updated_at: '2026-01-01T09:08:00Z', labels: [], head: { repo: { fork: true } } },
+        { number: 6, updated_at: '2026-01-01T08:00:00Z', labels: [{ name: 'size/xs' }] },
+      ];
+    },
+  };
+
+  // The first check covers all open PRs. Later checks must include changes
+  // made while the previous successful check was running.
+  assert.deepEqual(await resolvePRs(github, context), [4, 5, 6]);
+  runs = [{ created_at: '2026-01-01T09:07:00Z', updated_at: '2026-01-01T09:09:00Z' }];
+  assert.deepEqual(await resolvePRs(github, context), [4, 5]);
+  runs = [{ created_at: '2026-01-01T09:22:00Z' }];
   assert.deepEqual(await resolvePRs(github, context), []);
 });
 
