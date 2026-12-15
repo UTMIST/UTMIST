@@ -14,15 +14,11 @@ the shared `readCmsContent` policy. Open **Pages → Home** in `/cms`.
 `Web-Redesign` still selects the page layout. The redesigned layout consumes
 all eight page sections. The legacy layout consumes the same page’s impact
 section; its remaining sections retain their existing static sources.
-`content-sections/home-impact` is no longer a homepage source. Existing records
-are retained. When creating Home, the import carries forward the published
-impact heading, description and statistics before saving the page as a draft.
-Review those values before publishing. Existing Home sections and other page fields are preserved.
+Edit the Impact block on **Pages → Home**. The Home seed creates its sections as a draft. Existing Home sections and other page fields are preserved.
 
-Missing, invalid, or unavailable CMS content raises an explicit error when
-CMS is selected. It never silently substitutes static content. Eligible
-requests are dynamic, so published edits appear after a reload without a
-rebuild or redeploy. Production stays static under the shared policy.
+Home surfaces CMS read failures in Preview when CMS access is enabled. Local development logs failures and serves bundled content.
+The server logs the reason. Eligible requests are dynamic, so published edits
+appear after a reload. Production stays static under the shared policy.
 
 ## Collection and field map
 

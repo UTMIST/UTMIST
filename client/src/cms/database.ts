@@ -41,6 +41,7 @@ export function payloadDatabaseOptions(connectionString: string, environment: En
       ...(isSupabase ? { ssl: { ca: SUPABASE_ROOT_CERTIFICATE, rejectUnauthorized: true } } : {}),
     },
     schemaName: PAYLOAD_DATABASE_SCHEMA,
+    tablesFilter: ["!retired_section*"],
     disableCreateDatabase: true,
     push,
   };
