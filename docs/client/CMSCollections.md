@@ -17,7 +17,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/assets/projects.json` | `/projects` | `projects`; listing configuration in `pages` (`projects`) | Content |
 | `src/assets/posts.json` | `/blog` | `posts`; featured/listing configuration in `pages` (`blog`) | Content |
 | `src/features/public-site/pages/startups.tsx` | `/startups` | `startups`, `partners`, and `pages` (`startups`) | Content |
-| `src/assets/careers.json` (static fallback) | `/careers` | `pages` (`careers` introduction and ordered listing relationship) and `careers` | Careers |
+| `src/assets/careers.json` and `src/features/careers/lib/careers-content.ts` (static defaults) | `/careers` | `pages` (`careers` introduction, FAQ, and ordered listing relationship) and `careers` | Careers |
 | `src/features/events/api/events.ts`, `src/features/events/pages/events.tsx` | `/events` | `events` and listing configuration in `pages` (`events`) | Events |
 | `src/features/public-site/data/ai2.tsx`, `src/features/public-site/pages/ai2.tsx` | `/ai2` | `pages` (`ai2`), `people`, `partners`, and related `events` | Website |
 | `src/features/public-site/data/eigenai-redesign.ts`, `src/assets/photos/eigenai-2026/**` | `/eigenai` | `pages` (`eigenai`), `events`, `people`, `partners`, and `media` | Website |

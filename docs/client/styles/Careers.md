@@ -1,20 +1,22 @@
 # Careers page styles
 
-`src/styles/careers.css` styles the public `/careers` route. The page uses a
-branded image-backed hero, responsive community-photo strip, two-column team
-introduction, gradient department card headers with white copy panels, open and
-closed position rows, a general-member callout, recruitment timeline, and FAQ
-disclosure. Unconfirmed destination and content placeholders are non-clickable
-and visibly marked `TBD`.
+The redesigned [Careers page](../pages/Careers.md) uses shared sections,
+`PillLink` actions and the same `FlutedGlassBackground` as the homepage.
+Navigation sits over the hero. The playback button stays hidden when the
+static background is in use.
+
+[`careers.css`](../../../client/src/styles/careers.css) scopes typography to
+the redesigned page, alternates the blue and teal department headers and
+connects the recruitment periods. The horizontal timeline becomes vertical
+on small screens. Department cards use white description panels and an
+optional outlined link.
+
+The photo carousel repeats its strip for a seamless loop. Only the first
+copy supplies image descriptions to assistive technology. Reduced motion
+disables the loop and shows a single static grid.
 
 When `Web-Redesign` is off, `src/styles/careers-legacy.css` scopes the retained
-static Careers presentation to its route.
+presentation to the legacy Careers page.
 
-The hero, page sections, links, and cards reflow for mobile widths. Position
-links remain keyboard-accessible and use visible focus outlines; hover motion
-is disabled when the user requests reduced motion. Colors use the shared
-design tokens and gradient variables. The redesigned hero uses the shared
-`FlutedGlassBackground` component and its playback/reduced-motion controls.
-
-Check narrow screens with a long title and with the optional division hidden.
+Check narrow screens with long titles, missing divisions, and closed roles.
 See [updating the listings](../pages/Careers.md#update-the-static-listings).

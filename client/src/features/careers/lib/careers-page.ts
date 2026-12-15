@@ -28,8 +28,9 @@ export const careersPageSchema = z.object({
   slug: z.literal("careers"),
   template: z.literal("careers"),
   introduction: z.object({ heading: text, description: text }),
+  faq: z.array(z.object({ question: text, answer: text })).nullish(),
   careerListings: z.array(careerSchema).nullish().transform((value) => value ?? []),
-}).transform(({ introduction, careerListings }) => ({ introduction, careerListings }));
+}).transform(({ introduction, careerListings, faq }) => ({ introduction, careerListings, faq }));
 
 export type CareerListing = z.infer<typeof careerSchema>;
 export type CareersPageContent = z.infer<typeof careersPageSchema>;

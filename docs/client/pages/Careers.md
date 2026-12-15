@@ -1,7 +1,7 @@
 # Careers page
 
-The public `/careers` route renders its introduction from the published Careers
-page in **Website → Pages** and its ordered job listings from that page's
+The redesigned `/careers` route can read its introduction and FAQ from the published
+Careers page in **Website → Pages** and its ordered job listings from that page's
 **Career Listings** relationship. Listings are resolved from published Careers
 records only. Applicant profiles, submissions, and recruitment data remain in
 the existing recruitment system.
@@ -33,7 +33,7 @@ backfill the ordered relationship only on an existing, published page that
 still matches the original seed introduction and has exactly one published
 version matching that legacy seed. Timestamp equality is not used as evidence
 that a page is untouched. Drafts, edited pages, and existing selections are
-preserved. Editors can manage the introduction and relationship in
+preserved. Editors can manage the introduction, FAQ, and relationship in
 **Website → Pages → Careers** and individual roles in **Careers**.
 
 ## Listing behavior
@@ -44,23 +44,39 @@ optional closing date has not passed; dates are interpreted as UTC calendar
 dates. Roles without either date remain open. Each listing shows its title,
 department, optional division and description.
 
-**Apply Now** opens the role's configured HTTP(S) application URL in a new tab
-using the shared pill-link CTA. It does not create an applicant profile or
+When the open list mixes **Academics** with other departments, academic
+opportunities such as ML Fundamentals and Paper Reading Group appear in their
+own section after other openings. The page preserves the configured order
+within each group. A list containing only Academics stays under Open Positions.
+
+**Apply Now** for open roles and **View form** for closed roles open the
+configured HTTP(S) application URL in a new tab using the shared `PillLink`.
+Following the link does not create an applicant profile or
 submission in Payload. If there are no open roles, the page displays a
 check-back message; any closed roles remain visible below it. With no listings,
 the closed section is omitted.
 
-The redesigned page also presents the team introduction and department
-directory, a general-member registration callout, a recruitment timeline, and a
-native FAQ disclosure. Department destinations, the registration destination,
-recruitment roles and application steps, and FAQ copy are explicitly marked
-`TBD` until approved; placeholder destinations are not clickable. Applicant
-profiles and submissions are not collected on this route.
+## Departments, timeline and FAQ
+
+[`careers-content.ts`](../../../client/src/features/careers/lib/careers-content.ts)
+defines department descriptions, icons, optional destinations, typical hiring
+periods, application steps, and default questions. A department only shows
+**Learn more** when it has a related page. The general-membership note has no
+registration link. The timeline gives general guidance and does not determine
+whether a role is open.
+
+Nonempty published FAQ entries replace the default set in order. The static
+page and published pages without questions use the default set. The first
+answer starts expanded. Visitors can toggle each native disclosure with Enter
+or Space.
 
 ## Accessibility and presentation
 
-The page uses semantic sections, a labeled hero, descriptive photo alternatives,
-and native links. Apply links have role-specific accessible names and use
+[`CommunityPhotos`](../../../client/src/features/careers/components/community-photos.tsx)
+loops the team photos below the hero. Its pause control is independent of the
+shared glass background control. Reduced motion shows a static photo grid and
+the final [statistics](../components/Statistics.md) immediately.
+Apply links have role-specific accessible names and use
 `noopener noreferrer` when opening a new tab. The Careers stylesheet adapts the
 photo layout, department grid, position rows, and recruitment timeline for
 desktop and mobile widths, and respects reduced-motion preferences.

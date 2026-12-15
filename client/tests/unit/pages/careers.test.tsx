@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const mockReadCareersPage = jest.fn();
 const mockPartitionCareerListings = jest.fn();
@@ -6,6 +7,13 @@ const mockIsWebRedesignEnabled = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
   partitionCareerListings: (...args: unknown[]) => mockPartitionCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
+}));
+jest.mock('@/features/careers/lib/careers-content', () => ({
+  ...jest.requireActual('@/features/careers/lib/careers-content'),
+  careerDepartments: [
+    { name: 'Linked team', icon: () => null, href: '/example-team' },
+    { name: 'Unlinked team', icon: () => null },
+  ],
 }));
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockIsWebRedesignEnabled(),
@@ -55,34 +63,80 @@ describe('Careers Page', () => {
     expect(applyLinks[0]).toHaveAttribute('rel', 'noopener noreferrer');
     expect(applyLinks[1]).toHaveAttribute('href', 'https://apply.example.com/2');
     expect(getByRole('heading', { name: 'Careers' })).toBeInTheDocument();
-    expect(getByRole('heading', { name: 'Open Positions' })).toBeInTheDocument();
-    const researcher = getByRole('heading', { name: 'ML Researcher' }).closest('.position-card');
-    expect(researcher?.querySelector('.position-details')).not.toHaveTextContent('•');
+    const engineer = getByRole('heading', { name: 'Software Engineer' }).closest('article');
+    const researcher = getByRole('heading', { name: 'ML Researcher' }).closest('article');
+    expect(engineer).toHaveTextContent('AI');
+    expect(researcher).toHaveTextContent('Research');
+    expect(researcher).not.toHaveTextContent('AI');
   });
 
   it('keeps the existing Careers page when Web-Redesign is disabled', async () => {
     mockIsWebRedesignEnabled.mockResolvedValue(false);
 
-    const { container, getByRole } = render(await CareersPage());
-
-    expect(container.querySelector('.careers-legacy')).toBeInTheDocument();
-    expect(getByRole('heading', { name: 'Careers' })).toBeInTheDocument();
-    expect(container.querySelectorAll('.careers-legacy .position-card')).toHaveLength(2);
+    const { queryByTestId, container } = render(await CareersPage());
+    expect(queryByTestId('careers-glass-backdrop')).not.toBeInTheDocument();
+    expect(container.querySelector('article a[target="_blank"]')).toBeInTheDocument();
     expect(mockReadCareersPage).not.toHaveBeenCalled();
   });
 
   it('reads and renders the redesigned Careers page when Web-Redesign is enabled', async () => {
-    const { container, getByRole, getByText } = render(await CareersPage());
+    const { getByTestId, container } = render(await CareersPage());
 
     expect(mockReadCareersPage).toHaveBeenCalledTimes(1);
     expect(mockIsWebRedesignEnabled).toHaveBeenCalledTimes(1);
-    expect(container.querySelectorAll('.careers-department-card')).toHaveLength(10);
-    expect(container.querySelectorAll('.careers-department-card__destination')).toHaveLength(10);
-    expect(container.querySelectorAll('.careers-department-card a')).toHaveLength(0);
-    expect(getByText('Registration link: TBD')).toBeInTheDocument();
-    expect(getByRole('heading', { name: 'Frequently Asked Questions' })).toBeInTheDocument();
-    expect(getByText('FAQ content: TBD')).toBeInTheDocument();
-    expect(container.querySelectorAll('.careers-timeline__list dd')).toHaveLength(2);
+    expect(getByTestId('careers-glass-backdrop')).toBeInTheDocument();
+    expect(container.querySelector('a[href="#open-positions"]')).toBeInTheDocument();
+    expect(container.querySelector('#open-positions')).toContainElement(container.querySelector('a[href="https://apply.example.com/1"]'));
+  });
+
+  it('only offers department navigation when a destination exists', async () => {
+    const { getByRole } = render(await CareersPage());
+    const linked = getByRole('heading', { name: 'Linked team' }).closest('article');
+    const unlinked = getByRole('heading', { name: 'Unlinked team' }).closest('article');
+    expect(linked?.querySelector('a')).toHaveAttribute('href', '/example-team');
+    expect(unlinked?.querySelector('a')).toBeNull();
+  });
+
+  it('separates academic opportunities from other openings without repeating any listing', async () => {
+    mockReadCareersPage.mockResolvedValueOnce({
+      introduction: { heading: 'Careers', description: 'Join UTMIST' },
+      careerListings: [
+        { id: 1, title: 'Study group', department: 'Academics', applicationUrl: 'https://apply.example.com/study' },
+        { id: 2, title: 'Team lead', department: 'Engineering', applicationUrl: 'https://apply.example.com/lead' },
+      ],
+    });
+    const { container } = render(await CareersPage());
+    const links = container.querySelectorAll('a[href^="https://apply.example.com/"]');
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('href', 'https://apply.example.com/lead');
+    expect(links[1]).toHaveAttribute('href', 'https://apply.example.com/study');
+    expect(links[0].closest('section')).not.toBe(links[1].closest('section'));
+  });
+
+  it('uses published FAQs in place of the defaults and toggles the answer', async () => {
+    const user = userEvent.setup();
+    mockReadCareersPage.mockResolvedValueOnce({
+      introduction: { heading: 'Careers', description: 'Join UTMIST' },
+      careerListings: [],
+      faq: [{ question: 'Test question', answer: 'Test answer' }],
+    });
+    const { getByText, container } = render(await CareersPage());
+    expect(container.querySelectorAll('details')).toHaveLength(1);
+    const summary = getByText('Test question');
+    await user.click(summary);
+    expect(getByText('Test answer')).not.toBeVisible();
+    await user.click(summary);
+    expect(getByText('Test answer')).toBeVisible();
+  });
+
+  it('lets visitors pause and resume the photo carousel', async () => {
+    const user = userEvent.setup();
+    const { getByRole } = render(await CareersPage());
+    const toggle = getByRole('button', { name: /pause photo carousel/i });
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName(/resume photo carousel/i);
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAccessibleName(/pause photo carousel/i);
   });
 
   it('renders the open-positions empty state when no positions are available', async () => {
@@ -114,9 +168,9 @@ describe('Careers Page', () => {
 
     expect(getByRole('heading', { name: 'Closed Positions' })).toBeInTheDocument();
     expect(getByText('Closed')).toBeInTheDocument();
-    expect(getByRole('link', { name: 'Apply for Product Designer' })).toHaveAttribute(
-      'href',
-      'https://apply.example.com/3',
-    );
+    const link = getByRole('link', { name: /Product Designer/ });
+    expect(link).toHaveAttribute('href', 'https://apply.example.com/3');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });

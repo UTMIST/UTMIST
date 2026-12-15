@@ -15,6 +15,20 @@ jest.mock("@/shared/lib/server", () => ({
 }));
 
 describe("Careers content", () => {
+  it("preserves published FAQ entries in order without exposing extra fields", () => {
+    const faq = [
+      { question: "Question 1", answer: "Answer 1" },
+      { question: "Question 2", answer: "Answer 2" },
+    ];
+    const page = careersPageSchema.parse({
+      slug: "careers",
+      template: "careers",
+      introduction: { heading: "Careers", description: "Join UTMIST" },
+      faq: faq.map((item, id) => ({ ...item, id })),
+    });
+    expect(page.faq).toEqual(faq);
+  });
+
   it("uses the page relationship to distinguish open and closed positions", () => {
     const listing = (overrides: Record<string, unknown>) => ({
       id: "test",

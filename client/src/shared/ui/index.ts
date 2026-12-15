@@ -9,6 +9,7 @@ export * from "./icon-button";
 export * from "./badge";
 export * from "./section";
 export * from "./section-intro";
+export * from "./stat-item";
 export * from "./input";
 export * from "./textarea";
 export * from "./eigenai-lockup";

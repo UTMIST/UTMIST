@@ -1,7 +1,8 @@
 # Statistics
 
 `features/public-site/components/stats.tsx` exports `Statistics` (default) and
-`StatItem`. It contains no hard-coded content or CMS access.
+re-exports the shared [`StatItem`](../../../client/src/shared/ui/stat-item.tsx)
+from `@/shared/ui`. It contains no hard-coded content or CMS access.
 
 `Statistics` accepts `items: readonly Statistic[]`, preserves the supplied row
 order, and renders a `stats-grid` of `StatItem` children. Import the universal
@@ -16,10 +17,12 @@ import Statistics from "@/features/public-site/components/stats";
 ```
 
 `StatItem` accepts `number`, `description`, and optional `className`,
-`numberClassName`, and `descriptionClassName`. The existing EigenAI consumer
-continues to use those customization props independently of the homepage.
-It counts up over 1500ms once in view, retaining a trailing `+`, and cancels
-pending animation frames when its target changes or it unmounts.
+`numberClassName`, and `descriptionClassName`. Careers and EigenAI use those
+props independently of the homepage. The component renders the final number
+on the server. Once in view, it counts up over 1500ms, retaining a trailing
+`+`. It cancels pending animation frames when its target changes or it unmounts.
+Screen readers and visitors who prefer reduced motion get the final value
+without the intermediate counts.
 
 Existing CSS classes are `stats-grid`, `stat-item`, `stat-number`, and
 `stat-description`. An outer `div` preserves the original grid's compact,

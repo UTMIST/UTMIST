@@ -11,13 +11,13 @@ The [beta preference store](#beta-preferences) is still in memory.
 ## Website redesign
 
 [`Web-Redesign`](https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign)
-controls the homepage, shared navbar and footer together. It is
+controls the homepage, Careers, shared navbar and footer together. It is
 registered in `catalog.ts` and `fixtures.ts` with a code default of Off. Provider
 values are managed in `utmist-infrastructure/client`; inspect the intended
 environment before changing rollout settings.
 
-- **Off** selects the legacy homepage, navbar, footer and scroll-to-top button.
-- **On** selects the redesigned homepage, glass navbar and themed footer.
+- **Off** selects the legacy homepage, Careers, navbar, footer and scroll-to-top button.
+- **On** selects the redesigned homepage, [Careers](pages/Careers.md), glass navbar and themed footer.
   EigenAI uses its dedicated navigation in either state.
 
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
@@ -28,7 +28,7 @@ restart `npm run dev`, and restore `false` before committing. No new env var is
 required. Production ignores browser overrides and fails closed to the old site.
 
 The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server`.
-Its request-scoped decision is shared by the frontend layout and homepage.
+Its request-scoped decision is shared by the frontend layout, homepage and Careers.
 See [Home page](pages/Home.md) for component ownership and content sources.
 
 ## MISTMatch availability
