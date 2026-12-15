@@ -13,8 +13,9 @@ import { Navbar } from "@/shared/ui/client";
 
 ## Redesigned navigation
 
-`shared/ui/redesigned-navbar.tsx` overlays the homepage and uses a dark background
-on other routes. Equal outer grid columns keep desktop links centered between
+`shared/ui/redesigned-navbar.tsx` overlays the heroes on Home, Academics and
+Sponsors and uses a dark background on other routes. All three pages share the
+same logo size, gutters, typography, links and controls. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`
@@ -36,12 +37,16 @@ fragment does not mark the homepage as current.
 
 Events and its chevron are one link to `/events`. Hover, keyboard focus, or
 ArrowDown reveals EigenAI. On touch, the first tap reveals the submenu and the
-next follows Events. Programs uses a shared `Button` to reveal MISTic R&D and MLF.
+next follows Events. Programs uses a shared `Button` to reveal MISTic R&D and Foundations to Frontiers.
 Only one submenu opens at a time. Inside the navbar, Escape closes the submenu
 and returns focus to its trigger, or closes the main disclosure and focuses the
 menu toggle. If hover opens a submenu while focus is outside the navbar,
 Escape dismisses it without moving focus.
-Navigation and pathname changes dismiss open menus.
+Navigation and pathname changes dismiss open menus. The navbar stays mounted in
+the shared frontend layout during client navigation; it is not keyed by pathname.
+A guarded route-state reset closes disclosures before paint, including on browser
+Back/Forward. Route and authentication updates may rerender React without replacing
+the navbar DOM or reloading its logo.
 
 ## Legacy navigation
 

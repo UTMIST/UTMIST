@@ -15,7 +15,7 @@ continues using static content under the reader policy.
 The dashboard groups collections by ownership. **Website** contains Pages,
 Media and Site Settings. **Sponsorship** contains Sponsors and partners.
 **Events** and **Careers** have their own groups. **Content** holds Projects,
-Posts, People and Startups. **Operations** holds Content Sections. Each editor
+Posts, People and Startups. **Administration** holds CMS users. Each editor
 sees the entries covered by their [Misty grants](#editor-permissions).
 
 ## Routes
@@ -59,7 +59,6 @@ Site Settings is a Payload global with its own role.
 | `posts` | Article links (`posts`) |
 | `startups` | Startup listings (`startups`) |
 | `site-settings` | Site Settings (`site-settings` global) |
-| `content-sections` | Content Sections (`content-sections`) |
 
 These are the IDs the website accepts. Misty's registry starts empty in each
 environment. A Misty superuser registers each role against an existing team
@@ -214,9 +213,11 @@ editor walkthrough and source selection are documented in the
 [hosted Preview edit proof](ContentReader.md#end-to-end-verification).
 
 `CMS-Access` remains a separate availability gate. Connecting the database does
-not enable the dashboard. In Preview, enabling the flag also opts the homepage
-into the hosted content reader; Production always keeps static homepage content.
-Verify editor grants on Preview before enabling access in Production.
+not enable the dashboard. In Preview, enabling the flag also opts Home and the redesigned
+Academics page into the hosted content reader. Production uses bundled content
+for both routes.
+Keep Production Off until an intended editor has linked their account and
+verified the necessary CMS grants on Preview.
 
 ### Hosted migrations
 
@@ -227,7 +228,15 @@ do not run migrations or create databases.
 
 The checked-in initial migration under `client/src/cms/migrations/` creates
 only `payload` objects. The schema and its owning login must already exist.
-Apply reviewed migrations explicitly using the CMS login, before deploying
+
+For Preview, use **Actions → Migrate Preview CMS → Run workflow** from the
+default branch and enter the PR number. This uses the existing Preview testing
+secrets and pins the current commit of the open PR. The dispatcher must
+have write access. Runs share one queue
+because all Previews point to the same testing database. The job shows
+migration status before and after applying pending migrations.
+
+For a manual run, apply reviewed migrations using the CMS login before deploying
 code that needs them. With Node 24, from `client/`, using an ignored,
 access-controlled env file containing `PAYLOAD_DATABASE_URI` and `PAYLOAD_SECRET`:
 

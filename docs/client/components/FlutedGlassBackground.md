@@ -23,5 +23,5 @@ when an accent change recreates the renderer.
 `geometryScale="viewport"` makes a short surface render as a crop of the
 viewport-height hero coordinate system. The footer uses this mode so each glass
 band keeps the header's on-screen width and a given mouse movement displaces
-the light by the same distance on both surfaces. The hero keeps the default
-`surface` scale.
+the light by the same distance on both surfaces. Home and Sponsors heroes also
+use viewport scaling so the ribs keep the same width despite different hero heights.

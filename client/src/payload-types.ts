@@ -77,7 +77,6 @@ export interface Config {
     people: Person;
     startups: Startup;
     'cms-users': CmsUser;
-    'content-sections': ContentSection;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -95,7 +94,6 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     startups: StartupsSelect<false> | StartupsSelect<true>;
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
-    'content-sections': ContentSectionsSelect<false> | ContentSectionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -285,9 +283,180 @@ export interface Page {
           }
       )[]
     | null;
+  academics?: {
+    hero: {
+      eyebrow: string;
+      title: string;
+      titleContinuation: string;
+      exploreLabel: string;
+      archiveLabel: string;
+    };
+    introduction: {
+      heading: string;
+      description: string;
+      foundationsDescription: string;
+      frontiersDescription: string;
+      /**
+       * Local image path or public Supabase Storage URL; this CMS does not upload files.
+       */
+      image: string;
+      imageAlt: string;
+    };
+    workshops: {
+      heading: string;
+      description: string;
+      notice?: string | null;
+    };
+    kickoff: {
+      title: string;
+      track: 'Foundations' | 'Frontiers';
+      description: string;
+      /**
+       * Displayed in Toronto time.
+       */
+      startAt?: string | null;
+      /**
+       * Displayed in Toronto time.
+       */
+      endAt?: string | null;
+      dateTime?: string | null;
+      date?: string | null;
+      time?: string | null;
+      location: string;
+      resources?: {
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        slides?: string | null;
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        recording?: string | null;
+        /**
+         * Site path or HTTPS URL. Leave empty when unavailable.
+         */
+        code?: string | null;
+      };
+    };
+    /**
+     * Drag topics and sessions into their display order.
+     */
+    topics: {
+      label: string;
+      title: string;
+      sessions: {
+        title: string;
+        track: 'Foundations' | 'Frontiers';
+        description: string;
+        /**
+         * Displayed in Toronto time.
+         */
+        startAt?: string | null;
+        /**
+         * Displayed in Toronto time.
+         */
+        endAt?: string | null;
+        dateTime?: string | null;
+        date?: string | null;
+        time?: string | null;
+        location: string;
+        resources?: {
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          slides?: string | null;
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          recording?: string | null;
+          /**
+           * Site path or HTTPS URL. Leave empty when unavailable.
+           */
+          code?: string | null;
+        };
+        id?: string | null;
+      }[];
+      id?: string | null;
+    }[];
+    faqHeading: string;
+    faqs: {
+      question: string;
+      answer: string;
+      /**
+       * Site path or HTTPS URL. Leave empty when unavailable.
+       */
+      href?: string | null;
+      linkLabel?: string | null;
+      id?: string | null;
+    }[];
+    teamHeading: string;
+    teamNotice?: string | null;
+    team: {
+      name: string;
+      role: string;
+      /**
+       * Local image path or public Supabase Storage URL. Empty uses the placeholder portrait.
+       */
+      image?: string | null;
+      isDirector?: boolean | null;
+      id?: string | null;
+    }[];
+  };
   introduction?: {
     heading: string;
     description: string;
+  };
+  /**
+   * Use Introduction for the partnership intro and Partners for the sponsor logo roster. Publishing requires complete content for both layouts; incomplete drafts can be saved. Network copy is required when partners are selected. The additional partnership panel is hidden when there are no related links.
+   */
+  sponsors?: {
+    heroHeading?: string | null;
+    heroDescription?: string | null;
+    /**
+     * This button appears below the partnership introduction and jumps to the contact section.
+     */
+    sponsorButtonLabel?: string | null;
+    networkHeading?: string | null;
+    networkDescription?: string | null;
+    optionsHeading?: string | null;
+    /**
+     * Group related benefits in the order they should appear on the page.
+     */
+    optionGroups?:
+      | {
+          name: string;
+          benefits?:
+            | {
+                benefit: string;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+    flexibleHeading?: string | null;
+    flexibleDescription?: string | null;
+    learnMoreHeading?: string | null;
+    relatedLinks?:
+      | {
+          label: string;
+          href: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Also used by the legacy contact form.
+     */
+    contactHeading?: string | null;
+    /**
+     * Also used by the legacy contact form.
+     */
+    contactDescription?: string | null;
+    /**
+     * Also used by the legacy contact form as its email destination.
+     */
+    contactEmail?: string | null;
+    contactButtonLabel?: string | null;
   };
   faq?:
     | {
@@ -301,6 +470,9 @@ export interface Page {
   featuredPosts?: (number | Post)[] | null;
   careerListings?: (number | Career)[] | null;
   startupListings?: (number | Startup)[] | null;
+  /**
+   * Sponsors pages can select up to 11 partners, displayed in order.
+   */
   partners?:
     | {
         partner: number | Partner;
@@ -550,32 +722,6 @@ export interface CmsUser {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-sections".
- */
-export interface ContentSection {
-  id: number;
-  /**
-   * Stable identifier used by code, e.g. home-impact. Do not rename a connected section.
-   */
-  key: string;
-  heading: string;
-  description?: string | null;
-  /**
-   * Required for home-impact; rows display in this order.
-   */
-  statistics?:
-    | {
-        number: string;
-        description: string;
-        id?: string | null;
-      }[]
-    | null;
-  status: 'draft' | 'published';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -637,10 +783,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'cms-users';
         value: number | CmsUser;
-      } | null)
-    | ({
-        relationTo: 'content-sections';
-        value: number | ContentSection;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -835,11 +977,146 @@ export interface PagesSelect<T extends boolean = true> {
               blockName?: T;
             };
       };
+  academics?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              eyebrow?: T;
+              title?: T;
+              titleContinuation?: T;
+              exploreLabel?: T;
+              archiveLabel?: T;
+            };
+        introduction?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              foundationsDescription?: T;
+              frontiersDescription?: T;
+              image?: T;
+              imageAlt?: T;
+            };
+        workshops?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              notice?: T;
+            };
+        kickoff?:
+          | T
+          | {
+              title?: T;
+              track?: T;
+              description?: T;
+              startAt?: T;
+              endAt?: T;
+              dateTime?: T;
+              date?: T;
+              time?: T;
+              location?: T;
+              resources?:
+                | T
+                | {
+                    slides?: T;
+                    recording?: T;
+                    code?: T;
+                  };
+            };
+        topics?:
+          | T
+          | {
+              label?: T;
+              title?: T;
+              sessions?:
+                | T
+                | {
+                    title?: T;
+                    track?: T;
+                    description?: T;
+                    startAt?: T;
+                    endAt?: T;
+                    dateTime?: T;
+                    date?: T;
+                    time?: T;
+                    location?: T;
+                    resources?:
+                      | T
+                      | {
+                          slides?: T;
+                          recording?: T;
+                          code?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+            };
+        faqHeading?: T;
+        faqs?:
+          | T
+          | {
+              question?: T;
+              answer?: T;
+              href?: T;
+              linkLabel?: T;
+              id?: T;
+            };
+        teamHeading?: T;
+        teamNotice?: T;
+        team?:
+          | T
+          | {
+              name?: T;
+              role?: T;
+              image?: T;
+              isDirector?: T;
+              id?: T;
+            };
+      };
   introduction?:
     | T
     | {
         heading?: T;
         description?: T;
+      };
+  sponsors?:
+    | T
+    | {
+        heroHeading?: T;
+        heroDescription?: T;
+        sponsorButtonLabel?: T;
+        networkHeading?: T;
+        networkDescription?: T;
+        optionsHeading?: T;
+        optionGroups?:
+          | T
+          | {
+              name?: T;
+              benefits?:
+                | T
+                | {
+                    benefit?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        flexibleHeading?: T;
+        flexibleDescription?: T;
+        learnMoreHeading?: T;
+        relatedLinks?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+              id?: T;
+            };
+        contactHeading?: T;
+        contactDescription?: T;
+        contactEmail?: T;
+        contactButtonLabel?: T;
       };
   faq?:
     | T
@@ -1077,25 +1354,6 @@ export interface CmsUsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-sections_select".
- */
-export interface ContentSectionsSelect<T extends boolean = true> {
-  key?: T;
-  heading?: T;
-  description?: T;
-  statistics?:
-    | T
-    | {
-        number?: T;
-        description?: T;
-        id?: T;
-      };
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

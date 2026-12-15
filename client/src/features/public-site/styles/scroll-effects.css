@@ -1,0 +1,18 @@
+/* Entrance motion uses translate so it composes with existing hover transforms. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-page-scroll-effects] { --home-reveal-distance: var(--home-reveal-mobile-distance); }
+  [data-page-scroll-effects] [data-home-reveal-state="waiting"] {
+    opacity: 0;
+    translate: 0 var(--home-reveal-distance);
+  }
+  [data-page-scroll-effects] [data-home-reveal-state="entering"] {
+    animation: home-scroll-reveal var(--home-reveal-duration) var(--home-motion-ease) var(--home-reveal-delay, 0ms) both;
+  }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  [data-page-scroll-effects] { --home-reveal-distance: var(--home-reveal-desktop-distance); }
+}
+@keyframes home-scroll-reveal {
+  from { opacity: 0; translate: 0 var(--home-reveal-distance); }
+  to { opacity: 1; translate: 0 0; }
+}

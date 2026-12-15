@@ -1,0 +1,97 @@
+[
+  {
+    "asset": "amd",
+    "alt": "AMD Logo",
+    "href": "https://www.amd.com/en"
+  },
+  {
+    "asset": "modal",
+    "alt": "Modal Logo",
+    "href": "https://modal.com/"
+  },
+  {
+    "asset": "qualcomm",
+    "alt": "Qualcomm Logo",
+    "href": "https://www.qualcomm.com/"
+  },
+  {
+    "asset": "vector",
+    "alt": "Vector Institute Logo",
+    "href": "https://vectorinstitute.ai/"
+  },
+  {
+    "asset": "google-cloud",
+    "alt": "Google Cloud Logo",
+    "href": "https://cloud.google.com/"
+  },
+  {
+    "asset": "cohere",
+    "alt": "Cohere Logo",
+    "href": "https://cohere.ai/"
+  },
+  {
+    "asset": "jarvis",
+    "alt": "Jarvis Logo",
+    "href": "https://www.jrvs.ca/"
+  },
+  {
+    "asset": "rotman",
+    "alt": "Rotman School of Management Logo",
+    "href": "https://www.rotman.utoronto.ca/"
+  },
+  {
+    "asset": "tenstorrent",
+    "alt": "Tenstorrent Logo",
+    "href": "https://tenstorrent.com/"
+  },
+  {
+    "asset": "aerocoustics-transparent",
+    "alt": "Aerocoustics Logo",
+    "href": "https://aercoustics.com/"
+  },
+  {
+    "asset": "wombo",
+    "alt": "Wombo Logo",
+    "href": "https://www.wombo.ai/"
+  },
+  {
+    "asset": "google",
+    "alt": "Google Logo",
+    "href": "https://www.google.com/"
+  },
+  {
+    "asset": "pwc-transparent",
+    "alt": "PwC Logo",
+    "href": "https://www.pwc.com/"
+  },
+  {
+    "asset": "rbc",
+    "alt": "RBC Logo",
+    "href": "https://www.rbc.com/"
+  },
+  {
+    "asset": "edgeai",
+    "alt": "Edge AI Logo",
+    "href": "https://www.edgeaiinnovations.com/"
+  },
+  {
+    "asset": "cgi",
+    "alt": "CGI Logo",
+    "href": "https://www.cgi.com/"
+  },
+  {
+    "asset": "cpsif",
+    "alt": "CPSIF Logo",
+    "href": "https://www.engineering.utoronto.ca/current-students/centralized-process-for-student-initiative-funding-cpsif/"
+  },
+  {
+    "asset": "engsoc",
+    "alt": "Engineering Society Logo",
+    "href": "https://skule.ca/"
+  },
+  {
+    "asset": "compsci",
+    "alt": "Department of Computer Science",
+    "href": "https://web.cs.toronto.edu/"
+  }
+]

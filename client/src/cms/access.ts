@@ -1,7 +1,7 @@
 import type { Access } from "payload";
 
 export const CMS_ROLES = [
-  "careers", "content-sections", "engineering-page", "events", "media", "partners",
+  "careers", "engineering-page", "events", "media", "partners",
   "people", "posts", "site-settings", "startups", "website-pages",
 ] as const;
 type CmsRole = typeof CMS_ROLES[number];
