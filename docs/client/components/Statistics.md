@@ -1,7 +1,7 @@
 # Statistics
 
-`features/public-site/components/stats.tsx` exports `Statistics` (default) and
-re-exports the shared [`StatItem`](../../../client/src/shared/ui/stat-item.tsx)
+`features/public-site/components/stats.tsx` exports `Statistics` (default)
+and renders the shared [`StatItem`](../../../client/src/shared/ui/stat-item.tsx)
 from `@/shared/ui`. It contains no hard-coded content or CMS access.
 
 `Statistics` accepts `items: readonly Statistic[]`, preserves the supplied row
