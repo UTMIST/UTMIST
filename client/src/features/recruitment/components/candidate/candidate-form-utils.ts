@@ -38,11 +38,21 @@ export const YEAR_LABELS: Record<(typeof YEAR_OPTIONS)[number], string> = {
   PhD: "PhD",
 };
 
+// Member profiles store select values, while synthetic profiles use labels.
+const memberYears: ReadonlyMap<string, string> = new Map([
+  ["1", "1st Year"], ["2", "2nd Year"], ["3", "3rd Year"], ["4", "4th Year"],
+  ["masters", "Masters"], ["phd", "PhD"],
+]);
+
+export function normalizedYear(year = "") {
+  return memberYears.get(year) ?? year;
+}
+
 export function profileToDraft(profile: CandidateProfile): CandidateProfileDraft {
   return {
     name: profile.name ?? "",
     phone: profile.phone ?? "",
-    year: profile.year ?? "",
+    year: normalizedYear(profile.year),
     school: profile.education?.school ?? "",
     fieldOfStudy: profile.education?.fieldOfStudy ?? "",
     educationLevel: profile.education?.educationLevel ?? "Undergraduate",

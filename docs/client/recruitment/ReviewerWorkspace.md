@@ -16,6 +16,11 @@ Department restrictions are enforced in addition to the admin guard through
 `transitionApplication`, `addReviewerNote`). Feature flags never grant data
 access.
 
+When the default fixture adapter is active, the dashboard labels changes as
+temporary. Local fixture links preserve the reviewer and `fixture=1` on the
+round trip to an application. Year filters accept stored member values and
+fixture labels.
+
 ## Structure
 
 - `client/src/features/recruitment/components/ApplicantsPageClient.tsx` —

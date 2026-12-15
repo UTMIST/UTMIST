@@ -8,6 +8,13 @@ To preview the [recruitment contracts](Contracts.md) with synthetic data,
 open `/apply?fixture=1` locally or on Preview. Vercel Production ignores
 `fixture=1`. Changes in this flow last only for the lifetime of the adapter.
 
+## Application history
+
+The candidate can review all submitted roles and their current stages below the
+form, including closed postings. The Video Editor profile validates both name
+fields on save and keeps the phone field available across posting changes.
+Submission rechecks the questions for the current membership choice.
+
 ## Structure
 
 - `client/src/features/recruitment/pages/apply.tsx` — selects the legacy

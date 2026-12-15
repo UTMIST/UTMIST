@@ -50,7 +50,15 @@ export function CandidateProfileSection({
           size="sm"
           variant="outline"
           type="button"
-          onClick={onSaveProfile}
+          onClick={(event) => {
+            // Saving only the profile skips the browser's form submit checks.
+            const form = event.currentTarget.form;
+            for (const id of ["given-name", "family-name"]) {
+              const input = form?.querySelector<HTMLInputElement>(`input[autocomplete="${id}"]`);
+              if (input && !input.reportValidity()) return;
+            }
+            onSaveProfile();
+          }}
           disabled={isSavingProfile}
           className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -236,7 +244,6 @@ export function CandidateProfileSection({
         </div>
 
         {!facultyQuestion && (
-          <>
             <div className="flex flex-col gap-2.5">
               <label
                 htmlFor="candidateGraduationYear"
@@ -257,40 +264,39 @@ export function CandidateProfileSection({
                 placeholder="2028"
               />
             </div>
-            <div className="flex flex-col gap-2.5">
-              <label
-                htmlFor="candidatePhone"
-                className="text-lg font-medium sm:text-xl"
-              >
-                Phone number
-              </label>
-              <Input
-                id="candidatePhone"
-                type="tel"
-                value={draft.phone}
-                onChange={(e) =>
-                  onChange("phone", formatPhoneNumber(e.target.value))
-                }
-                maxLength={12}
-                aria-invalid={Boolean(errors.phone)}
-                aria-describedby={
-                  errors.phone ? "candidatePhone-error" : undefined
-                }
-                className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-                  errors.phone
-                    ? "border-red-400"
-                    : "border-[var(--recruitment-border)]"
-                }`}
-                placeholder="416-555-0199"
-              />
-              {errors.phone && (
-                <p id="candidatePhone-error" className="text-xs text-red-600">
-                  {errors.phone}
-                </p>
-              )}
-            </div>
-          </>
         )}
+        <div className="flex flex-col gap-2.5">
+          <label
+            htmlFor="candidatePhone"
+            className="text-lg font-medium sm:text-xl"
+          >
+            Phone number
+          </label>
+          <Input
+            id="candidatePhone"
+            type="tel"
+            value={draft.phone}
+            onChange={(e) =>
+              onChange("phone", formatPhoneNumber(e.target.value))
+            }
+            maxLength={12}
+            aria-invalid={Boolean(errors.phone)}
+            aria-describedby={
+              errors.phone ? "candidatePhone-error" : undefined
+            }
+            className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+              errors.phone
+                ? "border-red-400"
+                : "border-[var(--recruitment-border)]"
+            }`}
+            placeholder="416-555-0199"
+          />
+          {errors.phone && (
+            <p id="candidatePhone-error" className="text-xs text-red-600">
+              {errors.phone}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

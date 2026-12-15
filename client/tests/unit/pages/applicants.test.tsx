@@ -28,6 +28,34 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  it("identifies temporary rows and preserves explicit fixture mode on detail links", async () => {
+    render(<ApplicantsDashboard showReviewerSwitcher />);
+    const link = await screen.findByRole("link", { name: "Alice Candidate" });
+    expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering&fixture=1");
+    expect(screen.getByText(/fixture data/i)).toHaveTextContent(/temporary/i);
+  });
+
+  it.each([["3", "Third Year"], ["masters", "Master’s"], ["phd", "PhD"]])(
+    "matches stored profile year %s against its filter",
+    async (year, label) => {
+      const adapter = createFixtureRecruitmentAdapter({
+        seed: {
+          ...recruitmentFixtureSeed,
+          candidates: recruitmentFixtureSeed.candidates.map((candidate, index) =>
+            index === 0 ? { ...candidate, year } : candidate,
+          ),
+        },
+        now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
+      });
+      render(<ApplicantsDashboard adapter={adapter} />);
+      await screen.findByText("Alice Candidate");
+      fireEvent.click(screen.getByLabelText(label));
+      fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+      expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+      expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+    },
+  );
+
   it("loads department-scoped synthetic applications for the active reviewer", async () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);

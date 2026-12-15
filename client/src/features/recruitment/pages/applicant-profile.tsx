@@ -4,7 +4,7 @@ import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
 import type { ReviewerId } from "@/features/recruitment/types";
 
 interface ApplicantProfilePageProps {
-  searchParams?: Promise<{ reviewer?: string }>;
+  searchParams?: Promise<{ reviewer?: string; fixture?: string }>;
 }
 
 // Applicant records are PII. This page is admin-only — see shared/lib/auth/guards.ts.
@@ -20,5 +20,14 @@ export default async function ApplicantProfilePage({
   );
   const reviewerId: ReviewerId | undefined = matchedReviewer?.id;
 
-  return <ApplicantProfileClient reviewerId={reviewerId} />;
+  return (
+    <ApplicantProfileClient
+      reviewerId={reviewerId}
+      fixtureMode={
+        process.env.NODE_ENV === "development" &&
+        process.env.VERCEL_ENV !== "production" &&
+        resolvedSearchParams?.fixture === "1"
+      }
+    />
+  );
 }

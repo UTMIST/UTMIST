@@ -76,9 +76,10 @@ const required = new Set([
   "commitments",
 ]);
 const content = { id: recruitmentId("department", "content"), name: "Content" };
-export const videoEditor: Posting = {
+export const videoEditor: Posting & { applicationUrl: string } = {
   id: recruitmentId("posting", "video-editor"),
   department: content,
+  applicationUrl: "https://example.org/apply/video-editor",
   title: "Video Editor",
   summary: "Associate    •    3-5hrs/week",
   description:
@@ -111,4 +112,17 @@ export function activeVideoAnswers(answers: Readonly<Record<string, string>>) {
       delete active[key + "Other"];
   }
   return active;
+}
+
+export function missingVideoAnswer(answers: Readonly<Record<string, string>>) {
+  const active = activeVideoAnswers(answers);
+  const fields = active.membership === memberOptions[0]
+    ? ["previousRoles", "feedback"]
+    : ["motivations", "sources"];
+  for (const key of ["faculty", ...fields]) {
+    if (!active[key]?.trim()) return questions[key as keyof typeof questions];
+    if (active[key].split("\n").includes("Other") && !active[key + "Other"]?.trim()) {
+      return questions[(key + "Other") as keyof typeof questions];
+    }
+  }
 }

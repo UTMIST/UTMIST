@@ -86,6 +86,45 @@ describe("Apply route mode selection", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(["First Name", "Last Name"])("does not save a blank %s", async (label) => {
+    const save = jest.spyOn(FixtureRecruitmentAdapter.prototype, "updateCandidate");
+    try {
+      render(<CandidateApplicationFlow />);
+      const field = await screen.findByLabelText(new RegExp(label));
+      fireEvent.change(field, { target: { value: "" } });
+      fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+      expect(field).toBeInvalid();
+      expect(save).not.toHaveBeenCalled();
+    } finally {
+      save.mockRestore();
+    }
+  });
+
+  it("keeps an invalid phone editable when returning to Video Editor", async () => {
+    render(<CandidateApplicationFlow />);
+    fireEvent.click(await screen.findByRole("button", { name: /back to open positions/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /workshop developer/i }));
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "41655" } });
+    fireEvent.click(screen.getByRole("radio", { name: /video editor/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    expect(screen.getByLabelText(/phone number/i)).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "4165550100" } });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    expect(await screen.findByText(/profile changes saved/i)).toBeInTheDocument();
+  });
+
+  it("rechecks a blank returning answer after toggling membership", async () => {
+    render(<CandidateApplicationFlow />);
+    await screen.findByLabelText(/first name/i);
+    fireEvent.click(screen.getByLabelText("Faculty of Arts & Science"));
+    fireEvent.click(screen.getByLabelText(/returning member/i));
+    fireEvent.change(screen.getByLabelText(/what role\(s\)/i), { target: { value: "   " } });
+    fireEvent.click(screen.getByLabelText(/No, I'm new/));
+    fireEvent.click(screen.getByLabelText(/returning member/i));
+    fireEvent.submit(screen.getByLabelText(/first name/i).closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent(/what role\(s\)/i);
+  });
+
   it("keeps sample questions local to their posting and enforces the selection limit", async () => {
     render(<CandidateApplicationFlow />);
     await screen.findByLabelText(/first name/i);
@@ -213,6 +252,16 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     expect(
       screen.getByRole("radio", { name: /applied.*platform developer/i }),
     ).toBeInTheDocument();
+  });
+
+  it("shows existing application status even when no posting remains open", async () => {
+    const adapter = createFixtureRecruitmentAdapter({
+      now: () => new Date("2027-02-01T00:00:00Z"),
+    });
+    render(<CandidateApplicationFlow adapter={adapter} />);
+    expect(await screen.findByText("Under review")).toBeInTheDocument();
+    expect(screen.getByText("Platform Developer")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /platform developer/i })).toBeNull();
   });
 
   it("switches postings and updates questions via keyboard arrow keys on the native radio group", async () => {

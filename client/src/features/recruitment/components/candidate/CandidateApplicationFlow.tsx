@@ -5,6 +5,7 @@ import { VideoEditorDescription } from "./VideoEditorDescription";
 import { FacultyQuestion, VideoEditorQuestions } from "./VideoEditorQuestions";
 import {
   activeVideoAnswers,
+  missingVideoAnswer,
   candidatePreviewSeed,
   videoEditor,
 } from "./video-editor-fixture";
@@ -29,6 +30,7 @@ import type {
   RecruitmentAdapter,
 } from "@/features/recruitment/types";
 import { CandidateProfileSection } from "./CandidateProfileSection";
+import { CandidateApplicationsList } from "./CandidateApplicationsList";
 import { PostingSelector } from "./PostingSelector";
 import {
   formatDisplayDate,
@@ -280,6 +282,13 @@ export function CandidateApplicationFlow({
         nextErrors,
         validatePostingAnswers(selectedPosting, currentAnswers),
       );
+      if (isVideoEditor && currentAnswers.membership) {
+        const missing = missingVideoAnswer(currentAnswers);
+        if (missing) {
+          setSubmitError("Please complete the required question “" + missing + "”");
+          return;
+        }
+      }
       if (
         isVideoEditor &&
         (currentAnswers.interest?.match(/\S+/g)?.length ?? 0) > 200
@@ -397,7 +406,7 @@ export function CandidateApplicationFlow({
       style={recruitmentTheme}
       className={`${recruitmentTypography} mx-auto max-w-[1440px] space-y-10 px-4 pb-14 sm:px-10 lg:px-[94px]`}
     >
-      <header className="-mx-4 bg-[var(--recruitment-surface)] px-5 pb-8 pt-7 sm:-mx-10 sm:px-12 lg:-mx-[94px] lg:px-[133px] xl:pb-5">
+      <header className="relative isolate -mx-4 bg-[var(--recruitment-surface)] before:absolute before:inset-0 before:-z-10 before:shadow-[0_0_0_100vmax_var(--recruitment-surface)] before:[clip-path:inset(0_-100vmax)] px-5 pb-8 pt-7 sm:-mx-10 sm:px-12 lg:-mx-[94px] lg:px-[133px] xl:pb-5">
         {!adapter && selectedPosting && (
           <button
             type="button"
@@ -681,6 +690,7 @@ export function CandidateApplicationFlow({
           </Button>
         </div>
       </form>
+      <CandidateApplicationsList applications={applications} />
     </div>
   );
 }

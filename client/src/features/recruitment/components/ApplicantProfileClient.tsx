@@ -26,12 +26,14 @@ export interface ApplicantProfileClientProps {
   adapter?: RecruitmentAdapter;
   reviewerId?: ReviewerId;
   applicationId?: ApplicationId;
+  fixtureMode?: boolean;
 }
 
 export default function ApplicantProfileClient({
   adapter,
   reviewerId = DEFAULT_FIXTURE_REVIEWER_ID,
   applicationId,
+  fixtureMode = false,
 }: ApplicantProfileClientProps) {
   const params = useParams();
   const routeProfileId =
@@ -134,7 +136,7 @@ export default function ApplicantProfileClient({
     );
   };
 
-  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
+  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}${fixtureMode ? "&fixture=1" : ""}`;
 
   return (
     <div

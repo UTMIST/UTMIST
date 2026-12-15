@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { YEAR_OPTIONS, YEAR_LABELS } from "./candidate/candidate-form-utils";
+import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
 import Image from "next/image";
 import { Button, Input } from "@/shared/ui";
 import {
@@ -156,7 +156,7 @@ export default function ApplicantsPageClient({
       .filter(
         ({ candidate }) =>
           (!filters.years.length ||
-            filters.years.includes(candidate.year ?? "")) &&
+            filters.years.includes(normalizedYear(candidate.year))) &&
           (!program ||
             candidate.education?.fieldOfStudy
               .toLowerCase()
@@ -203,7 +203,7 @@ export default function ApplicantsPageClient({
       style={recruitmentTheme}
       className={`${recruitmentTypography} mx-auto max-w-[1440px] max-[769px]:pt-16`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-5 bg-[var(--recruitment-blue)] px-5 py-7 text-white sm:px-10 lg:min-h-[153px] lg:px-14">
+      <header className="flex flex-wrap items-center justify-between gap-5 bg-[var(--recruitment-blue)] shadow-[0_0_0_100vmax_var(--recruitment-blue)] [clip-path:inset(0_-100vmax)] px-5 py-7 text-white sm:px-10 lg:min-h-[153px] lg:px-14">
         <h1 className="flex items-center gap-4 text-2xl lg:gap-6 lg:text-[32.5px]">
           <Image
             src="/recruitment/wordmark.png"
@@ -212,16 +212,6 @@ export default function ApplicantsPageClient({
             alt="UTMIST"
             className="w-[120px] lg:w-[204px]"
           />
-          <span aria-hidden="true" className="relative hidden xl:block">
-            Workday ;]
-            <Image
-              alt=""
-              src="/recruitment/strike.svg"
-              width={180.011}
-              height={1}
-              className="absolute -left-2 top-1/2 max-w-none rotate-[0.64deg]"
-            />
-          </span>
           MISTmatch
         </h1>
         <nav
@@ -251,6 +241,11 @@ export default function ApplicantsPageClient({
           />
         </nav>
       </header>
+      {!adapter && (
+        <p className="px-5 pt-4 text-sm sm:px-10 lg:px-14">
+          Fixture data · Status changes are temporary and reset on reload.
+        </p>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 px-5 pt-8 lg:col-start-2 lg:px-9 lg:pt-[70px] xl:pl-[68px] xl:pr-[113px]">
           <section
@@ -594,6 +589,7 @@ export default function ApplicantsPageClient({
                       rows={stageApplications}
                       adapter={resolvedAdapter}
                       reviewerId={activeReviewerId}
+                      fixtureMode={showReviewerSwitcher}
                       onChanged={handleRetry}
                     />
                   );
