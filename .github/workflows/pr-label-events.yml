@@ -1,0 +1,15 @@
+name: PR label events
+
+# Signal changes without checking out PR code or requesting write access.
+# The default branch's zone-label.yml applies both labels, including for forks.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PR files may have changed."
