@@ -1,135 +1,34 @@
-## 📊 AdminPageClient & Umami API Route Documentation
+# Admin dashboard
 
-### 📁 Location
+The [`/admin` route](../../../client/src/app/(frontend)/admin/page.tsx)
+re-exports the [recruitment admin page](../../../client/src/features/recruitment/pages/admin.tsx).
+It calls `requireAdmin()` before rendering the Calendly settings and
+[analytics dashboard](../../../client/src/features/recruitment/components/AdminPageClient.tsx).
+See the [access rules](../auth/Architecture.md) and
+[admin page tests](../../../client/tests/unit/pages/admin.test.tsx).
 
-- **Path**: `app/(frontend)/admin/page.tsx`
-- **API Route**: `app/(frontend)/api/umami/overview/route.ts`
-- **Dependencies**:
+Applicant review lives in the [reviewer workspace](../recruitment/ReviewerWorkspace.md).
+Website content editing happens in [Payload](../Payload.md) at `/cms`.
 
-  - Fetches analytics from [Umami Cloud](https://umami.is/)
-  - Uses `fetch()` to call Umami's `/v1/websites` and `/v1/websites/:id/stats`
-  - Requires `.env.local` setup with:
+## Analytics
 
-    ```env
-    UMAMI_API_ENDPOINT=https://api.umami.is/v1
-    UMAMI_API_KEY=[Our Umami Cloud API]
-    ```
+Set `UMAMI_API_ENDPOINT` and `UMAMI_API_KEY` on the server using
+[the environment template](../../../client/env.example). The endpoint should
+include the API version, for example `https://api.umami.is/v1`. Keep the API
+key server-side.
 
----
+The dashboard requests `GET /api/umami/overview?range=30d` on load and fetches
+again when the range changes. The [handler](../../../client/src/features/public-site/api/umami-overview.ts)
+checks the Supabase user and admin field, selects the first site returned by
+Umami and requests its stats, pageviews and breakdowns.
 
-### 🧩 Component: `AdminPageClient()`
-
-#### ✅ Purpose:
-
-Renders a basic analytics dashboard with data fetched from Umami Cloud:
-
-- Total visits
-- Unique visitors
-- Bounce rate
-- Average time on site
-
----
-
-### 📌 Client UI Sections:
-
-#### `1. Loading & Error State`
-
-```tsx
-if (error) return <p>Error: {error}</p>;
-if (!ov) return <p>Loading metrics…</p>;
-```
-
-- Shows appropriate messages if fetch fails or is in progress.
-
-#### `2. Stats Cards`
-
-```tsx
-<MetricCard title="Total Site Visits" value={ov.totalVisits.toLocaleString()} />
-<MetricCard title="Unique Visitors" value={ov.uniques.toLocaleString()} />
-<MetricCard title="Bounce Rate" value={`${(ov.bounceRate * 100).toFixed(1)}%`} />
-<MetricCard title="Avg. Time on Page" value={`${(ov.avgTime / 1000).toFixed(1)}s`} />
-```
-
-- Tailwind-styled stat cards arranged in a responsive grid layout.
-
----
-
-### 🔌 Server-side API Route: `GET /api/umami/overview`
-
-#### ✅ Purpose:
-
-Fetches analytics data from Umami Cloud and returns simplified stats for the frontend.
-
-#### 🧱 Key Sections:
-
-##### `1. Fetch website list`
-
-```ts
-const sitesRes = await fetch(`${UMAMI_API_ENDPOINT}/websites`, ...);
-const siteId = sites.data[0].id;
-```
-
-- Retrieves the website ID for the first tracked site.
-
-##### `2. Calculate date range`
-
-```ts
-const now = Date.now();
-const startAt = now - 30 * 24 * 60 * 60 * 1000;
-```
-
-- Gets timestamps for the last 30 days in **milliseconds** (required by v1 API).
-
-##### `3. Fetch stats`
-
-```ts
-const statsRes = await fetch(`${UMAMI_API_ENDPOINT}/websites/${siteId}/stats?startAt=${startAt}&endAt=${now}&unit=day&timezone=UTC`, ...);
-```
-
-- Uses the v1 API with API key header (`x-umami-api-key`).
-
-##### `4. Return summarized values`
-
-```ts
-return NextResponse.json({
-  totalVisits: stats.pageviews.value,
-  uniques: stats.visitors.value,
-  bounceRate: stats.visits.value ? stats.bounces.value / stats.visits.value : 0,
-  avgTime: stats.visits.value ? stats.totaltime.value / stats.visits.value : 0,
-});
-```
-
----
-
-### 📘 Related Helpers
-
-- `MetricCard()`: Reusable stat card component for each dashboard value.
-- Environment variables must be present and loaded before calling the API route.
-
----
-
-### ⚠️ Gotchas
-
-- `NextResponse.error()` throws `Invalid status code: 0` → Use `new NextResponse("message", { status: 500 })` instead.
-- Make sure to use `v1` API with API Key — not the session-based `/api/me/websites` endpoint.
-- All timestamps must be in **milliseconds**, not ISO strings.
-
----
-
-### ✅ Example curl commands
-
-**List websites**:
-
-```bash
-curl "https://api.umami.is/v1/websites" \
-  -H "Accept: application/json" \
-  -H "x-umami-api-key: YOUR_API_KEY"
-```
-
-**Fetch stats**:
-
-```bash
-curl "https://api.umami.is/v1/websites/WEBSITE_ID/stats?startAt=START_MS&endAt=END_MS&unit=day&timezone=UTC" \
-  -H "Accept: application/json" \
-  -H "x-umami-api-key: YOUR_API_KEY"
-```
+- `range` accepts `24h`, `7d`, `30d`, `90d`, `180d`, `365d` or `all`.
+  Unrecognized ranges use 30 days. The chart uses hourly samples for `24h`
+  and daily samples otherwise.
+- `summary` contains pageviews, visitors, visits, bounce rate and average time.
+  `chart` contains the pageview series. `tables` contains pages, referrers,
+  browsers, operating systems, devices and countries.
+- If site discovery or the stats request returns an HTTP error, the handler
+  returns 500. Failed individual metrics requests can leave a chart or table
+  empty. Check the account's first site and selected date range when
+  investigating unexpected values.

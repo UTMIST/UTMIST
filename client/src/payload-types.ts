@@ -413,6 +413,21 @@ export interface Page {
         id?: string | null;
       }[]
     | null;
+  featuredEvents?: (number | Event)[] | null;
+  featuredProjects?: (number | Project)[] | null;
+  featuredPosts?: (number | Post)[] | null;
+  careerListings?: (number | Career)[] | null;
+  startupListings?: (number | Startup)[] | null;
+  partners?:
+    | {
+        partner: number | Partner;
+        /**
+         * For example, sponsorship package or tier.
+         */
+        context?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   sponsorshipPackages?:
     | {
         name: string;
@@ -559,24 +574,6 @@ export interface Partner {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "careers".
- */
-export interface Career {
-  id: number;
-  title: string;
-  slug: string;
-  department: string;
-  division?: string | null;
-  description?: string | null;
-  applicationUrl: string;
-  opensAt?: string | null;
-  closesAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "projects".
  */
 export interface Project {
@@ -605,6 +602,24 @@ export interface Post {
   publishedAt: string;
   externalUrl: string;
   image?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "careers".
+ */
+export interface Career {
+  id: number;
+  title: string;
+  slug: string;
+  department: string;
+  division?: string | null;
+  description?: string | null;
+  applicationUrl: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1017,6 +1032,18 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         question?: T;
         answer?: T;
+        id?: T;
+      };
+  featuredEvents?: T;
+  featuredProjects?: T;
+  featuredPosts?: T;
+  careerListings?: T;
+  startupListings?: T;
+  partners?:
+    | T
+    | {
+        partner?: T;
+        context?: T;
         id?: T;
       };
   sponsorshipPackages?:

@@ -97,5 +97,6 @@ describe("Payload public content collections", () => {
     expect(field(Events, "speakers")).toMatchObject({ type: "array" });
     expect(field(Events, "sponsors")).toMatchObject({ type: "array" });
     expect(field(Pages, "people")).toMatchObject({ type: "array" });
+    expect(field(Pages, "partners")).toMatchObject({ type: "array" });
   });
 });

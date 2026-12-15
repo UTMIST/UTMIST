@@ -63,7 +63,10 @@ describe("page content permissions", () => {
   });
 });
 
-it.each(["introduction", "faq", "people", "metadata"])(
+it.each([
+  "introduction", "faq", "people", "metadata", "featuredEvents",
+  "featuredProjects", "featuredPosts", "careerListings", "startupListings", "partners",
+])(
   "shows the generic %s field on other templates and uses the Home sections on Home",
   (name) => {
     const field = Pages.fields.find(field => "name" in field && field.name === name);
@@ -72,7 +75,7 @@ it.each(["introduction", "faq", "people", "metadata"])(
     expect(condition?.({}, { template: "home" }, context)).toBe(false);
     expect(condition?.({}, { template: "events" }, context)).toBe(true);
     expect(condition?.({}, { template: "ml-fundamentals" }, context)).toBe(
-      !["introduction", "faq", "people"].includes(name),
+      name === "metadata",
     );
   },
 );

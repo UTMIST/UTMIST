@@ -7,5 +7,6 @@ export function readAcademics() {
     definition: academicsDefinition,
     fallback: academicsContent,
     reader: payloadAcademicsReader,
+    fallbackOnError: "always",
   });
 }

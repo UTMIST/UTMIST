@@ -67,6 +67,7 @@ buildable and the contributor path clear.
 - `client/jest.setup.js`
 - `client/next.config.ts`
 - `client/package.json`
+- `client/package-lock.json`
 
 **Owner:** Guneev Pannu (@Guneevp)
 
@@ -118,8 +119,8 @@ interview scheduling — including its own admin screens.
 
 ### Careers
 
-**Mission:** Owns the company job postings surface for sponsors and
-partners.
+**Mission:** Owns the careers page and application links for UTMIST's
+internal roles.
 
 **Paths:**
 - `client/src/features/careers/`
@@ -163,11 +164,10 @@ home of the compute-platform UI.
 - `shared/*` never imports from `features/*`.
 - Nothing under `features/*` or `shared/*` imports from `app/` — route
   shells re-export feature pages, never the reverse.
-- Features must go through the shared barrels — `@/shared/ui`,
-  `@/shared/lib`, `@/shared/lib/client`, `@/shared/lib/server` — not deep
-  imports into shared internals. `shared/lib` has three entry points
-  (universal, client-only, server-only) instead of one, so browser bundles
-  never pick up server-only code (e.g. `next/headers`, googleapis).
+- Features use the [shared entry points](FileStructure.md#the-four-platform-barrels)
+  `@/shared/ui`, `@/shared/ui/client`, `@/shared/lib`, `@/shared/lib/client`,
+  `@/shared/lib/server` and `@/shared/lib/storage`. This keeps server
+  dependencies out of browser bundles and isolates Google Drive imports.
 - These rules are enforced by ESLint on *resolved* import paths, so
   relative imports (`../recruitment/...`) and `@/` aliases are policed
   identically, and a new `features/<zone>/` directory is picked up
@@ -181,11 +181,11 @@ home of the compute-platform UI.
 ### How work flows
 
 An issue is filed with the **Area** dropdown set on the task template, and a
-workflow applies the matching `area:<name>` label — what kind of work this is.
+workflow applies the matching `area: <name>` label — what kind of work this is.
 It carries no zone.
 
 The zone arrives with the code. When a PR is opened, path-based labeling applies
-a `zone:<name>` label for every zone whose paths it touches, and CODEOWNERS
+a `zone: <name>` label for every zone whose paths it touches, and CODEOWNERS
 requests review from those zones' owners. A PR may legitimately touch more than
 one zone; an issue is never pre-assigned to any.
 

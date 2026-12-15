@@ -77,9 +77,11 @@ describe("shared CMS content source", () => {
   ])("logs opted-in CMS failure and uses bundled content (%j)", async (result) => {
     mockRead.mockResolvedValue(result);
 
+    await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } }))
+      .rejects.toThrow("Published CMS content");
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await expect(readCmsContent({ definition, fallback, reader: { read: mockRead } })).resolves.toBe(fallback);
+      await expect(readCmsContent({ definition, fallback, reader: { read: mockRead }, fallbackOnError: "always" })).resolves.toBe(fallback);
       expect(warn).toHaveBeenCalledWith(expect.any(String), {
         page: definition.key, reason: "reason" in result ? result.reason : "missing",
       });

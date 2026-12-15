@@ -13,9 +13,9 @@ fallback. Eligible requests call `connection()` before evaluating the flag,
 so published edits and flag changes are observed after a reload without a
 rebuild. Flag Off never opens a Payload connection.
 
-If the selected CMS record is missing, invalid, or unavailable, the public page
-uses its bundled content and the server logs the page and failure reason.
-Home surfaces the failure explicitly when CMS access is enabled in Preview.
+A missing, invalid or unavailable record raises an error by default. Home
+allows bundled content during local development. Academics allows it locally
+and in Preview. The server logs the page and reason for each fallback.
 Provider failures still fail the availability flag closed.
 
 ```ts
@@ -26,7 +26,7 @@ return readCmsContent({
   definition: homePageDefinition,
   fallback: homePageContent,
   reader: payloadPageReader,
-  requirePublishedInPreview: true,
+  fallbackOnError: "local",
 });
 ```
 

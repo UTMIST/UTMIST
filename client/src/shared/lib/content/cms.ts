@@ -9,7 +9,7 @@ interface CmsContentOptions<T> {
   definition: ContentDefinition<T>;
   fallback: T;
   reader: ContentReader;
-  requirePublishedInPreview?: boolean;
+  fallbackOnError?: "local" | "always";
 }
 
 /**
@@ -24,7 +24,7 @@ export async function readCmsContent<T>({
   definition,
   fallback,
   reader,
-  requirePublishedInPreview = false,
+  fallbackOnError,
 }: CmsContentOptions<T>): Promise<T> {
   const isLocalDevelopment =
     process.env.NODE_ENV === "development" &&
@@ -40,7 +40,7 @@ export async function readCmsContent<T>({
   const result = await reader.read(definition);
   if (result.status === "found") return result.content;
 
-  if (isHostedPreview && requirePublishedInPreview) {
+  if (!fallbackOnError || (isHostedPreview && fallbackOnError === "local")) {
     throw new Error(`Published CMS content for ${definition.key} failed: ${result.status === "missing" ? "missing" : result.reason}`);
   }
 

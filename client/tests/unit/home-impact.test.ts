@@ -26,7 +26,7 @@ describe("home impact content source", () => {
       definition: homePageDefinition,
       fallback: homePageContent,
       reader: undefined,
-      requirePublishedInPreview: true,
+      fallbackOnError: "local",
     });
   });
 
