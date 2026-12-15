@@ -9,6 +9,7 @@ interface PillLinkProps {
   href: string;
   children: ReactNode;
   tone?: "light" | "dark";
+  direction?: "right" | "down";
   className?: string;
 }
 
@@ -17,8 +18,12 @@ export function PillLink({
   href,
   children,
   tone = "light",
+  direction = "right",
   className,
 }: PillLinkProps) {
+  // Native fragment navigation moves keyboard focus to a focusable target.
+  const LinkElement = href.startsWith("#") ? "a" : Link;
+
   return (
     <Button asChild variant="outline" size="sm" data-ui-tone={tone}
       className={cn(
@@ -28,12 +33,12 @@ export function PillLink({
           : "border-[var(--border-brand)] text-primary hover:bg-[var(--surface-hover)]",
         className,
       )}>
-      <Link href={href}>
+      <LinkElement href={href}>
         {children}
-        <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-          <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className="size-5" />
+        <span aria-hidden="true" className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--pill-link-accent,var(--secondary))]">
+          <Image src="/redesign/cta-arrow.svg" alt="" width={20} height={20} className={cn("size-5", direction === "down" && "rotate-90")} />
         </span>
-      </Link>
+      </LinkElement>
     </Button>
   );
 }

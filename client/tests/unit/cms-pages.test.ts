@@ -1,10 +1,12 @@
 import type { AccessArgs, Payload } from "payload";
 
 import { Pages } from "@/cms/collections/Pages";
+import { SPONSORS_DISPLAY_LIMIT } from "@/shared/lib";
 import { validateRecordDestination, validateRecordWebsite } from "@/cms/fields";
 import { homeSections } from "@/cms/home-sections";
 import { validateContentLink } from "@/cms/page-fields";
 import { assertLocalSeedTarget, assertTestingSeedTarget, seedHomePage } from "@/cms/seeds/seed-home";
+import sponsorsContent from "@/features/public-site/data/sponsors-redesign.json";
 
 jest.mock("payload", () => ({
   ValidationError: class extends Error {
@@ -29,11 +31,66 @@ describe("homepage identity", () => {
     await expect(validate(args)).rejects.toThrow('The homepage must keep "home" as its slug and template.');
   });
 
+  it.each([
+    { slug: "academics" },
+    { template: "events" },
+    { slug: "academics", template: "events" },
+    { slug: "sponsors", template: "sponsors" },
+  ])("rejects changes to the Academics route identity in %j", async (data) => {
+    const originalDoc = { slug: "ml-fundamentals", template: "ml-fundamentals" };
+    const args = { data, originalDoc } as unknown as Parameters<typeof validate>[0];
+    await expect(validate(args)).rejects.toThrow('The Academics page must keep "ml-fundamentals" as its slug and template.');
+  });
+
   it("allows partial content updates to Home", async () => {
     const data = { title: "Home title" };
     const args = { data, originalDoc: home } as unknown as Parameters<typeof validate>[0];
     await expect(validate(args)).resolves.toBe(data);
   });
+});
+
+describe("Sponsors publication", () => {
+  const hook = Pages.hooks?.beforeValidate?.[0];
+  if (!hook) throw new Error("Missing page validation");
+  const originalDoc = { ...sponsorsContent, slug: "sponsors", template: "sponsors", _status: "published",
+    sponsorshipPackages: [{ name: "Gold", price: 100, benefits: [] }],
+  };
+  const validate = (data: Record<string, unknown>) => hook({ data, originalDoc } as unknown as Parameters<typeof hook>[0]);
+
+  it.each(["", "   ", "invalid"])("rejects publishing invalid contact email %j", async (contactEmail) => {
+    await expect(validate({ _status: "published", sponsors: { contactEmail } })).rejects.toThrow();
+  });
+  it("allows incomplete drafts over a published page", async () => {
+    await expect(validate({ _status: "draft", sponsors: { contactEmail: "", optionGroups: [] } })).resolves.toBeDefined();
+  });
+  it("validates existing content on status-only publication and accepts partial valid edits", async () => {
+    await expect(validate({ _status: "published" })).resolves.toBeDefined();
+    await expect(validate({ sponsors: { contactEmail: "new@example.org" } })).resolves.toBeDefined();
+  });
+  it.each([
+    { sponsorshipPackages: [] },
+    { sponsors: { optionGroups: [] } },
+    { sponsors: { contactDescription: "   " } },
+    { introduction: null },
+    { sponsors: null },
+  ])("rejects incomplete published content %j", async (data) => {
+    await expect(validate({ _status: "published", ...data })).rejects.toThrow();
+  });
+  it("allows empty optional sections and rejects network copy missing for selected partners", async () => {
+    const sponsors = { networkHeading: "", networkDescription: "", relatedLinks: [], flexibleHeading: "", flexibleDescription: "", learnMoreHeading: "" };
+    await expect(validate({ sponsors, partners: [] })).resolves.toBeDefined();
+    await expect(validate({ sponsors, partners: [{ partner: 1 }] })).rejects.toThrow();
+  });
+  it.each([
+    { slug: "partnerships" },
+    { template: "events" },
+    { slug: "other", template: "events" },
+    { slug: "ml-fundamentals", template: "ml-fundamentals" },
+  ])(
+    "protects Sponsors route identity for %j", async data => {
+      await expect(validate(data)).rejects.toThrow('must keep "sponsors"');
+    },
+  );
 });
 
 describe("page content permissions", () => {
@@ -53,7 +110,10 @@ describe("page content permissions", () => {
   });
 });
 
-it.each(["introduction", "faq", "featuredEvents", "partners", "metadata"])(
+it.each([
+  "introduction", "faq", "people", "metadata", "featuredEvents",
+  "featuredProjects", "featuredPosts", "careerListings", "startupListings", "partners",
+])(
   "shows the generic %s field on other templates and uses the Home sections on Home",
   (name) => {
     const field = Pages.fields.find(field => "name" in field && field.name === name);
@@ -61,8 +121,40 @@ it.each(["introduction", "faq", "featuredEvents", "partners", "metadata"])(
     const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
     expect(condition?.({}, { template: "home" }, context)).toBe(false);
     expect(condition?.({}, { template: "events" }, context)).toBe(true);
+    expect(condition?.({}, { template: "ml-fundamentals" }, context)).toBe(
+      name === "metadata",
+    );
   },
 );
+
+it.each(["faq", "featuredEvents", "featuredProjects", "featuredPosts", "careerListings", "startupListings", "people"])(
+  "hides %s on Sponsors while retaining it on other pages",
+  (name) => {
+    const field = Pages.fields.find(field => "name" in field && field.name === name);
+    const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
+    expect(field?.admin?.condition?.({}, { template: "sponsors" }, context)).toBe(false);
+    expect(field?.admin?.condition?.({}, { template: "events" }, context)).toBe(true);
+  },
+);
+
+it.each(["introduction", "partners", "metadata", "sponsorshipPackages", "sponsors"])(
+  "keeps %s visible on Sponsors",
+  (name) => {
+    const field = Pages.fields.find(field => "name" in field && field.name === name);
+    const context = { user: null, operation: "update" as const, path: [name], blockData: {} };
+    expect(field?.admin?.condition?.({}, { template: "sponsors" }, context)).toBe(true);
+  },
+);
+
+it("limits Sponsors partner selections without limiting other page templates", async () => {
+  const field = Pages.fields.find(field => "name" in field && field.name === "partners");
+  if (field?.type !== "array" || typeof field.validate !== "function") throw new Error("Missing partner validation");
+  const validate = field.validate;
+  const args = (template: string) => ({ data: { template } }) as unknown as Parameters<typeof validate>[1];
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT), args("sponsors"))).toBe(true);
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT + 1), args("sponsors"))).toContain("at most");
+  expect(await validate(Array(SPONSORS_DISPLAY_LIMIT + 1), args("events"))).toBe(true);
+});
 
 it("shows an alt text field for image artwork within a Home event placement", () => {
   const events = homeSections.find(block => block.slug === "events");
@@ -123,28 +215,29 @@ describe("homepage seed", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("carries forward published impact edits when creating the page", async () => {
-    const find = jest.fn().mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [{
-      heading: "Existing CMS heading", description: "Existing CMS description",
-      statistics: [{ number: "12+", description: "Existing statistic" }],
-    }] }).mockResolvedValue({ docs: [{ id: 1 }] });
+  it("seeds Impact directly on the Home page", async () => {
+    const find = jest.fn().mockImplementation(async ({ collection }) => ({ docs: collection === "events" ? [{ id: 1 }] : [] }));
     const create = jest.fn();
     await seedHomePage({ find, create } as unknown as Payload);
     expect(create.mock.calls[0][0].data.sections).toContainEqual(expect.objectContaining({
-      blockType: "impact", heading: "Existing CMS heading", description: "Existing CMS description",
-      statistics: [{ number: "12+", description: "Existing statistic" }],
+      blockType: "impact", heading: expect.any(String), statistics: expect.any(Array),
     }));
   });
 
   it("adds sections as a draft to a pre-existing Home while preserving its other fields", async () => {
     const find = jest.fn().mockResolvedValueOnce({ docs: [{ id: 9, sections: [], title: "Edited" }] })
-      .mockResolvedValueOnce({ docs: [] }).mockResolvedValue({ docs: [{ id: 1 }] });
+      .mockResolvedValue({ docs: [{ id: 1 }] });
     const create = jest.fn();
     const update = jest.fn();
-    await expect(seedHomePage({ find, create, update } as unknown as Payload)).resolves.toBe("added-to-existing");
+    const impact = {
+      heading: "Preserved editorial heading",
+      description: "Preserved editorial copy",
+      statistics: [{ number: "123", description: "Preserved statistic" }],
+    };
+    await expect(seedHomePage({ find, create, update } as unknown as Payload, async () => impact)).resolves.toBe("added-to-existing");
     expect(update).toHaveBeenCalledWith({
       collection: "pages", id: 9, draft: true, overrideAccess: true,
-      data: { sections: expect.any(Array) },
+      data: { sections: expect.arrayContaining([{ blockType: "impact", ...impact }]) },
     });
     expect(create).not.toHaveBeenCalled();
   });
