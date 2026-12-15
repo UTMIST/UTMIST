@@ -113,7 +113,7 @@ describe('Careers Page', () => {
     expect(links[0].closest('section')).not.toBe(links[1].closest('section'));
   });
 
-  it('uses published FAQs in place of the defaults and toggles the answer', async () => {
+  it('starts published FAQs collapsed and toggles the answer on click', async () => {
     const user = userEvent.setup();
     mockReadCareersPage.mockResolvedValueOnce({
       introduction: { heading: 'Careers', description: 'Join UTMIST' },
@@ -123,10 +123,12 @@ describe('Careers Page', () => {
     const { getByText, container } = render(await CareersPage());
     expect(container.querySelectorAll('details')).toHaveLength(1);
     const summary = getByText('Test question');
+    const answer = getByText('Test answer');
+    expect(answer).not.toBeVisible();
     await user.click(summary);
-    expect(getByText('Test answer')).not.toBeVisible();
+    expect(answer).toBeVisible();
     await user.click(summary);
-    expect(getByText('Test answer')).toBeVisible();
+    expect(answer).not.toBeVisible();
   });
 
   it('lets visitors pause and resume the photo carousel', async () => {

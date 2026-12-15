@@ -216,7 +216,6 @@ export default async function CareersPage() {
               key={index}
               name="careers-faq"
               className="group rounded-lg border border-[var(--border-brand)]"
-              open={index === 0}
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-5 py-4 text-lg font-semibold wrap-anywhere group-open:rounded-b-none group-open:bg-[var(--accent)] hover:bg-[var(--surface-hover)]">
                 {question}
