@@ -41,7 +41,7 @@ export function CandidateProfileSection({
         <div>
           <h2
             id="candidate-profile-heading"
-            className="text-[28px] font-medium leading-snug"
+            className="text-xl font-semibold leading-snug"
           >
             01  /  About you
           </h2>

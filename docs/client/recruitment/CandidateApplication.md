@@ -4,9 +4,10 @@
 to `LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
 validates fields and returns a response without saving the application.
 
-To preview the [recruitment contracts](Contracts.md) with synthetic data,
-open `/apply?fixture=1` locally or on Preview. Vercel Production ignores
-`fixture=1`. Changes in this flow last only for the lifetime of the adapter.
+Enable [Recruitment-Preview](../flags.md#recruitment-preview) and open
+`/apply` with synthetic data. The preview uses the shared public hero and
+site navbar. Its Video Editor posting and questions come from code fixtures.
+Changes last for the lifetime of the in-memory adapter.
 
 ## Application history
 
@@ -58,8 +59,9 @@ and [résumé integration #298](https://github.com/UTMIST/UTMIST/issues/298).
 
 ## Visual reference
 
-See the [desktop](../assets/recruitment/candidate-desktop.png) and
-[mobile](../assets/recruitment/candidate-mobile.png) screenshots with synthetic data.
+The [desktop](../assets/recruitment/candidate-desktop.png) and
+[mobile](../assets/recruitment/candidate-mobile.png) design references show the
+earlier candidate layout with synthetic data.
 
 The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives.
 

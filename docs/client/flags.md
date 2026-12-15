@@ -24,9 +24,6 @@ changing rollout settings.
   the preserved [2025 archive](pages/Academics.md).
 
 EigenAI uses its dedicated navigation in either state.
-Outside Vercel Production, the [candidate fixture](recruitment/CandidateApplication.md)
-at `/apply?fixture=1` uses its own navbar whether the flag is on or off.
-
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
 it in one browser without changing the default for other visitors. Refresh after
 changing the override; clear it to follow the dashboard again. For credential-free
@@ -40,6 +37,20 @@ Off if its evaluator rejects. The layout passes the same decision to client
 pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 [Academics](pages/Academics.md), and [Sponsors](pages/Sponsors.md) for
 their content sources.
+
+## Recruitment preview
+
+The `Recruitment-Preview` flag defaults to Off and is available in local
+development and on non-production Vercel deployments. Use a protected Preview
+deployment to share the synthetic workflow. When enabled, `/apply` shows the
+candidate preview, and `/applicants` and its detail pages show the reviewer
+preview after the admin check. When disabled, `/apply` uses the existing form
+and the reviewer preview routes return 404. Production always uses the
+disabled behavior.
+
+For credential-free local development, temporarily enable
+`Recruitment-Preview` in `fixtures.ts` and restart the server. Both
+previews use fixture data independently of `CMS-Access`.
 
 ## MISTMatch availability
 

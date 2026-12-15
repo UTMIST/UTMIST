@@ -2,7 +2,7 @@ export function VideoEditorDescription() {
   return (
     <div className="space-y-12 text-black sm:text-xl sm:leading-[1.12] lg:max-w-[1034px]">
       <section>
-        <h2 className="mb-5 text-[32px] leading-[1.1] font-medium">
+        <h2 className="mb-5 text-xl font-semibold leading-snug">
           The Content Department
         </h2>
         <p>
@@ -22,7 +22,7 @@ export function VideoEditorDescription() {
         </p>
       </section>
       <section>
-        <h2 className="mb-5 text-[32px] leading-[1.1] font-medium">
+        <h2 className="mb-5 text-xl font-semibold leading-snug">
           What You’ll Do
         </h2>
         <ul className="list-disc pl-7">
@@ -49,7 +49,7 @@ export function VideoEditorDescription() {
         </ul>
       </section>
       <section>
-        <h2 className="mb-5 text-[32px] leading-[1.1] font-medium">
+        <h2 className="mb-5 text-xl font-semibold leading-snug">
           We’re Looking For
         </h2>
         <ul className="list-disc pl-7">

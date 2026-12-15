@@ -4,45 +4,18 @@ import "../../styles/gradients.css";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "../../assets/logos/utmist-logo-small.svg";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useUser } from "@/shared/lib/client";
 import { Button } from "./button";
 import RedesignedNavbar from "./redesigned-navbar";
-import "./candidate-navbar.css";
 
 const programLinks = [
   { href: "/startups", label: "MISTic R&D" },
   { href: "/ml-fundamentals", label: "MLF" },
 ];
 
-export default function Navbar({
-  redesignEnabled = false,
-  allowCandidatePreview = false,
-}: {
-  redesignEnabled?: boolean;
-  allowCandidatePreview?: boolean;
-}) {
-  const pathname = usePathname();
-  const standard = redesignEnabled ? <RedesignedNavbar /> : <LegacyNavbar />;
-  if (!allowCandidatePreview || pathname !== "/apply") return standard;
-
-  return (
-    <Suspense fallback={standard}>
-      <ApplyNavbar>{standard}</ApplyNavbar>
-    </Suspense>
-  );
-}
-
-function ApplyNavbar({ children }: { children: ReactNode }) {
-  const params = useSearchParams();
-  if (!params.getAll("fixture").includes("1")) return children;
-
-  return (
-    <div className="contents" data-candidate>
-      <RedesignedNavbar />
-    </div>
-  );
+export default function Navbar({ redesignEnabled = false }: { redesignEnabled?: boolean }) {
+  return redesignEnabled ? <RedesignedNavbar /> : <LegacyNavbar />;
 }
 
 function LegacyNavbar() {

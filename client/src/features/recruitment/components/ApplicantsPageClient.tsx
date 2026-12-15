@@ -202,10 +202,11 @@ export default function ApplicantsPageClient({
   return (
     <div
       style={recruitmentTheme}
+      data-ui-tone="light"
       className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-[1440px]`}
     >
       <header className="flex flex-wrap items-center justify-between gap-5 bg-[var(--recruitment-blue)] shadow-[0_0_0_100vmax_var(--recruitment-blue)] [clip-path:inset(0_-100vmax)] px-5 py-7 text-white sm:px-10 lg:min-h-[153px] lg:px-14">
-        <h1 className="flex items-center gap-4 text-2xl lg:gap-6 lg:text-[32.5px]">
+        <h1 className="flex items-center gap-4 text-xl font-semibold lg:gap-6 lg:text-2xl">
           <Image
             src="/recruitment/wordmark.png"
             width={204}
@@ -219,7 +220,7 @@ export default function ApplicantsPageClient({
           aria-label="Recruitment"
           className="flex items-center gap-2 sm:gap-4 lg:gap-14"
         >
-          <div className="flex gap-2 rounded-full border border-[var(--brand-cyan)] bg-white/20 px-2 py-1 text-base sm:px-5 sm:py-2 sm:text-[22px]">
+          <div className="flex gap-2 rounded-full border border-[var(--brand-cyan)] bg-white/20 px-2 py-1 text-base sm:px-5 sm:py-2">
             <a
               href="#applications"
               className="flex min-h-9 items-center rounded-full bg-white/20 px-3 leading-snug sm:px-5"
@@ -280,7 +281,7 @@ export default function ApplicantsPageClient({
                 key={label}
                 className="flex min-w-0 flex-col justify-between rounded-[10px] border border-[var(--border)] bg-white px-1 py-2 min-[360px]:px-2 sm:min-h-[167px] sm:p-5 sm:pb-10"
               >
-                <div className="flex items-center gap-4 text-[13px] leading-tight min-[360px]:text-sm sm:text-[17px] [&_img]:hidden sm:[&_img]:block">
+                <div className="flex items-center gap-4 text-sm leading-tight [&_img]:hidden sm:[&_img]:block">
                   <Image
                     src="/recruitment/application.svg"
                     width={25.5352}
@@ -290,7 +291,7 @@ export default function ApplicantsPageClient({
                   <span>{label}</span>
                 </div>
                 <p
-                  className={`mt-3 text-3xl leading-none sm:text-[45px] ${index === 1 ? "text-[var(--recruitment-teal)]" : "text-[var(--recruitment-blue)]"}`}
+                  className={`mt-3 text-3xl leading-none sm:text-4xl ${index === 1 ? "text-[var(--recruitment-teal)]" : "text-[var(--recruitment-blue)]"}`}
                 >
                   {isLoading || loadError ? "—" : count}
                 </p>
@@ -329,7 +330,7 @@ export default function ApplicantsPageClient({
             </button>
           </div>
           <div className={group}>
-            <h3 className="text-[19px] text-black">Department and position</h3>
+            <h3 className="text-base font-semibold text-black">Department and position</h3>
             <label className="block font-medium">
               Department
               <select
@@ -415,7 +416,7 @@ export default function ApplicantsPageClient({
             </select>
           </div>
           <div role="group" aria-labelledby="filter-year" className={group}>
-            <h3 id="filter-year" className="text-[19px] text-black">
+            <h3 id="filter-year" className="text-base font-semibold text-black">
               Year of study
             </h3>
             {YEAR_OPTIONS.map((year) => (
@@ -441,7 +442,7 @@ export default function ApplicantsPageClient({
             ))}
           </div>
           <div className={group}>
-            <h3 className="text-[19px] text-black">Academic background</h3>
+            <h3 className="text-base font-semibold text-black">Academic background</h3>
             <label htmlFor="filter-program" className="block font-medium">
               Discipline / program
             </label>
@@ -456,7 +457,7 @@ export default function ApplicantsPageClient({
             />
           </div>
           <div className={group}>
-            <h3 className="text-[19px] text-black">Attachments</h3>
+            <h3 className="text-base font-semibold text-black">Attachments</h3>
             <label className="flex items-center gap-2.5">
               <input
                 type="checkbox"
@@ -518,7 +519,7 @@ export default function ApplicantsPageClient({
           className="min-w-0 scroll-mt-20 space-y-4 px-5 pb-14 lg:col-start-2 lg:px-9 lg:pt-[70px] xl:px-[68px]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[32px] text-black">Applications</h2>
+            <h2 className="ui-section-heading text-black">Applications</h2>
             <span className="relative">
               <select
                 aria-label="Sort by submission date"
@@ -597,7 +598,6 @@ export default function ApplicantsPageClient({
                       rows={stageApplications}
                       adapter={resolvedAdapter}
                       reviewerId={activeReviewerId}
-                      fixtureMode={showReviewerSwitcher}
                       onChanged={handleRetry}
                     />
                   );

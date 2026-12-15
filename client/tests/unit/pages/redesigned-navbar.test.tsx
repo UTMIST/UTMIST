@@ -3,37 +3,16 @@ import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
 let mockPathname = "/";
-let mockQuery = "";
 jest.mock("@/shared/lib/client", () => ({
   useUser: () => ({ user: mockSignedIn ? { id: "test-user" } : null }),
 }));
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
-  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
 import Navbar from "@/shared/ui/navbar";
 
-beforeEach(() => { mockSignedIn = false; mockPathname = "/"; mockQuery = ""; });
-
-it("overrides legacy navigation only for the enabled application fixture", () => {
-  mockQuery = "fixture=0&fixture=1";
-  const navigation = () => screen.queryByRole("navigation", { name: "Main navigation" });
-  const { rerender } = render(<Navbar allowCandidatePreview />);
-  expect(navigation()).not.toBeInTheDocument();
-
-  mockPathname = "/apply";
-  rerender(<Navbar allowCandidatePreview={false} />);
-  expect(navigation()).not.toBeInTheDocument();
-  rerender(<Navbar allowCandidatePreview />);
-  expect(navigation()).toBeInTheDocument();
-
-  mockQuery = "";
-  rerender(<Navbar allowCandidatePreview />);
-  expect(navigation()).not.toBeInTheDocument();
-  rerender(<Navbar allowCandidatePreview redesignEnabled />);
-  expect(navigation()).toBeInTheDocument();
-});
+beforeEach(() => { mockSignedIn = false; mockPathname = "/"; });
 
 it("uses the new navigation only when enabled", () => {
   const { rerender } = render(<Navbar />);

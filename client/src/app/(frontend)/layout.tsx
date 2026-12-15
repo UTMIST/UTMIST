@@ -43,10 +43,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased">
         <HideOnEigenAI>
-          <Navbar
-            redesignEnabled={redesignEnabled}
-            allowCandidatePreview={process.env.VERCEL_ENV !== "production"}
-          />
+          <Navbar redesignEnabled={redesignEnabled} />
         </HideOnEigenAI>
         <WebRedesignProvider enabled={redesignEnabled}>{children}</WebRedesignProvider>
         <HideOnEigenAI>

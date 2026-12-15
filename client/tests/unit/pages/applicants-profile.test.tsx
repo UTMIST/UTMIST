@@ -64,11 +64,11 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
     ).toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering");
   });
 
-  it("returns to the local fixture switcher from a detail link", async () => {
+  it("preserves the selected reviewer on the return link", async () => {
     mockUseParams.mockReturnValue({ profile: "application-alice" });
-    render(<ApplicantProfileClient adapter={createTestAdapter()} fixtureMode />);
+    render(<ApplicantProfileClient adapter={createTestAdapter()} />);
     expect(await screen.findByRole("link", { name: /back to applicants/i }))
-      .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering&fixture=1");
+      .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering");
   });
 
   it("preserves the Academics reviewer scope in the Back to applicants link", async () => {

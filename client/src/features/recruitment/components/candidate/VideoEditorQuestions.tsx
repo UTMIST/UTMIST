@@ -18,7 +18,7 @@ export interface AnswerFields {
 const field =
   "h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-lg shadow-none";
 const heading =
-  "border-t border-[var(--recruitment-rule)] pt-3 text-[28px] leading-[1.4]";
+  "border-t border-[var(--recruitment-rule)] pt-3 text-xl font-semibold leading-snug";
 const label = "text-lg font-medium leading-7 sm:text-xl";
 const hint = "text-base font-normal text-[var(--recruitment-muted)]";
 
@@ -184,7 +184,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
           <h2 className={heading}>
             02  /  Additional Questions for New Members
           </h2>
-          <p className="text-lg leading-7 text-[var(--recruitment-muted)] sm:text-xl">
+          <p className="ui-section-copy">
             We’d like to collect your inputs to inform us on decision-making and
             program ideation. Thank you!
           </p>
@@ -197,7 +197,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
           <h2 className={heading}>
             03  /  Additional Questions for Returning Members
           </h2>
-          <p className="text-lg leading-7 text-[var(--recruitment-muted)] sm:text-xl">
+          <p className="ui-section-copy">
             If you have any advice or constructive feedback to UTMIST or your
             previous department, please feel free to share. Thank you!
           </p>
@@ -209,7 +209,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
         <h2 className={heading}>
           04  /  Now, we’d love to get to know you better!
         </h2>
-        <div className="space-y-4 text-lg leading-7 sm:text-xl">
+        <div className="space-y-4 ui-section-copy">
           <p>
             This section includes a few questions about you and your thoughts on
             the executive role. It should take approximately 30 minutes to

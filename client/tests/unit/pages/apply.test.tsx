@@ -24,31 +24,28 @@ function createTestAdapter() {
   });
 }
 
+const mockIsRecruitmentPreviewEnabled = jest.fn();
+
+jest.mock("@/shared/lib/server", () => ({
+  isRecruitmentPreviewEnabled: () => mockIsRecruitmentPreviewEnabled(),
+}));
+
 describe("Apply route mode selection", () => {
-  const originalVercelEnv = process.env.VERCEL_ENV;
 
   beforeEach(() => {
     jest.clearAllMocks();
     (global.fetch as jest.Mock)?.mockReset?.();
     global.alert = jest.fn();
-    delete process.env.VERCEL_ENV;
-  });
-
-  afterAll(() => {
-    if (originalVercelEnv === undefined) {
-      delete process.env.VERCEL_ENV;
-    } else {
-      process.env.VERCEL_ENV = originalVercelEnv;
-    }
+    mockIsRecruitmentPreviewEnabled.mockResolvedValue(false);
   });
 
   it("renders the legacy submission form by default and POSTs to /api/apply", async () => {
     (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({ ok: true });
-    const element = await ApplyPage({});
+    const element = await ApplyPage();
     const { container } = render(element);
 
     expect(
-      screen.queryByText(/candidate application preview/i),
+      screen.queryByText(/recruitment preview/i),
     ).not.toBeInTheDocument();
 
     fireEvent.change(container.querySelector("#firstName")!, {
@@ -70,10 +67,9 @@ describe("Apply route mode selection", () => {
     });
   });
 
-  it("renders the fixture application flow when ?fixture=1 is requested outside production", async () => {
-    const element = await ApplyPage({
-      searchParams: Promise.resolve({ fixture: "1" }),
-    });
+  it("renders the fixture application flow on the canonical route when the flag is enabled", async () => {
+    mockIsRecruitmentPreviewEnabled.mockResolvedValue(true);
+    const element = await ApplyPage();
     render(element);
 
     expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
@@ -206,18 +202,7 @@ describe("Apply route mode selection", () => {
     }
   });
 
-  it("ignores ?fixture=1 in production deployments and keeps the legacy form", async () => {
-    process.env.VERCEL_ENV = "production";
-    const element = await ApplyPage({
-      searchParams: Promise.resolve({ fixture: "1" }),
-    });
-    const { container } = render(element);
 
-    expect(container.querySelector("#firstName")).not.toBeNull();
-    expect(
-      screen.queryByText(/candidate application preview/i),
-    ).not.toBeInTheDocument();
-  });
 });
 
 describe("CandidateApplicationFlow (fixture candidate profile & application UI)", () => {

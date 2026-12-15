@@ -27,14 +27,12 @@ export interface ApplicantProfileClientProps {
   adapter?: RecruitmentAdapter;
   reviewerId?: ReviewerId;
   applicationId?: ApplicationId;
-  fixtureMode?: boolean;
 }
 
 export default function ApplicantProfileClient({
   adapter,
   reviewerId = DEFAULT_FIXTURE_REVIEWER_ID,
   applicationId,
-  fixtureMode = false,
 }: ApplicantProfileClientProps) {
   const params = useParams();
   const routeProfileId =
@@ -137,11 +135,12 @@ export default function ApplicantProfileClient({
     );
   };
 
-  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}${fixtureMode ? "&fixture=1" : ""}`;
+  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
 
   return (
     <div
       style={recruitmentTheme}
+      data-ui-tone="light"
       className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -149,7 +148,7 @@ export default function ApplicantProfileClient({
           <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
             Reviewer detail · Fixture data
           </span>
-          <h1 className="mt-1 text-[34px] font-medium text-[var(--recruitment-blue)]">
+          <h1 className="ui-section-heading mt-1 text-[var(--recruitment-blue)]">
             Applicant Review
           </h1>
         </div>

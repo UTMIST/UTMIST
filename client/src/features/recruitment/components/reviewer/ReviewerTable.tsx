@@ -33,7 +33,6 @@ interface TableProps {
   rows: readonly ReviewerApplicationView[];
   adapter: RecruitmentAdapter;
   reviewerId: ReviewerId;
-  fixtureMode?: boolean;
   onChanged: () => void;
 }
 
@@ -137,7 +136,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           <tbody className="divide-y divide-[var(--border)] bg-white max-[1180px]:block">
             {rows.map((view) => {
               const { application, candidate, posting } = view;
-              const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}${controls.fixtureMode ? "&fixture=1" : ""}`;
+              const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}`;
               const submitted = new Date(application.submittedAt);
               return (
                 <tr
@@ -147,7 +146,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                   <td className="min-[1180px]:pl-[18px]! max-[1180px]:col-span-2 [overflow-wrap:anywhere]">
                     <Link
                       href={detailHref}
-                      className="ui-focus text-[21px] leading-6 hover:underline"
+                      className="ui-focus text-base font-medium leading-6 hover:underline"
                     >
                       {candidate.name}
                     </Link>

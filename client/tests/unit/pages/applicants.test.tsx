@@ -28,10 +28,10 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
-  it("identifies temporary rows and preserves explicit fixture mode on detail links", async () => {
+  it("identifies temporary rows and preserves the selected reviewer on detail links", async () => {
     render(<ApplicantsDashboard showReviewerSwitcher />);
     const link = await screen.findByRole("link", { name: "Alice Candidate" });
-    expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering&fixture=1");
+    expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering");
     expect(screen.getByText(/fixture data/i)).toHaveTextContent(/temporary/i);
   });
 

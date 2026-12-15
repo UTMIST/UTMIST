@@ -23,11 +23,11 @@ export function PostingSelector({
     <fieldset className="space-y-4">
       <legend
         id="posting-selector-heading"
-        className="text-[28px] font-medium leading-snug"
+        className="text-xl font-semibold"
       >
         Select an open posting
       </legend>
-      <p className="text-base text-[var(--recruitment-muted)]">
+      <p className="ui-section-copy">
         Choose the role you are applying for. Application questions update to
         match the selected posting.
       </p>
