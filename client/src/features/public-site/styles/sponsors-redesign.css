@@ -64,18 +64,12 @@
 }
 
 .sponsors-redesign-tile {
-  --surface-hover: #3831d1;
   display: grid;
   min-width: 0;
   width: 100%;
   min-height: 4.75rem;
   aspect-ratio: 1;
   place-items: center;
-  border-radius: 0.25rem;
-  background: var(--surface-hover);
-  padding: 0;
-  color: white;
-  box-shadow: 0 3px 6px #0004;
 }
 
 .sponsors-redesign-option + .sponsors-redesign-option {
@@ -207,13 +201,6 @@
     inset: 0;
     grid-auto-rows: calc((100% - (var(--mosaic-row-count) - 1) * clamp(0.375rem, 0.55vw, 0.5rem)) / var(--mosaic-row-count));
     pointer-events: none;
-  }
-
-  .sponsors-redesign-mosaic-cell {
-    aspect-ratio: 1;
-    border: 1px solid #0000001a;
-    border-radius: 0.25rem;
-    background: #eef1f9;
   }
 
   .sponsors-redesign-mosaic-sponsor {

@@ -52,7 +52,7 @@
     box-shadow var(--ui-transition-duration) var(--ui-transition-ease);
 }
 .ui-card-link[data-variant="raised"] {
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--secondary) 8%, transparent);
+  box-shadow: var(--ui-card-raised-shadow);
 }
 .ui-card-link:is(:hover, :focus-visible) {
   border-color: var(--secondary);

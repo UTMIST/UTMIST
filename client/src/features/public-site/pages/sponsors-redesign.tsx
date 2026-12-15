@@ -25,7 +25,7 @@ function SponsorGrid({ partners }: { partners: SponsorsPageContent["partners"] }
       style={{ "--mosaic-row-count": rowCount, "--mosaic-columns": desktopSponsorColumns } as CSSProperties}>
       <div className="sponsors-redesign-mosaic-grid pointer-events-none hidden lg:grid" aria-hidden="true">
         {Array.from({ length: rowCount * desktopSponsorColumns }, (_, index) => (
-          <span key={index} data-home-reveal className="sponsors-redesign-mosaic-cell" />
+          <span key={index} data-home-reveal className="aspect-square rounded-xl border border-[var(--border-brand)] bg-muted" />
         ))}
       </div>
       <ul aria-label="Sponsors and partners" className="sponsors-redesign-mosaic-grid">
@@ -53,7 +53,9 @@ function SponsorGrid({ partners }: { partners: SponsorsPageContent["partners"] }
               {href ? (
                 <CardLink href={href} aria-label={name} variant="raised" target="_self" className="sponsors-redesign-tile relative">{artwork}</CardLink>
               ) : (
-                <div className="sponsors-redesign-tile">{artwork}</div>
+                <div className="sponsors-redesign-tile rounded-xl bg-white text-primary shadow-(--ui-card-raised-shadow) inset-ring inset-ring-[var(--border-brand)]">
+                  {artwork}
+                </div>
               )}
             </li>
           );

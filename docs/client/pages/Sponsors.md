@@ -12,14 +12,15 @@ The introduction, network, and customization headings use Home's shared
 Contact uses those same heading and description styles, including the displayed email.
 Benefit pills use Home's benefit-description size and line height (16px and
 relaxed) while retaining their medium weight at every screen size.
-The desktop sponsor grid has eight columns with larger logos, at most 11
-sponsors spread across three rows, and a fourth fading decorative row. Smaller screens use three or
-five columns.
-The content below the hero
-fades in on scroll, and the sponsor grid reveals its squares diagonally.
-Linked tiles lift on hover and keyboard focus, matching Home's sponsor cards.
-The desktop mosaic retains three rows of sponsor slots followed by a decorative
-row that fades out. An empty roster hides the entire sponsor network section.
+The desktop grid places up to 11 sponsors across eight columns and three rows.
+A fourth decorative row fades out. Smaller screens use three or five columns.
+An empty roster hides the entire sponsor network section.
+
+Sponsor tiles share Home's rounded white cards, indigo borders and soft shadows.
+Each logo fits inside a square frame 80% of the tile width, with its aspect
+ratio preserved. Only linked tiles lift on hover and keyboard focus.
+The content below the hero fades in on scroll, and the grid reveals its
+squares diagonally.
 Activating **Sponsor Us** moves focus to Contact so Tab reaches **Send an email**.
 Reduced-motion preferences show the content immediately. See
 [public page scroll effects](../components/HomeScrollEffects.md).

@@ -12,8 +12,8 @@ Card grids use `data-home-stagger="row"`. Sponsor mosaics use `"diagonal"`.
 The controller measures the rendered grid to stagger by 70ms per column (and row
 for the mosaic), capped at 420ms. On Home, the occupied sponsor tiles animate.
 On Sponsors, the decorative squares and partner tiles enter together.
-Linked sponsor tiles use Home's raised CardLink hover and keyboard focus
-effects and keep their purple background.
+On both pages, linked sponsor tiles use the raised `CardLink` style. Hover and
+keyboard focus give the white tiles a light accent fill and an indigo border.
 Each item enters independently, so long grids still reveal as you scroll on phones.
 
 All selection-style highlights (`.home-selection`)

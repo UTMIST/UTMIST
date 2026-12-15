@@ -17,7 +17,7 @@ export default function SponsorLogo({ src, name, alt }: SponsorLogoProps) {
   }
 
   return (
-    <span className="sponsors-redesign-logo-frame relative block aspect-square overflow-hidden rounded-sm bg-white">
+    <span className="sponsors-redesign-logo-frame relative block aspect-square overflow-hidden">
       <Image src={src} alt={alt?.trim() || name} fill onError={() => setFailed(true)}
         sizes="(min-width: 1024px) 10vw, (min-width: 640px) 14vw, 27vw"
         unoptimized={typeof src === "string"} className="object-contain p-2" />
