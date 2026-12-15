@@ -52,7 +52,11 @@ function Choices({
           return (
             <label
               key={option}
-              className="flex items-start gap-3 py-[7px] text-lg leading-[25px] has-disabled:opacity-60"
+              className={`flex items-start gap-3 py-[7px] text-lg leading-[25px] has-disabled:opacity-60 ${
+                id === "faculty" && option === "Other"
+                  ? "sm:col-start-1 sm:row-start-[var(--rows)]"
+                  : ""
+              }`}
             >
               <input
                 type={multiple ? "checkbox" : "radio"}

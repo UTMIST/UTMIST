@@ -183,7 +183,7 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
       />,
     );
     await screen.findByText("Alice Candidate");
-    fireEvent.click(screen.getByLabelText("Fourth Year"));
+    fireEvent.click(screen.getByLabelText(/fourth year/i));
     fireEvent.change(screen.getByLabelText("Discipline / program"), {
       target: { value: "computer" },
     });

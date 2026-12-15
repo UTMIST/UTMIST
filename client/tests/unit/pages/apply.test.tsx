@@ -335,7 +335,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
 
     const nameInput = await screen.findByLabelText(/full name/i);
     const phoneInput = screen.getByLabelText(/phone number/i);
-    fireEvent.click(screen.getByRole("radio", { name: "Fourth Year" }));
+    fireEvent.click(screen.getByRole("radio", { name: /fourth year/i }));
 
     fireEvent.change(nameInput, { target: { value: "Alice Updated" } });
     fireEvent.change(phoneInput, { target: { value: "4165550199" } });

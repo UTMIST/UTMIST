@@ -33,7 +33,7 @@ export const YEAR_LABELS: Record<(typeof YEAR_OPTIONS)[number], string> = {
   "2nd Year": "Second Year",
   "3rd Year": "Third Year",
   PEY: "PEY/ASIP Co-op Year",
-  "4th Year": "Fourth Year",
+  "4th Year": "Fourth Year or Above",
   Masters: "Master’s",
   PhD: "PhD",
 };
