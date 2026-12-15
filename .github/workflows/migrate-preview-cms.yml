@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       pull_request:
-        description: Approved pull request number
+        description: Open pull request number
         required: true
         type: number
 
@@ -24,37 +24,30 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Verify approval for the current PR head
-        id: approved
+      - name: Verify the dispatcher and pin the PR commit
+        id: source
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ inputs.pull_request }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
         run: |
+          for actor in "$GITHUB_ACTOR" "$TRIGGERING_ACTOR"; do
+            role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$actor/permission" --jq .role_name)
+            if [[ "$role" != admin && "$role" != maintain ]]; then
+              echo "::error::Only repository admins and maintainers can run Preview CMS migrations."
+              exit 1
+            fi
+          done
+
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
           sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" '
             select(.state == "open" and .head.repo.full_name == $repo and .base.ref == $base)
             | .head.sha | select(test("^[a-f0-9]{40}$"))
           ' <<< "$pr")
-          gh api graphql --paginate \
-            -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -F pr="$PR_NUMBER" \
-            -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
-              repository(owner: $owner, name: $repo) {
-                pullRequest(number: $pr) {
-                  reviews(first: 100, after: $endCursor, states: [APPROVED, CHANGES_REQUESTED, DISMISSED]) {
-                    nodes { author { login } authorCanPushToRepository state submittedAt commit { oid } }
-                    pageInfo { hasNextPage endCursor }
-                  }
-                }
-              }
-            }' | jq -es --arg sha "$sha" '
-            map(.data.repository.pullRequest.reviews.nodes) | add
-            | map(select(.author != null and .authorCanPushToRepository))
-            | group_by(.author.login) | map(max_by(.submittedAt))
-            | any(.state == "APPROVED" and .commit.oid == $sha) and all(.state != "CHANGES_REQUESTED")
-          ' > /dev/null || { echo "::error::The current PR commit needs approval from a reviewer with write access and no outstanding change requests."; exit 1; }
+          echo "Using PR #$PR_NUMBER at $sha."
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,9 +60,9 @@ jobs:
           persist-credentials: false
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        name: Check out the approved PR commit
+        name: Check out the pinned PR commit
         with:
-          ref: ${{ steps.approved.outputs.sha }}
+          ref: ${{ steps.source.outputs.sha }}
           path: approved-pr
           persist-credentials: false
 
