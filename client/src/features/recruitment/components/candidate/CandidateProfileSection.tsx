@@ -316,7 +316,9 @@ function NameFields({
   return (
     <>
       <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
-        First Name *
+        <span>
+          First Name <span className="text-red-600">*</span>
+        </span>
         <Input
           required
           autoComplete="given-name"
@@ -330,7 +332,9 @@ function NameFields({
         />
       </label>
       <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
-        Last Name *
+        <span>
+          Last Name <span className="text-red-600">*</span>
+        </span>
         <Input
           required
           autoComplete="family-name"

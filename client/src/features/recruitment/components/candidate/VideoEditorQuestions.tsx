@@ -39,7 +39,9 @@ function Choices({
       : "sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-[repeat(var(--rows),auto)]";
   return (
     <fieldset className="min-w-0">
-      <legend className={label}>{questions[id]} *</legend>
+      <legend className={label}>
+        {questions[id]} <span className="text-red-600">*</span>
+      </legend>
       <div
         className={`mt-3 grid gap-x-7 gap-y-0.5 ${columns}`}
         style={
@@ -116,7 +118,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
     return (
       <div className="space-y-2.5">
         <label htmlFor={id} className={label + " block"}>
-          {questions[id]} *
+          {questions[id]} <span className="text-red-600">*</span>
         </label>
         {help && (
           <p className={hint} id={id + "-help"}>
@@ -164,8 +166,10 @@ export function VideoEditorQuestions(props: AnswerFields) {
               key={id}
               className={`flex flex-col gap-2.5 ${label} ${id === "linkedin" ? "md:col-span-2" : ""}`}
             >
-              {questions[id]}
-              {id === "linkedin" && " *"}
+              <span>
+                {questions[id]}
+                {id === "linkedin" && <span className="text-red-600">{" *"}</span>}
+              </span>
               <Input
                 type="url"
                 required={id === "linkedin"}
@@ -240,7 +244,7 @@ function ResumePicker() {
   return (
     <div className="space-y-3">
       <label htmlFor="sample-resume" className={label}>
-        Please upload your resume or CV here. *
+        Please upload your resume or CV here. <span className="text-red-600">*</span>
       </label>
       <p id="resume-help" className={hint}>
         PDF, DOC or DOCX, up to 10 MB. The file stays on your device.

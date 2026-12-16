@@ -371,7 +371,7 @@ export function CandidateApplicationFlow({
         data-ui-tone="light"
         className="candidate-application mx-auto max-w-6xl space-y-10 px-4 py-8 font-eigen-body sm:px-10"
       >
-        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_306px]">
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_306px] md:gap-x-12 lg:gap-x-20">
           <div className="min-w-0 space-y-6">
             <header className="space-y-4 rounded-2xl bg-[var(--recruitment-surface)] p-6 sm:p-8">
               <h1 className="candidate-role-heading ui-hero-heading text-balance">
@@ -408,7 +408,7 @@ export function CandidateApplicationFlow({
                 : selectedPosting.title}
             />
             <p className="mt-3 text-sm text-muted-foreground">
-              * Required
+              <span className="text-red-600">*</span> Required
             </p>
           </div>
 
