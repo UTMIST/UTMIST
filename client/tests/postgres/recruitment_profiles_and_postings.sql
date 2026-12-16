@@ -168,11 +168,11 @@ select pg_temp.expect((select count(*) = 1 and min(department->>'name') = 'Acade
 select pg_temp.expect(not has_table_privilege(current_user, 'public.user', 'SELECT')
   and not has_table_privilege(current_user, 'public."Jobs"', 'UPDATE'),
   'anonymous users only have posting reads');
-select pg_temp.expect(not has_function_privilege(current_user, 'public.recruitment_positions(uuid[],uuid[])', 'EXECUTE')
+select pg_temp.expect(not has_function_privilege(current_user, 'public.recruitment_positions(uuid[])', 'EXECUTE')
   and not has_function_privilege(current_user, 'public.create_recruitment_posting(uuid[],jsonb)', 'EXECUTE')
   and not has_table_privilege(current_user, 'public."Jobs"', 'INSERT'), 'no anonymous staff operations');
 set local role authenticated;
-select pg_temp.expect(not has_function_privilege(current_user, 'public.recruitment_positions(uuid[],uuid[])', 'EXECUTE')
+select pg_temp.expect(not has_function_privilege(current_user, 'public.recruitment_positions(uuid[])', 'EXECUTE')
   and not has_function_privilege(current_user, 'public.create_recruitment_posting(uuid[],jsonb)', 'EXECUTE')
   and not has_table_privilege(current_user, 'public."Jobs"', 'INSERT'), 'no direct browser staff operations');
 
@@ -200,17 +200,17 @@ begin
     jsonb_build_object('closes_at', now() + interval '2 days'));
   perform pg_temp.expect((select status = 'closed' from public."Jobs" where job_title = 'ended'),
     'extending an expired posting cannot silently republish it');
-  workspace := public.recruitment_positions('{}', academics);
+  workspace := public.recruitment_positions(academics);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 1
-    and not exists(select from jsonb_array_elements(workspace->'positions') row
-      where row->>'applicantCount' is not null or row#>>'{posting,department,id}' <> academics[1]::text),
-    'manager sees only managed jobs without counts');
-  workspace := public.recruitment_positions(academics, engineering);
-  perform pg_temp.expect(workspace->'departments' @> '[{"name":"Academics","canReview":true,"canEdit":false}]'
     and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":1}]'
-    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":null}]',
-    'review counts and management permissions stay separate');
-  perform pg_temp.expect(public.recruitment_positions('{}','{}')->'positions' = '[]', 'revocation removes positions');
+    and not exists(select from jsonb_array_elements(workspace->'positions') row
+      where row#>>'{posting,department,id}' <> academics[1]::text),
+    'one department grant includes counts and omits other departments');
+  workspace := public.recruitment_positions(academics || engineering);
+  perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 2
+    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0}]',
+    'each granted department allows review and posting');
+  perform pg_temp.expect(public.recruitment_positions('{}')->'positions' = '[]', 'revocation removes positions');
 end $$;
 set local role anon;
 select pg_temp.expect(not exists(select from public.open_recruitment_postings where title = 'Database role'),

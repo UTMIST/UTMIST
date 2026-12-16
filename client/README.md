@@ -41,16 +41,16 @@ where the data is read.
 | Access needed | Server component | Route handler |
 | --- | --- | --- |
 | Website profile | `requireUser()` | `getCurrentUser()` |
-| Applicant review | `requireAdmin("review")` | `getAdminUser("review")` |
-| Posting edits | Positions accepts either grant through `getPositionsAccess()` | `getAdminUser("managePostings")` |
+| Applicant review | `requireAdmin("recruitment")` | `getAdminUser("recruitment")` |
+| Posting edits | `getPositionsAccess()` verifies the same Recruitment role | `getAdminUser("recruitment")` |
 | Analytics | `requireAdmin("analytics")` | `getAdminUser("analytics")` |
 
 The `require` guards redirect to `/auth` on failure. `getAdminUser()` and
 `getCurrentUser()` return `null` on denial. Positions keeps signed-in users
 on the page and explains missing access. Its API checks current grants
-independently and allows edits only with management access.
+independently for each department. The same role covers posting and review.
 
-**Every staff surface exposing applicant data requires a current review grant
+**Every staff surface exposing applicant data requires a current Recruitment role
 for the applicant's department.** Enforce the grant on the server before
 returning records, counts or attachments. Test signed-out and cross-department
 requests. See the [auth guide](../docs/client/auth/Architecture.md).

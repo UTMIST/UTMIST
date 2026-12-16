@@ -4,8 +4,8 @@ import { DatabasePositions } from "@/features/recruitment/components/reviewer/Da
 const mockSession = jest.fn();
 jest.mock("@/shared/lib/client", () => ({ useUser: () => mockSession() }));
 
-const engineering = { id: "dept-1", name: "Engineering", canEdit: true, canReview: false };
-const academics = { id: "dept-2", name: "Academics", canEdit: false, canReview: true };
+const engineering = { id: "dept-1", name: "Engineering" };
+const academics = { id: "dept-2", name: "Academics" };
 const posting = {
   id: "database-id", title: "Database role", department: engineering, status: "open",
   opensAt: "2026-11-01T00:00:00Z", closesAt: "2027-01-01T00:00:00Z",
@@ -14,7 +14,7 @@ const workspace = {
   now: "2026-12-20T00:00:00Z",
   departments: [engineering, academics],
   positions: [
-    { posting, applicantCount: null },
+    { posting, applicantCount: 2 },
     { posting: { ...posting, id: "other", title: "Second role", department: academics }, applicantCount: 3 },
   ],
 };
@@ -30,17 +30,17 @@ beforeEach(() => {
 });
 afterEach(() => { global.fetch = originalFetch; });
 
-it("shows database positions, keeps read-only grants independent and restores focus after a confirmed edit", async () => {
+it("shows counts and editing for both granted departments and restores focus after a confirmed edit", async () => {
   render(<DatabasePositions />);
   const status = await screen.findByRole("switch", { name: "Applications open for Database role" });
   expect(screen.getByRole("link", { name: "View posting for Database role" }))
     .toHaveAttribute("href", "/apply/database-id");
   expect(screen.queryByLabelText("Reviewer scope")).not.toBeInTheDocument();
-  expect(screen.getByRole("switch", { name: "Applications open for Second role" })).toBeDisabled();
-  expect(screen.getByLabelText("Close date for Second role")).toBeDisabled();
-  expect(within(screen.getByRole("region", { name: "Position summary" })).getByText("—")).toBeInTheDocument();
+  expect(screen.getByRole("switch", { name: "Applications open for Second role" })).toBeEnabled();
+  expect(screen.getByLabelText("Close date for Second role")).toBeEnabled();
+  expect(within(screen.getByRole("region", { name: "Position summary" })).getByText("5")).toBeInTheDocument();
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response({
-    ...workspace, positions: [{ posting: { ...posting, status: "closed" }, applicantCount: null }],
+    ...workspace, positions: [{ posting: { ...posting, status: "closed" }, applicantCount: 2 }],
   }));
   status.focus();
   fireEvent.click(status);
@@ -62,7 +62,7 @@ it("removes stale positions on revocation and reloads only the remaining permitt
   expect(screen.queryByText("Database role")).not.toBeInTheDocument();
   http.mockResolvedValueOnce(response({ ...workspace, departments: [academics], positions: [] }));
   fireEvent.click(screen.getByRole("button", { name: "Reload positions" }));
-  expect(await screen.findByRole("button", { name: "New position" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: "New position" })).toBeEnabled();
   expect(screen.queryByRole("switch")).not.toBeInTheDocument();
 });
 
@@ -70,7 +70,7 @@ it("sends only allowed creation fields and never resubmits a successful insert a
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
   const form = within(screen.getByRole("form", { name: "New position" }));
-  expect(form.getAllByRole("option")).toHaveLength(1);
+  expect(form.getAllByRole("option")).toHaveLength(2);
   const fields = {
     Title: "New role", Description: "Details", Summary: "Brief",
     "Application URL": "https://example.org/apply", "Close date (UTC)": "2027-02-01",
@@ -98,7 +98,7 @@ it("keeps a lapsed posting closed when its deadline is extended", async () => {
   expect(screen.getByRole("switch", { name: "Applications open for Database role" })).toBeDisabled();
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response({
     ...lapsed, positions: [{
-      posting: { ...posting, closesAt: "2027-04-11T23:59:59.999Z", status: "closed" }, applicantCount: null,
+      posting: { ...posting, closesAt: "2027-04-11T23:59:59.999Z", status: "closed" }, applicantCount: 2,
     }],
   }));
   fireEvent.change(date, { target: { value: "2027-04-11" } });
@@ -114,7 +114,7 @@ it("discards rows and drafts immediately on account changes and sign-out", async
   rerender(<DatabasePositions />);
   expect(screen.queryByText("Database role")).not.toBeInTheDocument();
   expect(screen.queryByRole("form", { name: "New position" })).not.toBeInTheDocument();
-  expect(await screen.findByRole("button", { name: "New position" })).toBeDisabled();
+  expect(await screen.findByRole("button", { name: "New position" })).toBeEnabled();
   expect(http.mock.calls[1][1].headers["X-Expected-User-Id"]).toBe("two");
   mockSession.mockReturnValue({ user: null });
   rerender(<DatabasePositions />);

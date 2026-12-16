@@ -8,7 +8,7 @@ import { PositionsWorkspace, type PositionRow } from "./PositionsPageClient";
 
 interface Snapshot {
   now: string;
-  departments: (DepartmentSummary & { canEdit: boolean; canReview: boolean })[];
+  departments: DepartmentSummary[];
   positions: PositionRow[];
 }
 
@@ -86,7 +86,7 @@ function StaffPositions({ userId }: { userId: string }) {
       key={JSON.stringify(snapshot.departments)}
       now={Date.parse(snapshot.now)}
       departments={snapshot.departments}
-      editableDepartmentIds={snapshot.departments.filter((d) => d.canEdit).map((d) => d.id)}
+      editableDepartmentIds={snapshot.departments.map((d) => d.id)}
       positions={snapshot.positions}
       onCreate={(fields) => save(fields)}
       onChange={(id, changes) => save(changes, id)}

@@ -11,7 +11,7 @@ interface ApplicantsPageProps {
 export default async function ApplicantsPage({
   searchParams,
 }: ApplicantsPageProps = {}) {
-  const access = await requireAdmin("review");
+  const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
 
   const params = await searchParams;

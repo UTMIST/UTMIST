@@ -6,9 +6,8 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-The queue and applicant detail require `requireAdmin("review")`. Positions
-uses `getPositionsAccess()` to check both review and posting management in
-one Misty lookup. All three pages require `MISTMatch` and current grants.
+The queue and applicant detail require `requireAdmin("recruitment")`. Positions
+uses `getPositionsAccess()` to check the same department roles. All three pages require `MISTMatch` and current grants.
 The [recruitment preview](../flags.md#recruitment-preview) is available in
 local development and Vercel Preview. Production returns a 404 to authorized
 staff.
@@ -18,7 +17,7 @@ staff.
 - `client/src/features/recruitment/pages/positions.tsx`
 
 The server keeps only synthetic reviewers whose departments are all covered
-by the review grant. The `reviewer` parameter can select only from this list.
+by the Recruitment roles. The `reviewer` parameter can select only from this list.
 An unknown or unauthorized ID selects the first permitted reviewer. An empty
 list shows an empty state. The `posting` parameter narrows the selected queue.
 
@@ -65,8 +64,8 @@ stored member values and fixture labels.
 
 ## Positions
 
-`/applicants/positions` opens `DatabasePositions`. A current Misty grant to
-review applications or manage postings is required. Signed-out visitors
+`/applicants/positions` opens `DatabasePositions`. A current department
+Recruitment role is required. Signed-out visitors
 go to `/auth`. During the check, the page shows a loading message. Signed-in
 visitors who cannot enter see guidance for linking Misty, inactive membership,
 missing department grants, a website profile mismatch or an unavailable
@@ -85,11 +84,10 @@ The Positions table filters by department, position, status, applicant
 presence, and close date. View opens the candidate page for an open posting.
 Long titles wrap, and each table scrolls horizontally on narrow screens.
 
-The server checks review and posting grants independently on each request.
-Only authorized departments appear, including those with no postings.
-Reviewers see applicant counts. Managers can create positions and update
-deadlines and status. A dash indicates unavailable counts. Applicant filters
-exclude positions without review access. Drafts are excluded.
+The server rechecks department roles on each request. Only authorized
+departments appear, including those with no postings. Each role permits
+viewing applicant counts, creating positions and updating deadlines and
+status. Drafts are excluded.
 
 Open postings closing within 30 days are grouped under Scheduled to close.
 The status switch slides as its posting moves to the matching group and
@@ -122,7 +120,7 @@ The queue and applicant detail share a lazily initialized
 stage changes and notes made in the detail view stay visible when returning to
 `/applicants`. Unit tests inject isolated fixture adapters via props.
 
-To test department isolation, use a synthetic account with review grants
+To test department isolation, use a synthetic account with Recruitment roles
 for two fixture departments. The queue selector shows the permitted reviewers.
 Switching reviewers updates the department description and clears all filters.
 With a single permitted reviewer the queue hides the selector.

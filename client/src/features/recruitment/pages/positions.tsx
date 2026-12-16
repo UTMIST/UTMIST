@@ -14,7 +14,7 @@ const notices = {
   },
   denied: {
     title: "Department access required",
-    message: "Ask a Misty administrator for posting management or review access to your hiring department. Creating a position requires posting management access.",
+    message: "Ask your department’s Misty admin for the Recruitment role to manage positions and review applications.",
   },
   unavailable: {
     title: "Misty access unavailable",

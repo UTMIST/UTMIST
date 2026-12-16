@@ -17,13 +17,26 @@ on their current [Misty grants for each collection](../Payload.md#editor-permiss
 
 ## Staff permissions
 
-The server looks up recruitment permissions at
-`GET /v1/auth/people/{person_id}/recruitment-access` with `MISTMatch` enabled.
-Only the stored link supplies the person ID. Each operation checks the response
-issuer and active status, then uses only its own department UUIDs. A Misty
-superuser can grant or revoke `review` or `manage_postings` separately through
-`/recruitment-access` in Discord. Use the matching environment's
-`recruitment_departments.id`. No user inherits access from a website profile.
+Each hiring department has one Recruitment role. The website supplies the
+`recruitment_departments.id` UUID. Misty owns the team mapping and grants.
+
+1. A Misty superuser runs `/recruitment-assign-team` with the department UUID
+   from the matching website environment and an active team. Teams can own
+   multiple roles. Transferring ownership preserves existing grants.
+2. An active Misty directory admin who currently belongs to that team, or a
+   superuser, uses `/recruitment-access grant` or `/recruitment-access revoke`
+   in Discord. The picker accepts the owning team slug or department UUID.
+   The team-admin flag and job title do not confer this authority.
+3. A recipient links their Misty account on `/profile`. The role permits
+   posting and review in that department. All recipients need an explicit
+   grant, including the admins who manage roles. Any active Misty member can
+   receive the role. Review and revoke grants when someone leaves a team.
+
+With `MISTMatch` enabled the website server checks
+`GET /v1/auth/people/{person_id}/recruitment-access` on each protected request.
+Only the stored link supplies the person ID. The server verifies the issuer and
+active status, then restricts postings and applications to `department_ids`.
+An empty list, failed lookup or mismatched identity denies access.
 
 The analytics dashboard and Umami API require `CMS-Access` and the explicit
 `analytics` role returned by Misty's CMS grant endpoint. Assign an owning team

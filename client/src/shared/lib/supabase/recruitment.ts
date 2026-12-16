@@ -7,7 +7,7 @@ type PostingDatabase = {
     Views: Record<never, never>;
     Functions: {
       recruitment_positions: {
-        Args: { review_ids: string[]; management_ids: string[] };
+        Args: { department_ids: string[] };
         Returns: Record<string, unknown>;
       };
       create_recruitment_posting: {
@@ -26,7 +26,7 @@ type PostingDatabase = {
   };
 };
 
-/** Pass only the posting-management grants returned by Misty for this request. */
+/** Pass only the Recruitment roles returned by Misty for this request. */
 export async function editGrantedPosting(
   postingId: string,
   departmentIds: string[],
@@ -41,10 +41,9 @@ export async function editGrantedPosting(
     .maybeSingle();
 }
 
-export async function listGrantedPositions(reviewIds: string[], managementIds: string[]) {
+export async function listGrantedPositions(departmentIds: string[]) {
   return createMistyServerClient<PostingDatabase>().rpc("recruitment_positions", {
-    review_ids: reviewIds,
-    management_ids: managementIds,
+    department_ids: departmentIds,
   });
 }
 

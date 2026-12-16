@@ -431,19 +431,20 @@ it("requires a new website sign-in when the editor reopens the CMS after logout"
 it("binds fresh recruitment grants to the linked person and fails closed on revocation", async () => {
   await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
   rows.set(userId, { user_id: userId, person_id: personId, issuer });
-  const grants = { issuer, active: true, review: [otherUserId], manage_postings: [challengeId] };
+  const grants = { issuer, active: true, department_ids: [otherUserId, challengeId] };
   gateway.mockImplementationOnce(async (request) => {
     expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/recruitment-access`);
     expect(request.cache).toBe("no-store");
     return Response.json(grants);
   });
   await expect(getMistyRecruitmentAccess()).resolves.toEqual({
-    userId, review: [otherUserId], managePostings: [challengeId],
+    userId, departmentIds: [otherUserId, challengeId],
   });
   for (const response of [
     { ...grants, issuer: "misty:production" }, { ...grants, active: false },
-    { ...grants, review: ["*"] }, { ...grants, manage_postings: ["invalid"] },
-    { ...grants, admin: true }, { ...grants, review: [], manage_postings: [] },
+    { ...grants, department_ids: ["*"] }, { ...grants, department_ids: ["invalid"] },
+    { issuer, active: true, review: [otherUserId], manage_postings: [challengeId] },
+    { ...grants, admin: true }, { ...grants, department_ids: [] },
   ]) {
     gateway.mockResolvedValueOnce(Response.json(response));
     await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
@@ -468,8 +469,8 @@ it("waits for a delayed Misty response before deciding recruitment access", asyn
   void result.then(settled);
   await new Promise((resolve) => setTimeout(resolve, 30));
   expect(settled).not.toHaveBeenCalled();
-  pending.resolve(Response.json({ issuer, active: true, review: [], manage_postings: [challengeId] }));
-  await expect(result).resolves.toEqual({ userId, review: [], managePostings: [challengeId] });
+  pending.resolve(Response.json({ issuer, active: true, department_ids: [challengeId] }));
+  await expect(result).resolves.toEqual({ userId, departmentIds: [challengeId] });
 });
 
 it("distinguishes missing recruitment setup from a signed-out session or absent permission", async () => {
@@ -482,9 +483,9 @@ it("distinguishes missing recruitment setup from a signed-out session or absent 
     gateway.mockResolvedValueOnce(new Response(null, { status }));
     await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });
   }
-  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, review: [], manage_postings: [] }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, department_ids: [] }));
   await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "inactive" });
-  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, review: [], manage_postings: [] }));
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, department_ids: [] }));
   await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "denied" });
   rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
   await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });

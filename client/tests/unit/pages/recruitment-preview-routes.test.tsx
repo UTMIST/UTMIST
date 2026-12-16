@@ -33,7 +33,7 @@ it.each(pages)("requires admin access before evaluating the flag for %p", async 
   jest.mocked(requireAdmin).mockRejectedValue(new Error("not admin"));
 
   await expect(page({})).rejects.toThrow("not admin");
-  expect(requireAdmin).toHaveBeenCalledWith("review");
+  expect(requireAdmin).toHaveBeenCalledWith("recruitment");
   expect(isRecruitmentPreviewEnabled).not.toHaveBeenCalled();
   expect(getAdminUser).not.toHaveBeenCalled();
 });
@@ -42,7 +42,7 @@ it.each(pages)("hides the reviewer preview when the flag is off for %p", async (
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(false);
 
   await expect(page({ searchParams: Promise.resolve({ reviewer }) })).rejects.toThrow("not found");
-  expect(requireAdmin).toHaveBeenCalledWith("review");
+  expect(requireAdmin).toHaveBeenCalledWith("recruitment");
   expect(getAdminUser).not.toHaveBeenCalled();
 });
 

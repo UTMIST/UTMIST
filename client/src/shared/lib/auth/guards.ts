@@ -42,10 +42,10 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
   return loadProfile();
 }
 
-type StaffPermission = "review" | "managePostings" | "analytics";
+type StaffPermission = "recruitment" | "analytics";
 type StaffAccess = { id: string; calendly?: string; departmentIds: string[] };
 
-/** Every caller must name a permission. No grant implies another. */
+/** Each Recruitment role covers posting and review. Analytics has its own CMS role. */
 export async function getAdminUser(
   permission: StaffPermission,
 ): Promise<StaffAccess | null> {
@@ -60,11 +60,11 @@ export async function getAdminUser(
   }
   const grants = await getMistyRecruitmentAccess();
   if (!grants || grants.userId !== id) return null;
-  const departmentIds = grants[permission];
-  return departmentIds?.length ? { id, calendly, departmentIds } : null;
+  const { departmentIds } = grants;
+  return departmentIds.length ? { id, calendly, departmentIds } : null;
 }
 
-/** Positions accepts either grant. The API checks each permission again before returning data. */
+/** Positions checks the linked account. The API rechecks department access on every request. */
 export async function getPositionsAccess() {
   const result = await getMistyRecruitmentStatus();
   if (result.status !== "granted") return result;

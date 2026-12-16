@@ -173,7 +173,7 @@ it("updates the existing Jobs row and preserves its identity", async () => {
   http.mockResolvedValueOnce(Response.json([{ id }]));
   const result = await patchPosting(request("PATCH", posting), ctx);
   expect(result.status).toBe(200);
-  expect(getAdminUser).toHaveBeenCalledWith("managePostings");
+  expect(getAdminUser).toHaveBeenCalledWith("recruitment");
   const [url, init] = http.mock.calls[0];
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/edit_recruitment_posting");
   expect(init.method).toBe("POST");
@@ -287,21 +287,18 @@ it("publishes only into a currently managed department", async () => {
   expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ department_ids: [id], posting: creation });
 });
 
-it("sends independent current grants to the staff query and rejects revoked or mismatched access", async () => {
+it("uses one fresh Recruitment lookup for postings and counts and rejects revocation", async () => {
   const access = jest.mocked(getAdminUser);
-  access.mockImplementation(async permission => ({
-    id, departmentIds: permission === "review" ? [id] : [other],
-  }));
+  access.mockResolvedValueOnce({ id, departmentIds: [id, other] });
   http.mockResolvedValueOnce(Response.json({ departments: [], positions: [] }));
   const response = await listPositions(request("GET"));
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(new URL(http.mock.calls[0][0]).pathname).toBe("/rest/v1/rpc/recruitment_positions");
-  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ review_ids: [id], management_ids: [other] });
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ department_ids: [id, other] });
+  expect(access).toHaveBeenCalledTimes(1);
+  expect(access).toHaveBeenCalledWith("recruitment");
   access.mockResolvedValue(null);
-  expect((await listPositions(request("GET"))).status).toBe(403);
-  access.mockResolvedValueOnce({ id, departmentIds: [id] })
-    .mockResolvedValueOnce({ id: other, departmentIds: [other] });
   expect((await listPositions(request("GET"))).status).toBe(403);
   expect(http).toHaveBeenCalledTimes(1);
 });

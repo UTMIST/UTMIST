@@ -46,12 +46,12 @@ role grants no access on its own. See [Misty setup](Misty.md) and
 | --- | --- | --- |
 | `/admin` | server component | `requireAdmin("analytics")` |
 | `GET /api/umami/overview` | route handler | `getAdminUser("analytics")` |
-| `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("review")` and a reviewer limited to granted departments |
-| `/applicants/positions` | server component | `getPositionsAccess()` checks the current account and accepts either a posting or a review grant for the shell. |
-| `GET /api/recruitment/positions` | route handler | `getAdminUser("review")` for counts, review or management for the department’s jobs |
-| `POST /api/recruitment/postings` | route handler | Same origin and `getAdminUser("managePostings")` for the destination |
-| `GET /api/applications` | route handler | `getAdminUser("review")`, filter by department before counts or pagination |
-| `PATCH /api/recruitment/postings/[id]` | route handler | `getAdminUser("managePostings")` and a [server-only database operation](../recruitment/Contracts.md#candidate-profiles-and-live-postings) |
+| `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("recruitment")` and a reviewer limited to granted departments |
+| `/applicants/positions` | server component | `getPositionsAccess()` checks the current account and requires a current Recruitment role. |
+| `GET /api/recruitment/positions` | route handler | `getAdminUser("recruitment")` for positions and counts in granted departments |
+| `POST /api/recruitment/postings` | route handler | Same origin and `getAdminUser("recruitment")` for the destination |
+| `GET /api/applications` | route handler | `getAdminUser("recruitment")`, filter by department before counts or pagination |
+| `PATCH /api/recruitment/postings/[id]` | route handler | `getAdminUser("recruitment")` and a [server-only database operation](../recruitment/Contracts.md#candidate-profiles-and-live-postings) |
 | `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields without persisting them. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
 | `/api/auth/misty` | route handler | Either `MISTMatch` or `CMS-Access` enabled. Supabase Auth user, plus a verified session ID for code requests and confirmations. |

@@ -19,8 +19,8 @@ import { createFixtureRecruitmentAdapter } from "@/features/recruitment/adapters
 The candidate and reviewer previews use the in-memory `RecruitmentAdapter`.
 The [live adapter](#candidate-profiles-and-live-postings) implements only the
 candidate profile and posting methods. Feature flags never grant access to
-applicant data. Server components call `requireAdmin("review")` and route
-handlers call `getAdminUser("review")`. Both must limit applicant queries
+applicant data. Server components call `requireAdmin("recruitment")` and route
+handlers call `getAdminUser("recruitment")`. Both must limit applicant queries
 to the granted departments.
 
 ## Identifiers and ownership
@@ -176,7 +176,7 @@ these operations. A mismatch with the current session aborts the request.
 | `PATCH /api/recruitment/profile` | Accepts a nonempty subset of `name`, `phone`, `year`, `location`, and `education`. Omitting a field preserves its value. Unknown keys are rejected. |
 | `GET /api/recruitment/postings` | Lists public postings in closing-time order. The opening instant is inclusive and the closing instant exclusive. |
 | `GET /api/recruitment/postings/[id]` | Returns a public posting, or 404 if it is missing or outside the publication window. |
-| `GET /api/recruitment/positions` | Lists open, scheduled and closed roles in current review or management departments. Only departments with review grants include counts. |
+| `GET /api/recruitment/positions` | Lists open, scheduled and closed positions and their applicant counts only for departments with a current Recruitment role. |
 | `POST /api/recruitment/postings` | Same-origin managers publish in a granted department. Supply `departmentId`, `title`, `summary`, `description`, `closesAt` and `applicationUrl`. The database sets the opening time and returns the new ID. |
 | `PATCH /api/recruitment/postings/[id]` | Posting managers update an existing job in a granted department. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
 
@@ -196,7 +196,7 @@ The migration removes the website admin column and its policies on profiles,
 jobs and applicants. Browser roles cannot edit jobs or read applicant rows
 directly. Only the server invokes the scoped staff functions. It calls
 `edit_recruitment_posting` with current
-Misty `manage_postings` grants. The function locks the job and checks ownership
+department UUIDs from the member’s Misty Recruitment roles. The function locks the job and checks ownership
 and any destination department together. An inaccessible source returns 404.
 Missing grants or a forbidden destination return 403. Once applications exist,
 department and question changes return 409 to preserve reviewer access and

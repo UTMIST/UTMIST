@@ -10,7 +10,7 @@ interface ApplicantProfilePageProps {
 export default async function ApplicantProfilePage({
   searchParams,
 }: ApplicantProfilePageProps) {
-  const access = await requireAdmin("review");
+  const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
 
   const { selected } = fixtureReviewers(

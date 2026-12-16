@@ -73,7 +73,7 @@ describe('GET /api/applications', () => {
     const res = await GET(request());
     const body = await res.json();
 
-    expect(mockGetAdminUser).toHaveBeenCalledWith('review');
+    expect(mockGetAdminUser).toHaveBeenCalledWith('recruitment');
     expect(res.status).toBe(200);
     expect(body.applications).toHaveLength(1);
     expect(body.total).toBe(1);

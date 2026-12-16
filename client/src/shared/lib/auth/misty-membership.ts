@@ -139,12 +139,12 @@ export async function getMistyRecruitmentStatus() {
     if (!(await evaluateFlag("MISTMatch"))) return { status: "disabled" } as const;
     const link = await verifiedLink();
     if (!link) return { status: "unlinked" } as const;
-    const { active, review, manage_postings } = await link.gateway.recruitmentAccess(link.personId);
+    const { active, department_ids: departmentIds } = await link.gateway.recruitmentAccess(link.personId);
     if (!active) return { status: "inactive" } as const;
-    if (!review.length && !manage_postings.length) return { status: "denied" } as const;
+    if (!departmentIds.length) return { status: "denied" } as const;
     return {
       status: "granted" as const,
-      grants: { userId: link.userId, review, managePostings: manage_postings },
+      grants: { userId: link.userId, departmentIds },
     };
   } catch (error) {
     if (error instanceof MistyLinkError && error.status === 401)

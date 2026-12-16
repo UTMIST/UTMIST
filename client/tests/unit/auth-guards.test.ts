@@ -58,31 +58,31 @@ describe('auth guards', () => {
     signedInAs({ id: 'u1', admin: true });
     mockRecruitment.mockResolvedValue(null);
     mockCms.mockResolvedValue({ userId: 'u1', roles: ['careers'] });
-    await expect(getAdminUser('review')).resolves.toBeNull();
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
     await expect(getAdminUser('analytics')).resolves.toBeNull();
-    await expect(requireAdmin('review')).rejects.toThrow('__REDIRECT__:/auth');
+    await expect(requireAdmin('recruitment')).rejects.toThrow('__REDIRECT__:/auth');
   });
 
-  it('keeps posting management, review and analytics independent', async () => {
+  it('keeps department roles independent of analytics', async () => {
     signedInAs({ id: 'u1' });
-    mockRecruitment.mockResolvedValue({ userId: 'u1', review: ['a'], managePostings: [] });
-    await expect(requireAdmin('review')).resolves.toMatchObject({ id: 'u1', departmentIds: ['a'] });
-    await expect(getAdminUser('managePostings')).resolves.toBeNull();
+    mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: ['a'] });
+    mockCms.mockResolvedValue({ userId: 'u1', roles: ['careers'] });
+    await expect(requireAdmin('recruitment')).resolves.toMatchObject({ id: 'u1', departmentIds: ['a'] });
+    await expect(getAdminUser('analytics')).resolves.toBeNull();
     mockCms.mockResolvedValue({ userId: 'u1', roles: ['analytics'] });
     await expect(requireAdmin('analytics')).resolves.toMatchObject({ id: 'u1' });
-    mockRecruitment.mockResolvedValue({ userId: 'u1', review: [], managePostings: ['b'] });
-    await expect(getAdminUser('review')).resolves.toBeNull();
-    await expect(getAdminUser('managePostings')).resolves.toMatchObject({ departmentIds: ['b'] });
+    mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: [] });
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
   });
 
   it('refuses grants from a different session', async () => {
     signedInAs({ id: 'u1' });
-    mockRecruitment.mockResolvedValue({ userId: 'u2', review: ['a'], managePostings: [] });
-    await expect(getAdminUser('review')).resolves.toBeNull();
+    mockRecruitment.mockResolvedValue({ userId: 'u2', departmentIds: ['a'] });
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
   });
 
-  it.each(['review', 'managePostings'])('accepts %s for Positions only for the verified profile', async (permission) => {
-    const grants = { userId: 'u1', review: [], managePostings: [], [permission]: ['d'] };
+  it('accepts a Recruitment role for Positions only for the verified profile', async () => {
+    const grants = { userId: 'u1', departmentIds: ['d'] };
     mockRecruitmentStatus.mockResolvedValue({ status: 'granted', grants });
     signedInAs({ id: 'u1' });
     await expect(getPositionsAccess()).resolves.toEqual({ status: 'granted', userId: 'u1' });

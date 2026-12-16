@@ -12,9 +12,8 @@ const challenge = issuer.extend({
 const confirmation = issuer.extend({ person_id: z.string().uuid() });
 const eligibility = issuer.extend({ active: z.boolean() });
 const recruitmentAccess = eligibility.extend({
-  review: z.array(z.string().uuid()),
-  manage_postings: z.array(z.string().uuid()),
-}).strict();
+  department_ids: z.array(z.string().uuid()),
+}).strict().refine(({ active, department_ids }) => active || department_ids.length === 0);
 const cmsAccess = eligibility.extend({
   roles: z.array(z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)),
 }).strict().refine(({ active, roles }) => active || roles.length === 0);

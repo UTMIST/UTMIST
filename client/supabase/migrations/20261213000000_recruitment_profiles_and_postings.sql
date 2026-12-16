@@ -122,7 +122,7 @@ alter table public."Jobs" enable row level security;
 revoke all privileges on public."Jobs" from public, anon, authenticated;
 grant select on public."Jobs" to anon, authenticated;
 -- A browser cannot supply its own grants. Only the server calls this RPC
--- after fetching the caller's current Misty posting-management departments.
+-- after fetching the caller's current Misty Recruitment roles.
 -- Lock the row and check both sides of a transfer in one transaction. An
 -- unassigned legacy draft must be classified by a database maintainer first.
 grant select, update on public."Jobs" to service_role;
@@ -174,25 +174,22 @@ create policy recruitment_open_postings on public."Jobs"
   using (status = 'open' and opens_at <= now() and now() < closes_at);
 
 -- The staff workspace must include closed positions and departments that
--- have no jobs yet. Management alone never reveals applicant counts.
+-- have no jobs yet. Each Recruitment role includes the department’s counts.
 grant select on public.recruitment_departments to service_role;
 grant insert on public."Jobs" to service_role;
 
-create function public.recruitment_positions(review_ids uuid[], management_ids uuid[])
+create function public.recruitment_positions(department_ids uuid[])
 returns jsonb language sql stable security invoker set search_path = '' as $$
   with departments as (
-    select d.id, d.name, d.id = any(review_ids) as "canReview",
-           d.id = any(management_ids) as "canEdit"
+    select d.id, d.name
     from public.recruitment_departments d
-    where d.id = any(review_ids) or d.id = any(management_ids)
+    where d.id = any(department_ids)
   ), positions as (
     select jsonb_build_object(
       'id', j.id, 'title', j.job_title, 'department', jsonb_build_object('id', d.id, 'name', d.name),
       'opensAt', j.opens_at, 'closesAt', j.closes_at, 'status', j.status
     ) as posting,
-    case when d."canReview" then
-      (select count(*) from public."Applicants" a where a."jobID" = j.id)
-    end as "applicantCount"
+    (select count(*) from public."Applicants" a where a."jobID" = j.id) as "applicantCount"
     from public."Jobs" j join departments d on d.id = j.department_id
     where j.status in ('open', 'closed')
   )
@@ -202,8 +199,8 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
     'now', now()
   )
 $$;
-revoke all on function public.recruitment_positions(uuid[], uuid[]) from public, anon, authenticated;
-grant execute on function public.recruitment_positions(uuid[], uuid[]) to service_role;
+revoke all on function public.recruitment_positions(uuid[]) from public, anon, authenticated;
+grant execute on function public.recruitment_positions(uuid[]) to service_role;
 
 create function public.create_recruitment_posting(department_ids uuid[], posting jsonb)
 returns table (id uuid) language sql security invoker set search_path = '' as $$

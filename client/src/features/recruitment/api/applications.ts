@@ -6,7 +6,7 @@ import { getAdminUser } from '@/shared/lib/server';
 export async function GET(req: NextRequest) {
   // Applicant records are PII. Middleware only checks that *someone* is signed
   // in, so the review grant check has to happen here.
-  const access = await getAdminUser("review");
+  const access = await getAdminUser("recruitment");
   if (!access) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
