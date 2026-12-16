@@ -28,11 +28,11 @@ function createTestAdapter() {
 }
 
 const mockIsRecruitmentPreviewEnabled = jest.fn();
-const mockEvaluateFlag = jest.fn();
+const mockDemoEnabled = jest.fn();
 
 jest.mock("@/shared/lib/server", () => ({
   isRecruitmentPreviewEnabled: () => mockIsRecruitmentPreviewEnabled(),
-  evaluateFlag: (name: string) => mockEvaluateFlag(name),
+  isRecruitmentDemoEnabled: () => mockDemoEnabled(),
 }));
 jest.mock("@/shared/lib/client", () => ({ useUser: jest.fn() }));
 
@@ -43,14 +43,13 @@ describe("Apply route mode selection", () => {
     (global.fetch as jest.Mock)?.mockReset?.();
     global.alert = jest.fn();
     mockIsRecruitmentPreviewEnabled.mockResolvedValue(false);
-    mockEvaluateFlag.mockResolvedValue(false);
+    mockDemoEnabled.mockResolvedValue(false);
   });
 
   it("renders the legacy submission form by default and POSTs to /api/apply", async () => {
-    mockEvaluateFlag.mockResolvedValue(true);
     (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({ ok: true });
     const element = await ApplyPage();
-    expect(mockEvaluateFlag).not.toHaveBeenCalled();
+    expect(mockDemoEnabled).toHaveBeenCalled();
     const { container } = render(element);
 
     expect(
@@ -77,12 +76,12 @@ describe("Apply route mode selection", () => {
   });
 
   it("keeps the fixture flow and avoids API calls with Web-Redesign alone", async () => {
-    mockIsRecruitmentPreviewEnabled.mockResolvedValue(true);
+    mockDemoEnabled.mockResolvedValue(true);
     const element = await ApplyPage();
     render(element);
 
     expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
-    expect(mockEvaluateFlag).toHaveBeenCalledWith("MISTMatch");
+    expect(mockDemoEnabled).toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
     expect(screen.getByRole("heading", { level: 1, name: "Video Editor" })).toBeInTheDocument();

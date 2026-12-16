@@ -5,16 +5,12 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { Input, NativeSelect, PillButton, Textarea } from "@/shared/ui";
-import type { NewReviewerPosting } from "@/features/recruitment/adapters";
-import { candidatePreviewSeed } from "../candidate/video-editor-fixture";
 import {
   PostingStatus,
   type DepartmentId,
   type DepartmentSummary,
   type Posting,
   type PostingId,
-  type ReviewerId,
-  type ReviewerProfile,
 } from "@/features/recruitment/types";
 import {
   ReviewerFilters,
@@ -24,12 +20,6 @@ import {
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
-import {
-  DEFAULT_REVIEWER_PREVIEW_NOW,
-  describeReviewerError,
-  getDefaultReviewerFixtureAdapter,
-} from "./reviewer-utils";
-
 const groups = ["Open", "Scheduled to close", "Scheduled to open", "Closed"] as const;
 type PositionGroup = (typeof groups)[number];
 const day = 24 * 60 * 60 * 1000;
@@ -64,43 +54,13 @@ function closeTimestamp(date: string) {
   return date + "T23:59:59.999Z";
 }
 
-interface PositionsPageClientProps {
-  reviewers: readonly ReviewerProfile[];
-  initialReviewerId: ReviewerId;
-  editableDepartmentIds: readonly DepartmentId[];
-}
-
-export default function PositionsPageClient({
-  reviewers,
-  initialReviewerId,
-  editableDepartmentIds,
-}: PositionsPageClientProps) {
-  const adapter = getDefaultReviewerFixtureAdapter();
-  const [reviewerId, setReviewerId] = useState(initialReviewerId);
-  const [positions, setPositions] = useState(() => adapter.listReviewerPostings(reviewerId));
-  const reviewer = reviewers.find(({ id }) => id === reviewerId);
-  const departments = candidatePreviewSeed.departments.filter(({ id }) => reviewer?.departmentIds.includes(id));
-  return (
-    <PositionsWorkspace
-      key={reviewerId}
-      now={Date.parse(DEFAULT_REVIEWER_PREVIEW_NOW)}
-      positions={positions}
-      departments={departments}
-      editableDepartmentIds={editableDepartmentIds}
-      demo={{ reviewers, reviewerId, select(id) {
-        setReviewerId(id);
-        setPositions(adapter.listReviewerPostings(id));
-      } }}
-      onCreate={(fields) => {
-        adapter.createReviewerPosting(reviewerId, fields);
-        setPositions(adapter.listReviewerPostings(reviewerId));
-      }}
-      onChange={(id, patch) => {
-        adapter.updateReviewerPosting(reviewerId, id, patch);
-        setPositions(adapter.listReviewerPostings(reviewerId));
-      }}
-    />
-  );
+interface CreatePosition {
+  departmentId: DepartmentId;
+  title: string;
+  summary: string;
+  description: string;
+  applicationUrl: string;
+  closesAt: string;
 }
 
 interface WorkspaceProps {
@@ -108,13 +68,12 @@ interface WorkspaceProps {
   departments: readonly DepartmentSummary[];
   positions: readonly PositionRow[];
   editableDepartmentIds: readonly DepartmentId[];
-  demo?: { reviewers: readonly ReviewerProfile[]; reviewerId: ReviewerId; select: (id: ReviewerId) => void };
-  onCreate: (fields: NewReviewerPosting & { summary: string; applicationUrl: string }) => void | Promise<void>;
-  onChange: (id: PostingId, patch: Changes) => void | Promise<void>;
+  onCreate: (fields: CreatePosition) => Promise<void>;
+  onChange: (id: PostingId, patch: Changes) => Promise<void>;
 }
 
 export function PositionsWorkspace({
-  now, departments, positions, editableDepartmentIds, demo, onCreate, onChange,
+  now, departments, positions, editableDepartmentIds, onCreate, onChange,
 }: WorkspaceProps) {
   const minimumDate = new Date(now).toISOString().slice(0, 10);
   const groupFor = (row: PositionRow) => positionGroup(row.posting, now);
@@ -155,20 +114,17 @@ export function PositionsWorkspace({
 
   async function updatePositions(
     departmentId: DepartmentId,
-    update: () => void | Promise<void>,
+    update: () => Promise<void>,
     onSuccess?: () => void,
   ) {
     if (saving || !canEdit(departmentId)) return;
     setError("");
     try {
-      const pending = update();
-      if (pending) {
-        setSaving(true);
-        await pending;
-      }
+      setSaving(true);
+      await update();
       onSuccess?.();
     } catch (cause) {
-      setError(!demo && cause instanceof Error ? cause.message : describeReviewerError(cause).message);
+      setError(cause instanceof Error ? cause.message : "Unable to save the position.");
     } finally {
       setSaving(false);
     }
@@ -197,8 +153,8 @@ export function PositionsWorkspace({
       departmentId: department.id,
       title: String(fields.get("title")),
       description: String(fields.get("description")),
-      summary: String(fields.get("summary") ?? ""),
-      applicationUrl: String(fields.get("applicationUrl") ?? ""),
+      summary: String(fields.get("summary")),
+      applicationUrl: String(fields.get("applicationUrl")),
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
     }), () => {
       setShowCreate(false);
@@ -220,21 +176,6 @@ export function PositionsWorkspace({
         <ReviewerFilters
           onApply={() => setFilters(draft)}
           onReset={clearFilters}
-          reviewerScope={demo && (
-            <>
-              <label htmlFor="position-reviewer">Reviewer scope</label>
-              <NativeSelect id="position-reviewer" aria-describedby="position-scope-departments" containerClassName="mt-1 block" className={control} value={demo.reviewerId}
-                onChange={(event) => {
-                  const next = demo.reviewers.find(({ id }) => id === event.target.value);
-                  if (next) demo.select(next.id);
-                }}>
-                {demo.reviewers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-              </NativeSelect>
-              <p id="position-scope-departments" className="text-muted-foreground">
-                {departments.map(({ name }) => name).join(", ")}
-              </p>
-            </>
-          )}
         >
           <div className={borderedGroup}>
             <h3>Department and position</h3>
@@ -310,8 +251,7 @@ export function PositionsWorkspace({
         </>
       }
     >
-      {demo && <p className="text-sm text-muted-foreground">Sample positions. Changes reset on reload.</p>}
-      {!demo && positions.some((row) => row.applicantCount === null) && (
+      {positions.some((row) => row.applicantCount === null) && (
         <p className="text-sm text-muted-foreground">Applicant counts and filters are available only for departments you can review.</p>
       )}
       {saving && <p role="status">Saving position…</p>}
@@ -336,18 +276,14 @@ export function PositionsWorkspace({
                   {editableDepartments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </NativeSelect>
               </label>
-              {!demo && (
-                <>
-                  <label className={positionLabel}>
-                    Summary
-                    <Input name="summary" required className={positionInput} />
-                  </label>
-                  <label className={positionLabel}>
-                    Application URL
-                    <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
-                  </label>
-                </>
-              )}
+              <label className={positionLabel}>
+                Summary
+                <Input name="summary" required className={positionInput} />
+              </label>
+              <label className={positionLabel}>
+                Application URL
+                <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
+              </label>
               <label className={positionLabel + " sm:col-span-2"}>
                 Description
                 <Textarea name="description" required rows={3}
@@ -381,7 +317,7 @@ export function PositionsWorkspace({
                     <th scope="col">Applicants</th>
                     <th scope="col">Applications open</th>
                     <th scope="col">Close date</th>
-                    <th scope="col">{demo ? "Review" : "Posting"}</th>
+                    <th scope="col">Posting</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -443,13 +379,8 @@ export function PositionsWorkspace({
                           </div>
                         </td>
                         <td>
-                          {demo ? (
-                            <ReviewerTableLink
-                              href={"/applicants?" + new URLSearchParams({ reviewer: demo.reviewerId, posting: posting.id, demo: "1" })}
-                              label={"View applicants for " + posting.title}
-                            />
-                          ) : open ? (
-                            <ReviewerTableLink href={"/apply?posting=" + posting.id} label={"View posting for " + posting.title} />
+                          {open ? (
+                            <ReviewerTableLink href={"/apply/" + posting.id} label={"View posting for " + posting.title} />
                           ) : "—"}
                         </td>
                       </motion.tr>

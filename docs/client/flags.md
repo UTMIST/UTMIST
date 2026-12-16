@@ -40,16 +40,19 @@ pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 
 ## Recruitment preview
 
-On protected Preview deployments and in local development enable `Web-Redesign`
-to see the sample candidate form. Also enable `MISTMatch` to load open roles
-on Careers and Apply from Supabase and edit your own candidate profile. Use
-a migrated test database and synthetic identities. No CMS access is required.
+On a protected Preview, enable **MISTMatch** in the Vercel Toolbar and
+refresh. In local development use the fixture described below. This single
+flag selects the recruitment layout and Supabase data on `/careers`,
+`/apply`, `/apply/<id>` and `/applicants/positions`. No URL parameters,
+CMS access or site-wide redesign override are needed.
 
-The [reviewer workspace](recruitment/ReviewerWorkspace.md) requires current
-Misty grants. Positions uses the database by default. The queue, applicant
-detail and the explicit Positions demo use synthetic data. Production and
-environments with `Web-Redesign` disabled retain the legacy application form
-and hide the staff preview.
+Use a migrated test database and synthetic identities. Candidates edit
+their own profiles. Staff need current Misty grants for the
+[reviewer workspace](recruitment/ReviewerWorkspace.md). Positions reads
+the database while the queue and applicant detail use synthetic data.
+
+With only `Web-Redesign` enabled, `/apply` shows the sample candidate form.
+Production keeps the legacy application form and hides the staff preview.
 
 ## MISTMatch availability
 

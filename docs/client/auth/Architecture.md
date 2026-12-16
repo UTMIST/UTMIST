@@ -46,7 +46,7 @@ role grants no access on its own. See [Misty setup](Misty.md) and
 | `/admin` | server component | `requireAdmin("analytics")` |
 | `GET /api/umami/overview` | route handler | `getAdminUser("analytics")` |
 | `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("review")` and a reviewer limited to granted departments |
-| `/applicants/positions` | server component | `getAdminUser("managePostings")` or `requireAdmin("review")` for the shell. The sample view requires review access. |
+| `/applicants/positions` | server component | `getAdminUser("managePostings")` or `requireAdmin("review")` for the shell. |
 | `GET /api/recruitment/positions` | route handler | `getAdminUser("review")` for counts, review or management for the department’s jobs |
 | `POST /api/recruitment/postings` | route handler | Same origin and `getAdminUser("managePostings")` for the destination |
 | `GET /api/applications` | route handler | `getAdminUser("review")`, filter by department before counts or pagination |

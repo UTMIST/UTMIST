@@ -26,6 +26,7 @@ import {
 type Context = { params: Promise<{ id: string }> };
 
 export async function listPostings() {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
     const adapter = createCandidatePostingAdapter(await createClient());
     return recruitmentJson(await adapter.listOpenPostings());
@@ -35,6 +36,7 @@ export async function listPostings() {
 }
 
 export async function readPosting(_request: Request, context: Context) {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
     const { id } = await context.params;
     if (!postingIdSchema.safeParse(id).success)

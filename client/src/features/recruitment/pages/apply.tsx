@@ -1,20 +1,17 @@
 import LegacyApplicationForm from "@/features/recruitment/components/LegacyApplicationForm";
 import { CandidateApplicationFlow } from "@/features/recruitment/components/candidate/CandidateApplicationFlow";
 import { CandidatePortal } from "@/features/recruitment/components/candidate/CandidatePortal";
-import { evaluateFlag, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
+import { notFound } from "next/navigation";
+import { isRecruitmentDemoEnabled, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
 
-interface ApplyPageProps {
-  searchParams?: Promise<{ posting?: string | string[] }>;
+export default async function ApplyPage() {
+  if (await isRecruitmentPreviewEnabled()) return <CandidatePortal />;
+  if (await isRecruitmentDemoEnabled()) return <CandidateApplicationFlow />;
+  return <LegacyApplicationForm />;
 }
 
-export default async function ApplyPage({ searchParams }: ApplyPageProps = {}) {
-  if (!(await isRecruitmentPreviewEnabled())) return <LegacyApplicationForm />;
-  if (!(await evaluateFlag("MISTMatch"))) return <CandidateApplicationFlow />;
-
-  const posting = (await searchParams)?.posting;
-  return (
-    <CandidatePortal
-      postingId={Array.isArray(posting) ? "" : posting?.toLowerCase()}
-    />
-  );
+export async function PostingPage({ params }: { params: Promise<{ posting: string }> }) {
+  if (!(await isRecruitmentPreviewEnabled())) notFound();
+  const { posting } = await params;
+  return <CandidatePortal postingId={posting.toLowerCase()} />;
 }

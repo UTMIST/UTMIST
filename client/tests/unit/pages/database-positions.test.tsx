@@ -34,7 +34,7 @@ it("shows database positions, keeps read-only grants independent and restores fo
   render(<DatabasePositions />);
   const status = await screen.findByRole("switch", { name: "Applications open for Database role" });
   expect(screen.getByRole("link", { name: "View posting for Database role" }))
-    .toHaveAttribute("href", "/apply?posting=database-id");
+    .toHaveAttribute("href", "/apply/database-id");
   expect(screen.queryByLabelText("Reviewer scope")).not.toBeInTheDocument();
   expect(screen.getByRole("switch", { name: "Applications open for Second role" })).toBeDisabled();
   expect(screen.getByLabelText("Close date for Second role")).toBeDisabled();

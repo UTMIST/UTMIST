@@ -6,12 +6,12 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-The queue, applicant detail and sample Positions pages call `requireAdmin("review")`
-on the server before checking [the recruitment preview flag](../flags.md#recruitment-preview).
-The guard requires `MISTMatch` and a current Misty review grant. If either
-is missing, it redirects to `/auth`. The preview requires `Web-Redesign` in
-local development or on a Preview deployment. Authorized reviewers receive
-a 404 when the preview is off or in production.
+The queue and applicant detail require `requireAdmin("review")`. Positions
+also accepts a posting management grant. These server checks require
+`MISTMatch` and current Misty permissions, redirecting to `/auth` on denial.
+The [recruitment preview](../flags.md#recruitment-preview) is available in
+local development and Vercel Preview. Production returns a 404 to authorized
+staff.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
@@ -111,7 +111,7 @@ the refresh fails, reload the list without resubmitting the form.
 
 ## Fixture preview and live integration
 
-The queue, detail and explicit `/applicants/positions?demo=1` views share a lazily initialized
+The queue and applicant detail share a lazily initialized
 `createFixtureRecruitmentAdapter` pinned to `2026-11-01T15:00:00.000Z` so
 stage changes and notes made in the detail view stay visible when returning to
 `/applicants`. Unit tests inject isolated fixture adapters via props.
@@ -122,7 +122,6 @@ Switching reviewers updates the department description and clears all filters.
 With a single permitted reviewer the queue hides the selector.
 
 The queue and detail views use `RecruitmentAdapter` for applicant operations.
-The sample Positions view uses additional fixture methods for posting edits and counts.
 Live integration under [#274](https://github.com/UTMIST/UTMIST/issues/274)
 must check grants and scope each query on the server, including counts,
 notes, stage changes and résumé links. The browser's fixture selection

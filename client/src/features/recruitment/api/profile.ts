@@ -1,5 +1,5 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { createClient } from "@/shared/lib/server";
+import { createClient, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
 import { recruitmentId } from "@/features/recruitment/types";
 import { createCandidatePostingAdapter } from "@/features/recruitment/adapters/candidate-posting-data";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/features/recruitment/api/responses";
 
 async function ownProfile(request?: Request) {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
     const db = await createClient();
     const {

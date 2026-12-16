@@ -1,9 +1,12 @@
 /** @jest-environment node */
 
-import { isRecruitmentPreviewEnabled } from "@/shared/lib/flags/recruitment-preview";
+import { isRecruitmentPreviewEnabled, isRecruitmentDemoEnabled } from "@/shared/lib/flags/recruitment-preview";
 import { isWebRedesignEnabled } from "@/shared/lib/flags/web-redesign";
 
 jest.mock("@/shared/lib/flags/web-redesign", () => ({ isWebRedesignEnabled: jest.fn() }));
+
+import { evaluateFlag } from "@/shared/lib/flags/server";
+jest.mock("@/shared/lib/flags/server", () => ({ evaluateFlag: jest.fn() }));
 
 const originalEnv = process.env;
 
@@ -17,26 +20,29 @@ afterEach(() => {
   process.env = originalEnv;
 });
 
-it.each([undefined, "production"])("keeps fixtures off in production (%s)", async (environment) => {
+it.each([undefined, "production"])("keeps recruitment previews off in production (%s)", async (environment) => {
   if (environment) process.env.VERCEL_ENV = environment;
   jest.mocked(isWebRedesignEnabled).mockResolvedValue(true);
 
   await expect(isRecruitmentPreviewEnabled()).resolves.toBe(false);
+  expect(await isRecruitmentDemoEnabled()).toBe(false);
   expect(isWebRedesignEnabled).not.toHaveBeenCalled();
+  expect(evaluateFlag).not.toHaveBeenCalled();
 });
 
-it.each([true, false])("uses the Web-Redesign decision (%s) on preview deployments", async (enabled) => {
+it.each([true, false])("uses the MISTMatch decision (%s) on preview deployments", async (enabled) => {
   process.env.VERCEL_ENV = "preview";
-  jest.mocked(isWebRedesignEnabled).mockResolvedValue(enabled);
+  jest.mocked(evaluateFlag).mockResolvedValue(enabled);
+  jest.mocked(isWebRedesignEnabled).mockResolvedValue(!enabled);
 
   await expect(isRecruitmentPreviewEnabled()).resolves.toBe(enabled);
-  expect(isWebRedesignEnabled).toHaveBeenCalledTimes(1);
+  expect(evaluateFlag).toHaveBeenCalledWith("MISTMatch");
+  expect(await isRecruitmentDemoEnabled()).toBe(!enabled);
 });
 
-it("uses Web-Redesign in local development", async () => {
+it("uses MISTMatch in local development", async () => {
   process.env = { ...process.env, NODE_ENV: "development" };
-  jest.mocked(isWebRedesignEnabled).mockResolvedValue(true);
-
+  jest.mocked(evaluateFlag).mockResolvedValue(true);
   await expect(isRecruitmentPreviewEnabled()).resolves.toBe(true);
-  expect(isWebRedesignEnabled).toHaveBeenCalledTimes(1);
+  expect(evaluateFlag).toHaveBeenCalledWith("MISTMatch");
 });

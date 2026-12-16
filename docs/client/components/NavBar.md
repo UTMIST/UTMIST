@@ -5,8 +5,11 @@ navigation through its `redesignEnabled` prop. The frontend layout supplies the
 server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
-Apply, Applications, and Positions use the shared site navbar. The reviewer
-workspace renders its Applications and Positions links below it.
+The frontend `SiteFrame` uses the current pathname to apply the redesigned
+navbar and footer on Careers, Apply and Applicants when the `MISTMatch`
+[preview](../flags.md#recruitment-preview) is enabled. Navigating away restores
+the site-wide layout. The reviewer workspace renders its Applications and
+Positions links below the navbar.
 
 ```tsx
 import { Navbar } from "@/shared/ui/client";

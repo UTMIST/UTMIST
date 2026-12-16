@@ -3,6 +3,7 @@ import { PATCH } from "@/app/(frontend)/api/recruitment/profile/route";
 
 const mockUpdate = jest.fn();
 jest.mock("@/shared/lib/server", () => ({
+  isRecruitmentPreviewEnabled: async () => true,
   createClient: async () => ({
     auth: {
       getUser: async () => ({ data: { user: { id: "current" } }, error: null }),

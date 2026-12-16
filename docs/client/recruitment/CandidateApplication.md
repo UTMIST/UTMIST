@@ -10,15 +10,15 @@ In development and on Preview deployments, the
 
 | Web-Redesign | MISTMatch | `/apply` |
 | --- | --- | --- |
-| Off | Either | Legacy form |
+| Off | Off | Legacy form |
 | On | Off | In-memory Video Editor demo |
-| On | On | Open postings and the signed-in member’s profile from Supabase |
+| Either | On | Open postings and the signed-in member’s profile from Supabase |
 
 ## Database preview
 
 [CandidatePortal](../../../client/src/features/recruitment/components/candidate/CandidatePortal.tsx)
 loads `GET /api/recruitment/postings`. On `/apply`, pick an open role to visit
-`/apply?posting=<uuid>`. A link from Careers selects the same role. The page
+`/apply/<uuid>`. A link from Careers selects the same role. The page
 shows the department, deadline in Toronto time, summary and description.
 If the posting is missing or closes while the page is open, the page offers
 the remaining roles or a link to Careers. Failed requests have a retry action.

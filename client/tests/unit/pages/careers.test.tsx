@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 const mockReadCareersPage = jest.fn();
 const mockReadCareerListings = jest.fn();
 const mockIsWebRedesignEnabled = jest.fn();
+const mockRecruitment = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
   readCareerListings: (...args: unknown[]) => mockReadCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
@@ -17,6 +18,7 @@ jest.mock('@/features/careers/lib/careers-content', () => ({
 }));
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockIsWebRedesignEnabled(),
+  isRecruitmentPreviewEnabled: () => mockRecruitment(),
 }));
 jest.mock('@/shared/ui/fluted-glass-background', () => ({
   FlutedGlassBackground: () => <div data-testid="careers-glass-backdrop" />,
@@ -27,6 +29,7 @@ import CareersPage from '@/app/(frontend)/careers/page';
 describe('Careers Page', () => {
   beforeEach(() => {
     mockReadCareersPage.mockClear();
+    mockRecruitment.mockResolvedValue(false);
     mockIsWebRedesignEnabled.mockClear();
     mockIsWebRedesignEnabled.mockResolvedValue(true);
     mockReadCareerListings.mockImplementation((listings: unknown[]) => ({
@@ -58,6 +61,13 @@ describe('Careers Page', () => {
     const { getByRole, queryByRole } = render(await CareersPage());
     expect(getByRole('alert')).toBeInTheDocument();
     expect(queryByRole('link', { name: /Apply for/ })).not.toBeInTheDocument();
+  });
+
+  it('uses the recruitment catalog with only MISTMatch enabled', async () => {
+    mockRecruitment.mockResolvedValue(true);
+    mockIsWebRedesignEnabled.mockResolvedValue(false);
+    render(await CareersPage());
+    expect(mockReadCareerListings).toHaveBeenLastCalledWith(expect.any(Array), true);
   });
 
   it('links each position to its application URL', async () => {

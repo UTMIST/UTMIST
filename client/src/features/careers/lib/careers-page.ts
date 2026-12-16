@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import careers from "@/assets/careers.json";
-import { createClient, evaluateFlag, isRecruitmentPreviewEnabled, payloadCareersPageReader, readCmsContent } from "@/shared/lib/server";
+import { createClient, payloadCareersPageReader, readCmsContent } from "@/shared/lib/server";
 
 const text = z.string().trim().min(1);
 const applicationUrl = z.string().trim().url()
@@ -85,8 +85,8 @@ export function partitionCareerListings(
 
 // Keep the CMS introduction and FAQ. Only the database decides which
 // recruitment postings are open, including time-of-day cutoffs.
-export async function readCareerListings(listings: CareerListing[]) {
-  if (!(await isRecruitmentPreviewEnabled()) || !(await evaluateFlag("MISTMatch"))) {
+export async function readCareerListings(listings: CareerListing[], recruitment: boolean) {
+  if (!recruitment) {
     return partitionCareerListings(listings);
   }
 
@@ -102,7 +102,7 @@ export async function readCareerListings(listings: CareerListing[]) {
       title: row.title,
       department: row.department.name,
       description: row.summary,
-      applicationUrl: "/apply?posting=" + encodeURIComponent(row.id),
+      applicationUrl: "/apply/" + encodeURIComponent(row.id),
     }));
     return { open, closed: [] };
   } catch {

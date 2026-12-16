@@ -6,11 +6,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import ApplyPage from "@/app/(frontend)/apply/page";
-import { evaluateFlag } from "@/shared/lib/server";
+import PostingPage from "@/app/(frontend)/apply/[posting]/page";
 
 jest.mock("@/shared/lib/server", () => ({
   isRecruitmentPreviewEnabled: async () => true,
-  evaluateFlag: jest.fn(async (name: string) => name === "MISTMatch"),
+
 }));
 const mockSession = jest.fn();
 jest.mock("@/shared/lib/client", () => ({ useUser: () => mockSession() }));
@@ -55,8 +55,8 @@ const response = (data: unknown, status = 200) => ({
   ok: status === 200,
   json: async () => data,
 });
-const page = (posting?: string | string[]) =>
-  ApplyPage({ searchParams: Promise.resolve({ posting }) });
+const page = (posting?: string) =>
+  posting ? PostingPage({ params: Promise.resolve({ posting }) }) : ApplyPage();
 const save = () =>
   fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
 
@@ -76,13 +76,12 @@ beforeEach(() => {
 
 it("offers deep links for open roles and hands off only to the requested application", async () => {
   const { container, rerender } = render(await page());
-  expect(evaluateFlag).toHaveBeenCalledWith("MISTMatch");
   expect(
     await screen.findByRole("link", { name: /research assistant/i }),
-  ).toHaveAttribute("href", "/apply?posting=" + role.id);
+  ).toHaveAttribute("href", "/apply/" + role.id);
   expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
     "href",
-    "/apply?posting=" + other.id,
+    "/apply/" + other.id,
   );
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 
@@ -142,7 +141,7 @@ it("removes the destination when the selected role closes and offers another ope
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
       "href",
-      "/apply?posting=" + other.id,
+      "/apply/" + other.id,
     );
   } finally {
     jest.useRealTimers();

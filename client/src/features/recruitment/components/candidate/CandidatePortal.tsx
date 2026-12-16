@@ -148,7 +148,7 @@ function OpenRoles({ postingId }: { postingId?: string }) {
                 {roles.map((role) => (
                   <li key={role.id}>
                     <Link
-                      href={"/apply?posting=" + encodeURIComponent(role.id)}
+                      href={"/apply/" + encodeURIComponent(role.id)}
                       className="ui-focus block py-4 hover:text-secondary"
                     >
                       <span className="block text-xl font-semibold underline underline-offset-4">

@@ -306,9 +306,13 @@ it("sends independent current grants to the staff query and rejects revoked or m
   expect(http).toHaveBeenCalledTimes(1);
 });
 
-it("keeps staff reads and writes behind the preview gate even with active grants", async () => {
+it("keeps recruitment reads and writes behind the preview gate even with active grants", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(false);
   jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  expect((await getProfile()).status).toBe(404);
+  expect((await patchProfile(request("PATCH", { phone: "" }))).status).toBe(404);
+  expect((await listPostings()).status).toBe(404);
+  expect((await readPosting(request("GET"), ctx)).status).toBe(404);
   expect((await listPositions(request("GET"))).status).toBe(404);
   expect((await createPosting(request("POST", creation))).status).toBe(404);
   expect((await patchPosting(request("PATCH", { status: "closed" }), ctx)).status).toBe(404);

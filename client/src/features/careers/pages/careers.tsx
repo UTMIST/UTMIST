@@ -15,7 +15,7 @@ import {
   readCareersPage,
 } from "@/features/careers/lib/careers-page";
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
-import { isWebRedesignEnabled } from "@/shared/lib/server";
+import { isRecruitmentPreviewEnabled, isWebRedesignEnabled } from "@/shared/lib/server";
 import {
   Button, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
@@ -54,10 +54,11 @@ function PositionList({ positions, closed = false }: { positions: CareerListing[
 }
 
 export default async function CareersPage() {
-  if (!(await isWebRedesignEnabled())) return <LegacyCareersPage />;
+  const recruitment = await isRecruitmentPreviewEnabled();
+  if (!recruitment && !(await isWebRedesignEnabled())) return <LegacyCareersPage />;
 
   const content = await readCareersPage();
-  const listings = await readCareerListings(content.careerListings);
+  const listings = await readCareerListings(content.careerListings, recruitment);
   const { open, closed } = listings ?? { open: [], closed: [] };
   const { academics, other } = Object.groupBy(open, ({ department }) =>
     department === "Academics" ? "academics" : "other"

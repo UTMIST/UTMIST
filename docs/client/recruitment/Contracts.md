@@ -158,8 +158,9 @@ client bound to the request.
 
 The [database preview](../flags.md#recruitment-preview) uses Supabase for
 `/careers` openings, `/apply` profiles and postings, and `/applicants/positions`.
-With only `Web-Redesign` enabled, `/apply` shows a sample. With the redesign
-disabled or in production, `/apply` shows the legacy form.
+All recruitment endpoints listed below require `MISTMatch` in development
+or Preview. With only `Web-Redesign` enabled, `/apply` shows a sample.
+With both flags off or in production, `/apply` shows the legacy form.
 
 Application persistence and the end-to-end UI switch are tracked in
 [#380](https://github.com/UTMIST/UTMIST/issues/380)
