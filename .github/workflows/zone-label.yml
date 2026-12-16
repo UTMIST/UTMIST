@@ -1,20 +1,126 @@
-name: Label PR zone
+name: Label PR size and zone
 
+# Keep writes on the default branch. Read PR metadata from GitHub only,
+# never from a PR checkout or an artifact produced by the triggering run.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [PR label events]
+    types: [completed]
+  # Conflicts can prevent a PR run entirely, and forks may await approval.
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 
-permissions:
-  pull-requests: write
-  contents: read
+permissions: {}
 
 jobs:
-  label-zone:
+  resolve:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       (github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.conclusion == 'action_required'))
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      numbers: ${{ steps.prs.outputs.result }}
     steps:
-      - uses: actions/labeler@v7
+      - name: Find open PRs to label
+        id: prs
+        uses: actions/github-script@v9
         with:
-          # Never strip manually-applied zone labels: with sync-labels on,
-          # a maintainer's hand-applied label is removed on the next push
-          # if the PR's changed files match no glob for it.
+          script: |
+            const options = { ...context.repo, state: 'open', per_page: 100 };
+            if (context.eventName === 'schedule') {
+              // Start at the last successful sweep's creation time so delayed
+              // runs and pushes during that sweep don't leave a gap.
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'zone-label.yml',
+                event: 'schedule', status: 'success', per_page: 1,
+              });
+              const previous = data.workflow_runs[0];
+              const prs = await github.paginate(github.rest.pulls.list, options);
+              return prs
+                .filter(pr => !previous || pr.updated_at >= previous.created_at)
+                .map(pr => pr.number);
+            }
+
+            // Fork runs may have an empty workflow_run.pull_requests array.
+            const { head_repository, head_branch } = context.payload.workflow_run;
+            if (!head_repository?.owner?.login || !head_branch) return [];
+            const prs = await github.paginate(github.rest.pulls.list, {
+              ...options,
+              head: `${head_repository.owner.login}:${head_branch}`,
+            });
+            return prs
+              .filter(pr => pr.head.repo?.id === head_repository.id && pr.head.ref === head_branch)
+              .map(pr => pr.number);
+
+  label:
+    needs: resolve
+    if: needs.resolve.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.resolve.outputs.numbers) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: pr-labels-${{ matrix.pr }}
+      cancel-in-progress: false
+    steps:
+      - name: Label PR size
+        id: size
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ matrix.pr }}
+        with:
+          script: |
+            // Another push or a close may have happened while this run waited.
+            const issue_number = Number(process.env.PR_NUMBER);
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: issue_number,
+            });
+            core.setOutput("open", pr.state === "open");
+            if (pr.state !== "open") return;
+            const changed = pr.additions + pr.deletions;
+
+            const labels = [
+              { name: "size/xs", max: 10 },
+              { name: "size/s", max: 50 },
+              { name: "size/m", max: 200 },
+              { name: "size/l", max: 500 },
+              { name: "size/xl", max: Infinity },
+            ];
+
+            const newLabel = labels.find(label => changed <= label.max).name;
+            const currentLabels = pr.labels.map(label => label.name);
+
+            for (const { name } of labels) {
+              if (name === newLabel || !currentLabels.includes(name)) continue;
+              try {
+                await github.rest.issues.removeLabel({ ...context.repo, issue_number, name });
+              } catch (error) {
+                // The stale label may already have been removed.
+                if (error.status !== 404) throw error;
+              }
+            }
+
+            if (!currentLabels.includes(newLabel)) {
+              await github.rest.issues.addLabels({
+                ...context.repo, issue_number, labels: [newLabel],
+              });
+            }
+
+      - name: Label PR zone
+        if: ${{ !cancelled() && steps.size.outputs.open == 'true' }}
+        uses: actions/labeler@v7
+        with:
+          pr-number: ${{ matrix.pr }}
+          # Never strip manually-applied zone labels: with sync-labels on, a
+          # maintainer's hand-applied label is removed on the next push if the
+          # PR's changed files match no glob for it.
           sync-labels: false

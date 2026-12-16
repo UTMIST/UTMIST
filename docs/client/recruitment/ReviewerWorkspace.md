@@ -6,28 +6,50 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-Both pages call `requireAdmin("review")` on the server.
+The queue, applicant detail and Positions pages call `requireAdmin("review")`
+on the server before checking [the recruitment preview flag](../flags.md#recruitment-preview).
+The guard requires a current Misty review grant. Without one, it redirects to
+`/auth`. Authorized reviewers receive a 404 when the preview is off.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
+- `client/src/features/recruitment/pages/positions.tsx`
 
-The server filters synthetic reviewers by Misty's granted department UUIDs
-before resolving the reviewer URL parameter. No matching fixture returns an
-empty state. In isolated tests use `00000000-0000-4000-8000-000000000101`
-for Engineering and `00000000-0000-4000-8000-000000000102` for Academics.
-Live grants must use the website's actual department UUIDs.
+The server keeps only synthetic reviewers whose departments are all covered
+by the review grant. The `reviewer` parameter can select only from this list.
+An unknown or unauthorized ID selects the first permitted reviewer. An empty
+list shows an empty state. The `posting` parameter narrows the selected queue.
+
+Use these synthetic department IDs in isolated tests. Live grants use the
+website's actual department UUIDs.
+
+| Department | Fixture UUID |
+| --- | --- |
+| Engineering | `00000000-0000-4000-8000-000000000101` |
+| Academics | `00000000-0000-4000-8000-000000000102` |
+| Content | `00000000-0000-4000-8000-000000000103` |
 
 The fixture adapter enforces its reviewer limits through
 `RecruitmentAdapter` (`listReviewerApplications`, `getReviewerApplication`,
 `transitionApplication`, `addReviewerNote`). Feature flags never grant data
 access.
 
+All three routes use in-memory data. Detail links and return links preserve
+the selected synthetic reviewer. Year filters accept
+stored member values and fixture labels.
+
 ## Structure
 
 - `client/src/features/recruitment/components/ApplicantsPageClient.tsx` —
   department-scoped reviewer queue supporting search (candidate name, email,
-  posting), `ApplicationStage` filtering, posting filtering, preview reviewer
-  switching, and loading/empty/error states.
+  posting), stage, department and posting filters,
+  and loading/empty/error states. Year, program and résumé presence narrow
+  the returned rows locally.
+- `components/reviewer/ReviewerTable.tsx` — renders one stage group with
+  submission timestamps in UTC, résumé status, inline stage changes and
+  full application links. Each group sorts by submission date, oldest first
+  by default. Successful transitions reload the scoped results. Failed changes
+  leave the stage in place and show the error beside the control.
 - `client/src/features/recruitment/components/ApplicantProfileClient.tsx` —
   loads a single `ReviewerApplicationView` by application ID and wires stage
   transitions and note creation to `RecruitmentAdapter`.
@@ -38,6 +60,26 @@ access.
 - `client/src/features/recruitment/components/reviewer/StageBadge.tsx` and
   `reviewer-utils.ts` — stage labels/styles, allowed reviewer transitions,
   error formatting, and the default in-memory fixture adapter.
+
+## Positions
+
+`/applicants/positions` uses the same reviewer scope and in-memory adapter as
+the applicant queue. The Applications and Positions switch sits below the
+shared site navbar. Both views use the Applications sidebar layout and the
+Positions summary cards through `ReviewerWorkspace`. The desktop sidebar begins
+directly under the navbar. The workspace shares heading and section spacing,
+and `ReviewerTableGroup` aligns group headings, row spacing, and review links.
+The Positions table filters by department, position, status, applicant
+presence and close date. Its View links open the queue filtered to that
+position and reviewer.
+
+Open postings closing within 30 days are grouped under Scheduled to close.
+The server checks `getAdminUser("managePostings")` separately for the same
+user. Creating positions, changing status and editing deadlines require
+both review and management grants for that department. Other reviewed
+departments remain read-only. Changes affect only the browser's in-memory
+catalog, which the candidate form reads when it opens. Dates use UTC.
+Reloading the browser resets the changes.
 
 ## Contract decisions
 
@@ -51,14 +93,35 @@ access.
 
 ## Fixture preview and live integration
 
-When no `adapter` prop is supplied, both views share a lazily-initialized
+By default, the queue, detail and Positions views share a lazily initialized
 `createFixtureRecruitmentAdapter` pinned to `2026-11-01T15:00:00.000Z` so
 stage changes and notes made in the detail view stay visible when returning to
 `/applicants`. Unit tests inject isolated fixture adapters via props.
 
-Because all reviewer reads and writes go through `RecruitmentAdapter`, live
-database integration (department-scoped applicant queries, reviewer note
-persistence, stage transitions, and signed resume links — tracked in the
-downstream W1 live-integration tasks under epic
-[#274](https://github.com/UTMIST/UTMIST/issues/274)) can swap in a live
-adapter without rewriting these UI components.
+To test department isolation, use a synthetic account with review grants
+for two fixture departments. The queue selector shows the permitted reviewers.
+Switching reviewers updates the department description and clears all filters.
+With a single permitted reviewer the queue hides the selector.
+
+The queue and detail views use `RecruitmentAdapter` for applicant operations.
+Positions uses additional fixture methods for posting edits and counts.
+Live integration under [#274](https://github.com/UTMIST/UTMIST/issues/274)
+must check grants and scope each query on the server, including counts,
+notes, stage changes and résumé links. The browser's fixture selection
+cannot authorize a live request.
+
+## Visual reference
+
+The [desktop](../assets/recruitment/reviewer-desktop.png) and
+[mobile](../assets/recruitment/reviewer-mobile.png) design references show the
+reviewer layout before typography was aligned with the shared site styles.
+
+The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, stage-grouped tables, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; rows stack into cards on narrow screens. Only stages represented in the filtered response appear, with counts derived from that same response. Applicant detail uses the same typography and card treatment, preserving its stage and note controls. Shared palette tokens live in `components/recruitment-theme.ts`.
+
+Summary counts describe the currently loaded, department-scoped results; the total becomes “Matching applications” when filters apply. Loading and failed requests show a dash instead of a misleading count. Interview counts include scheduled and completed interviews. These are computed locally from the adapter response, with no additional database access.
+
+The frontend layout supplies the shared navbar. The queue uses the public
+site's Instrument Sans, section headings, and muted text for secondary
+information. The adapter provides résumé timestamps but no file URLs, membership status
+or portfolio links. The sidebar and table use only available fields. The
+original icons and moon artwork live under `client/public/recruitment/`.

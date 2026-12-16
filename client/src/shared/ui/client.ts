@@ -6,6 +6,7 @@
 // (import from "@/shared/ui") so server pages never trace this graph.
 export * from "./select";
 export * from "./dropdown";
+export * from "./web-redesign-provider";
 
 export { default as Navbar } from "./navbar";
 export { HideOnEigenAI } from "./hide-on-eigenai";

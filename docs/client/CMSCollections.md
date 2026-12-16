@@ -17,7 +17,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/assets/projects.json` | `/projects` | `projects`; listing configuration in `pages` (`projects`) | Content |
 | `src/assets/posts.json` | `/blog` | `posts`; featured/listing configuration in `pages` (`blog`) | Content |
 | `src/features/public-site/pages/startups.tsx` | `/startups` | `startups`, `partners`, and `pages` (`startups`) | Content |
-| `src/assets/careers.json`, `src/features/careers/pages/careers.tsx` | `/careers` | `careers` and listing configuration in `pages` (`careers`) | Careers |
+| `src/assets/careers.json` and `src/features/careers/lib/careers-content.ts` (static defaults) | `/careers` | `pages` (`careers` introduction, FAQ, and ordered listing relationship) and `careers` | Careers |
 | `src/features/events/api/events.ts`, `src/features/events/pages/events.tsx` | `/events` | `events` and listing configuration in `pages` (`events`) | Events |
 | `src/features/public-site/data/ai2.tsx`, `src/features/public-site/pages/ai2.tsx` | `/ai2` | `pages` (`ai2`), `people`, `partners`, and related `events` | Website |
 | `src/features/public-site/data/eigenai-redesign.ts`, `src/assets/photos/eigenai-2026/**` | `/eigenai` | `pages` (`eigenai`), `events`, `people`, `partners`, and `media` | Website |
@@ -25,7 +25,6 @@ area responsible for the record, not a code owner or access-control role.
 | `src/shared/ui/navbar.tsx`, `footer.tsx` | Site-wide layout | `site-settings` global | Website |
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
-| `content-sections` | No current Home reads | Legacy impact content retained for import | Infrastructure |
 
 `eigenai-speakers.json` is not imported by a current page and is therefore not
 seeded. Wishlist papers, podcasts, hosted article bodies, and individual
@@ -39,19 +38,17 @@ the collection](Payload.md#editor-permissions) to read drafts or write.
 
 | Slug | Stable identity | Fields and relationships |
 | --- | --- | --- |
-| `pages` | `slug`, one record per fixed `template` | Title, introduction, FAQ, SEO metadata, sponsorship packages, and ordered selections of events, projects, posts, careers, startups, partners, and people |
+| `pages` | `slug`, one record per fixed `template` | Title, page-specific content, SEO metadata, sponsorship packages, and people selections |
 | `events` | `slug` | Kind, summary, machine dates or a legacy display date, venue, registration and card destination links, instructor, tags, learning goals, resources, schedule; speaker role and sponsor tier stay on the relationship |
 | `projects` | `slug` | Name, description, category, image, repository URL, destination URL |
 | `posts` | external URL and `slug` | External article title, author byline, publication date, image; no hosted body |
-| `partners` | `slug` | Organization name, website, logo, **Show on Home**; tiers and placement stay on page/event relationships |
+| `partners` | `slug` | Organization name, website, logo, **Show on Home**; event sponsorship tiers stay on event relationships |
 | `people` | `slug` | Public name, bio, photo, profile URL; team/event roles stay on relationships |
 | `careers` | `slug` | Title, department, division, description, application URL, open/close dates; no applicant fields |
 | `startups` | `slug` | Name, description, logo, website; no individual route |
 | `media` | unique `source` | Title, image/document kind, repository path or HTTPS URL, image alt text |
 | `site-settings` | one global | Contact email, navigation, social links, footer text |
 
-Editors with the `content-sections` role see the transitional Content Sections
-collection under **Operations**.
 
 ## Media and document rules
 
@@ -90,12 +87,17 @@ backup before reconciling that database.
 
 The seed imports the public JSON/TypeScript data listed in
 `src/cms/seed-data.ts`. It creates published records only when their stable key
-is absent. Re-running it reports existing records and never overwrites editor
-changes. It does not delete records and never reads `applicants.json`.
+is absent. Re-running it reports existing records and preserves editor changes.
+The Careers page gets one guarded legacy-seed backfill. It applies only when
+the current published page and its sole published version both match the
+original Careers seed content, with no linked roles or later edits. Timestamps
+alone do not establish seed provenance. The backfill updates the introduction
+and links the seeded roles; it does not delete records or read
+`applicants.json`.
 
 The [general seed](../../client/src/cms/seed-public-content.ts) imports
-shared records, page introductions, featured event relationships, the legacy
-`home-impact` section and site settings. The [Home import](../../client/src/cms/seeds/seed-home.ts)
+shared records, page introductions, featured events, Careers listings,
+Academics content and site settings. The [Home import](../../client/src/cms/seeds/seed-home.ts)
 creates the eight Home sections, including the FAQ, as a draft. Publishing
 that draft is a separate editorial step.
 

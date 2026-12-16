@@ -14,8 +14,8 @@ for consistent reading width and gutters.
 `variant="plain"` (default) and `variant="tinted"` are the only appearances.
 Tinted sections add a soft accent surface and block borders. `contentClassName`
 sets inner layout; `className` applies to the outer section. Pass its ID and
-accessible heading association through normal section attributes. The hero
-retains its specialized full-height layout. About composes `ContentContainer`
+accessible heading association through normal section attributes. [PublicSiteHero](PublicSiteHero.md)
+owns the standard and immersive introductions. About composes `ContentContainer`
 and its mission band directly while using the shared spacing token.
 
 Each section contributes half the shared gap as top and bottom padding, so

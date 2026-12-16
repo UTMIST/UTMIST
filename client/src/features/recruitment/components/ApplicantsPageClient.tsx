@@ -1,31 +1,53 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
+import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
+import { Input, NativeSelect } from "@/shared/ui";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
+  type DepartmentId,
   type PostingId,
   type RecruitmentAdapter,
   type ReviewerApplicationView,
   type ReviewerId,
   type ReviewerProfile,
 } from "@/features/recruitment/types";
-import { StageBadge } from "@/features/recruitment/components/reviewer/StageBadge";
+import { ReviewerTable } from "./reviewer/ReviewerTable";
+import {
+  ReviewerFilters,
+  ReviewerWorkspace,
+  reviewerFilterGroup as group,
+  reviewerFilterSelect as filterSelect,
+} from "./reviewer/ReviewerWorkspace";
 import {
   APPLICATION_STAGE_LABELS,
   DEFAULT_FIXTURE_REVIEWER_ID,
   describeReviewerError,
-  formatReviewerDateTime,
   getDefaultReviewerFixtureAdapter,
   getReviewerDepartmentNames,
+  recruitmentReviewers,
 } from "@/features/recruitment/components/reviewer/reviewer-utils";
+
+const emptyFilters = {
+  search: "",
+  stage: "all" as ApplicationStage | "all",
+  posting: "all" as PostingId | "all",
+  department: "all" as DepartmentId | "all",
+  years: [] as string[],
+  program: "",
+  hasResume: false,
+};
+
+const control =
+  "ui-focus mt-1 block h-10 w-full rounded-full border border-[var(--recruitment-border)] bg-white px-3 text-base font-normal leading-relaxed text-muted-foreground shadow-none";
 
 export interface ApplicantsPageClientProps {
   adapter?: RecruitmentAdapter;
   reviewerId?: ReviewerId;
   initialReviewerId?: ReviewerId;
+  initialPostingId?: PostingId;
+  showReviewerSwitcher?: boolean;
   reviewers?: readonly ReviewerProfile[];
 }
 
@@ -33,7 +55,9 @@ export default function ApplicantsPageClient({
   adapter,
   reviewerId,
   initialReviewerId,
-  reviewers = recruitmentFixtureSeed.reviewers,
+  initialPostingId,
+  showReviewerSwitcher = false,
+  reviewers = recruitmentReviewers,
 }: ApplicantsPageClientProps) {
   const resolvedAdapter = useMemo(
     () => adapter ?? getDefaultReviewerFixtureAdapter(),
@@ -41,26 +65,24 @@ export default function ApplicantsPageClient({
   );
 
   const [activeReviewerId, setActiveReviewerId] = useState<ReviewerId>(
-    reviewerId ?? initialReviewerId ?? reviewers[0]?.id ?? DEFAULT_FIXTURE_REVIEWER_ID,
+    reviewerId ??
+      initialReviewerId ??
+      reviewers[0]?.id ??
+      DEFAULT_FIXTURE_REVIEWER_ID,
   );
-  const [searchInput, setSearchInput] = useState("");
-  const [stageInput, setStageInput] = useState<ApplicationStage | "all">("all");
-  const [postingInput, setPostingInput] = useState<PostingId | "all">("all");
-
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [appliedStage, setAppliedStage] = useState<ApplicationStage | "all">(
-    "all",
-  );
-  const [appliedPostingId, setAppliedPostingId] = useState<PostingId | "all">(
-    "all",
-  );
+  const [draft, setDraft] = useState<typeof emptyFilters>(() => ({
+    ...emptyFilters,
+    posting: initialPostingId ?? "all",
+  }));
+  const [filters, setFilters] = useState(draft);
+  const [oldestFirst, setOldestFirst] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const [applications, setApplications] = useState<
-    readonly ReviewerApplicationView[]
-  >([]);
+  const [results, setResults] = useState<readonly ReviewerApplicationView[]>(
+    [],
+  );
   const [knownPostings, setKnownPostings] = useState<
-    readonly { id: PostingId; title: string }[]
+    readonly { id: PostingId; title: string; departmentId: DepartmentId }[]
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -81,33 +103,35 @@ export default function ApplicantsPageClient({
       try {
         const results = await resolvedAdapter.listReviewerApplications({
           reviewerId: activeReviewerId,
-          search: appliedSearch.trim() || undefined,
-          stages: appliedStage === "all" ? undefined : [appliedStage],
-          postingId: appliedPostingId === "all" ? undefined : appliedPostingId,
+          departmentId:
+            filters.department === "all" ? undefined : filters.department,
+          search: filters.search.trim() || undefined,
+          stages: filters.stage === "all" ? undefined : [filters.stage],
+          postingId: filters.posting === "all" ? undefined : filters.posting,
         });
 
         if (!active) {
           return;
         }
-        setApplications(results);
+        const scopedPostings = adapter ? [] : getDefaultReviewerFixtureAdapter().listReviewerPostings(activeReviewerId);
+        setResults(results);
         setKnownPostings((prev) => {
-          const byId = new Map<PostingId, string>(
-            prev.map((posting) => [posting.id, posting.title]),
-          );
-          for (const view of results) {
-            byId.set(view.posting.id, view.posting.title);
+          const byId = new Map(prev.map((posting) => [posting.id, posting]));
+          for (const { posting } of [...scopedPostings, ...results]) {
+            byId.set(posting.id, {
+              id: posting.id,
+              title: posting.title,
+              departmentId: posting.department.id,
+            });
           }
-          return Array.from(byId.entries()).map(([id, title]) => ({
-            id,
-            title,
-          }));
+          return Array.from(byId.values());
         });
         setLoadError(null);
       } catch (error) {
         if (!active) {
           return;
         }
-        setApplications([]);
+        setResults([]);
         setLoadError(describeReviewerError(error).message);
       } finally {
         if (active) {
@@ -121,66 +145,58 @@ export default function ApplicantsPageClient({
     return () => {
       active = false;
     };
-  }, [
-    resolvedAdapter,
-    activeReviewerId,
-    appliedSearch,
-    appliedStage,
-    appliedPostingId,
-    reloadNonce,
-  ]);
+  }, [adapter, resolvedAdapter, activeReviewerId, filters, reloadNonce]);
 
-  const hasActiveFilters =
-    Boolean(appliedSearch.trim()) ||
-    appliedStage !== "all" ||
-    appliedPostingId !== "all";
+  const hasActiveFilters = Boolean(
+    filters.search.trim() ||
+    filters.program.trim() ||
+    filters.years.length ||
+    filters.hasResume ||
+    filters.stage !== "all" ||
+    filters.posting !== "all" ||
+    filters.department !== "all",
+  );
+  const applications = useMemo(() => {
+    const program = filters.program.trim().toLowerCase();
+    return results
+      .filter(
+        ({ candidate }) =>
+          (!filters.years.length ||
+            filters.years.includes(normalizedYear(candidate.year))) &&
+          (!program ||
+            candidate.education?.fieldOfStudy
+              .toLowerCase()
+              .includes(program)) &&
+          (!filters.hasResume || candidate.resumeUploadedAt),
+      )
+      .sort(
+        (a, b) =>
+          (oldestFirst ? 1 : -1) *
+          (Date.parse(a.application.submittedAt) -
+            Date.parse(b.application.submittedAt)),
+      );
+  }, [results, filters, oldestFirst]);
 
-  const handleReviewerChange = (nextReviewerId: ReviewerId) => {
-    if (nextReviewerId === activeReviewerId) {
-      return;
-    }
-    setActiveReviewerId(nextReviewerId);
+  const handleReviewerChange = (nextReviewerId: string) => {
+    const nextReviewer = reviewers.find(({ id }) => id === nextReviewerId);
+    if (!nextReviewer || nextReviewer.id === activeReviewerId) return;
+    setActiveReviewerId(nextReviewer.id);
     setKnownPostings([]);
-    setPostingInput("all");
-    setAppliedPostingId("all");
+    setResults([]);
+    setDraft(emptyFilters);
+    setFilters(emptyFilters);
     setIsLoading(true);
     setLoadError(null);
   };
 
-  const handleApplyFilters = (e: React.FormEvent) => {
-    e.preventDefault();
-    const unchanged =
-      searchInput === appliedSearch &&
-      stageInput === appliedStage &&
-      postingInput === appliedPostingId;
-    if (unchanged && !loadError) {
-      return;
-    }
-    setIsLoading(true);
-    setLoadError(null);
-    setAppliedSearch(searchInput);
-    setAppliedStage(stageInput);
-    setAppliedPostingId(postingInput);
-    setReloadNonce((n) => n + 1);
+  const applyFilters = (next: typeof emptyFilters) => {
+    if (next === filters && !loadError) return;
+    setFilters(next);
+    handleRetry();
   };
-
   const handleResetFilters = () => {
-    const alreadyReset =
-      appliedSearch === "" &&
-      appliedStage === "all" &&
-      appliedPostingId === "all";
-    setSearchInput("");
-    setStageInput("all");
-    setPostingInput("all");
-    if (alreadyReset && !loadError) {
-      return;
-    }
-    setIsLoading(true);
-    setLoadError(null);
-    setAppliedSearch("");
-    setAppliedStage("all");
-    setAppliedPostingId("all");
-    setReloadNonce((n) => n + 1);
+    setDraft(emptyFilters);
+    applyFilters(emptyFilters);
   };
 
   const handleRetry = () => {
@@ -189,152 +205,218 @@ export default function ApplicantsPageClient({
     setReloadNonce((n) => n + 1);
   };
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
-            Reviewer queue · Fixture data
-          </span>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Applicants Dashboard
-          </h1>
-          <p className="text-sm text-[var(--muted-foreground)]">
-            {activeReviewer ? (
-              <>
-                Reviewing as{" "}
-                <span className="font-semibold text-gray-900">
-                  {activeReviewer.name}
-                </span>{" "}
-                — Department scope:{" "}
-                <span className="font-semibold text-gray-900">
-                  {departmentNames.join(", ")}
-                </span>
-              </>
-            ) : (
-              "Department-scoped reviewer queue"
-            )}
-          </p>
-        </div>
+  const metrics = [
+    {
+      label: hasActiveFilters ? "Matching applications" : "Total applications",
+      value: applications.length,
+    },
+    {
+      label: "Interview",
+      value: applications.filter(({ application }) =>
+        application.stage === ApplicationStage.InterviewScheduled ||
+        application.stage === ApplicationStage.Interviewed,
+      ).length,
+    },
+    {
+      label: "Accepted",
+      value: applications.filter(({ application }) => application.stage === ApplicationStage.Accepted).length,
+    },
+  ].map(({ label, value }) => ({ label, value: isLoading || loadError ? "—" : value }));
 
-        {reviewers.length > 1 && !reviewerId && (
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="reviewerScopeSelect"
-              className="text-xs font-medium text-[var(--muted-foreground)]"
-            >
-              Preview reviewer scope
+  return (
+    <ReviewerWorkspace
+      current="applications"
+      title="Applications"
+      summaryLabel="Application summary"
+      metrics={metrics}
+      sidebar={
+        <ReviewerFilters
+          onApply={() => applyFilters(draft)}
+          onReset={handleResetFilters}
+          reviewerScope={showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
+            <>
+              <label htmlFor="preview-reviewer">Reviewer scope</label>
+              <NativeSelect
+                id="preview-reviewer"
+                containerClassName="mt-1 block"
+                className={filterSelect}
+                aria-describedby="reviewer-departments"
+                value={activeReviewerId}
+                onChange={(e) => handleReviewerChange(e.target.value)}
+              >
+                {reviewers.map((reviewer) => (
+                  <option key={reviewer.id} value={reviewer.id}>
+                    {reviewer.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <p
+                id="reviewer-departments"
+                className="text-muted-foreground"
+              >
+                {departmentNames.join(", ")}
+              </p>
+            </>
+          )}
+        >
+          <div className={group}>
+            <h3>Department and position</h3>
+            <label className="block font-medium">
+              Department
+              <NativeSelect
+                containerClassName="mt-1 block"
+                className={filterSelect}
+                value={draft.department}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    department: event.target.value as DepartmentId | "all",
+                    posting: "all",
+                  })
+                }
+              >
+                <option value="all">Any department</option>
+                {activeReviewer?.departmentIds.map((id, i) => (
+                  <option key={id} value={id}>
+                    {departmentNames[i]}
+                  </option>
+                ))}
+              </NativeSelect>
             </label>
-            <select
-              id="reviewerScopeSelect"
-              value={activeReviewerId}
-              onChange={(e) =>
-                handleReviewerChange(e.target.value as ReviewerId)
+            <label className="block font-medium">
+              Position
+              <NativeSelect
+                id="postingFilter"
+                containerClassName="mt-1 block"
+                className={filterSelect + " scroll-mt-32"}
+                value={draft.posting}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    posting: event.target.value as PostingId | "all",
+                  })
+                }
+              >
+                <option value="all">Any position</option>
+                {knownPostings
+                  .filter(
+                    (p) =>
+                      draft.department === "all" ||
+                      p.departmentId === draft.department,
+                  )
+                  .map((posting) => (
+                    <option key={posting.id} value={posting.id}>
+                      {posting.title}
+                    </option>
+                  ))}
+              </NativeSelect>
+            </label>
+          </div>
+          <div className={group}>
+            <label htmlFor="reviewerSearch" className="block font-medium">
+              Search candidate or posting
+            </label>
+            <Input
+              id="reviewerSearch"
+              className={control}
+              placeholder="Name, email or position"
+              value={draft.search}
+              onChange={(event) =>
+                setDraft({ ...draft, search: event.target.value })
               }
-              className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+            />
+            <label className="block font-medium" htmlFor="stageFilter">
+              Stage
+            </label>
+            <NativeSelect
+              id="stageFilter"
+              containerClassName="mt-1 block"
+              className={filterSelect}
+              value={draft.stage}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  stage: event.target.value as ApplicationStage | "all",
+                })
+              }
             >
-              {reviewers.map((reviewer) => (
-                <option key={reviewer.id} value={reviewer.id}>
-                  {reviewer.name} (
-                  {getReviewerDepartmentNames(reviewer).join(", ")})
+              <option value="all">All stages</option>
+              {APPLICATION_STAGES.map((stage) => (
+                <option key={stage} value={stage}>
+                  {APPLICATION_STAGE_LABELS[stage]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
-        )}
-      </header>
-
-      {/* Filters */}
-      <form
-        onSubmit={handleApplyFilters}
-        className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm md:grid-cols-4"
-      >
-        <div className="md:col-span-2">
-          <label
-            htmlFor="reviewerSearch"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Search candidate or posting
-          </label>
-          <input
-            id="reviewerSearch"
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Filter by candidate name, email, or posting..."
-            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="stageFilter"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Stage
-          </label>
-          <select
-            id="stageFilter"
-            value={stageInput}
-            onChange={(e) =>
-              setStageInput(e.target.value as ApplicationStage | "all")
-            }
-            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
-          >
-            <option value="all">All stages</option>
-            {APPLICATION_STAGES.map((stage) => (
-              <option key={stage} value={stage}>
-                {APPLICATION_STAGE_LABELS[stage]}
-              </option>
+          <div role="group" aria-labelledby="filter-year" className={group}>
+            <h3 id="filter-year">
+              Year of study
+            </h3>
+            {YEAR_OPTIONS.map((year) => (
+              <label
+                key={year}
+                className="flex items-center gap-2.5 leading-[22px]"
+              >
+                <input
+                  type="checkbox"
+                  className="size-[18px] accent-[var(--recruitment-blue)]"
+                  checked={draft.years.includes(year)}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      years: event.target.checked
+                        ? [...draft.years, year]
+                        : draft.years.filter((y) => y !== year),
+                    })
+                  }
+                />
+                {YEAR_LABELS[year]}
+              </label>
             ))}
-          </select>
-        </div>
-
-        <div>
-          <label
-            htmlFor="postingFilter"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Posting
-          </label>
-          <select
-            id="postingFilter"
-            value={postingInput}
-            onChange={(e) =>
-              setPostingInput(e.target.value as PostingId | "all")
-            }
-            className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
-          >
-            <option value="all">All postings</option>
-            {knownPostings.map((posting) => (
-              <option key={posting.id} value={posting.id}>
-                {posting.title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-4">
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="rounded-lg border border-[var(--border)] bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-[var(--muted)]"
-            >
-              Reset filters
-            </button>
-          )}
-          <button
-            type="submit"
-            style={{ background: "var(--button-gradient)" }}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
-          >
-            Apply filters
-          </button>
-        </div>
-      </form>
-
-      {/* Error state */}
+          </div>
+          <div className={group}>
+            <h3>Academic background</h3>
+            <label htmlFor="filter-program" className="block font-medium">
+              Discipline / program
+            </label>
+            <Input
+              id="filter-program"
+              className={control}
+              value={draft.program}
+              placeholder="Search program responses"
+              onChange={(event) =>
+                setDraft({ ...draft, program: event.target.value })
+              }
+            />
+          </div>
+          <div className={group}>
+            <h3>Attachments</h3>
+            <label className="flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                className="size-[18px] accent-[var(--recruitment-blue)]"
+                checked={draft.hasResume}
+                onChange={(event) =>
+                  setDraft({ ...draft, hasResume: event.target.checked })
+                }
+              />
+              Has resume
+            </label>
+          </div>
+        </ReviewerFilters>
+      }
+      actions={
+        <NativeSelect
+          aria-label="Sort by submission date"
+          value={oldestFirst ? "oldest" : "newest"}
+          onChange={(e) => setOldestFirst(e.target.value === "oldest")}
+          className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
+        >
+          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest first</option>
+        </NativeSelect>
+      }
+    >
       {loadError && (
         <div
           role="alert"
@@ -351,91 +433,51 @@ export default function ApplicantsPageClient({
         </div>
       )}
 
-      {/* Results table */}
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-sm">
-        {isLoading ? (
-          <div
-            role="status"
-            className="p-8 text-center text-sm text-[var(--muted-foreground)]"
-          >
-            Loading applications...
-          </div>
-        ) : applications.length === 0 ? (
-          <div
-            role="status"
-            className="space-y-3 p-8 text-center text-sm text-[var(--muted-foreground)]"
-          >
-            <p>
-              {hasActiveFilters
-                ? "No applications match your current filters."
-                : "No applications found in your department queue."}
-            </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="rounded-lg border border-[var(--secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--secondary)] hover:bg-[var(--accent)]"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[var(--border)] text-left text-sm">
-              <thead className="bg-[var(--muted)] text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                <tr>
-                  <th className="px-5 py-3">Candidate</th>
-                  <th className="px-5 py-3">Posting &amp; Department</th>
-                  <th className="px-5 py-3">Stage</th>
-                  <th className="px-5 py-3">Notes</th>
-                  <th className="px-5 py-3">Updated</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)] bg-white">
-                {applications.map((view) => {
-                  const detailHref = `/applicants/${encodeURIComponent(view.application.id)}?reviewer=${encodeURIComponent(activeReviewerId)}`;
-                  return (
-                    <tr
-                      key={view.application.id}
-                      className="transition hover:bg-[var(--muted)]"
-                    >
-                      <td className="px-5 py-4">
-                        <Link
-                          href={detailHref}
-                          className="font-semibold text-[var(--secondary)] hover:underline"
-                        >
-                          {view.candidate.name}
-                        </Link>
-                        <div className="text-xs text-[var(--muted-foreground)]">
-                          {view.candidate.email}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="font-medium text-gray-900">
-                          {view.posting.title}
-                        </div>
-                        <div className="text-xs text-[var(--muted-foreground)]">
-                          {view.posting.department.name}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <StageBadge stage={view.application.stage} />
-                      </td>
-                      <td className="px-5 py-4 text-gray-700">
-                        {view.notes.length}
-                      </td>
-                      <td className="px-5 py-4 text-xs text-[var(--muted-foreground)]">
-                        {formatReviewerDateTime(view.application.updatedAt)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
+      {isLoading ? (
+        <div
+          role="status"
+          className="p-8 text-center text-sm text-muted-foreground"
+        >
+          Loading applications...
+        </div>
+      ) : applications.length === 0 ? (
+        <div
+          role="status"
+          className="space-y-3 p-8 text-center text-sm text-muted-foreground"
+        >
+          <p>
+            {hasActiveFilters
+              ? "No applications match your current filters."
+              : "No applications found in your department queue."}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="rounded-lg border border-[var(--secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--secondary)] hover:bg-[var(--accent)]"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        APPLICATION_STAGES.map((stage) => {
+          const stageApplications = applications.filter(
+            (view) => view.application.stage === stage,
+          );
+          if (!stageApplications.length) return null;
+          return (
+            <ReviewerTable
+              key={stage}
+              stage={stage}
+              rows={stageApplications}
+              adapter={resolvedAdapter}
+              reviewerId={activeReviewerId}
+              onChanged={handleRetry}
+            />
+          );
+        })
+      )}
+    </ReviewerWorkspace>
   );
 }

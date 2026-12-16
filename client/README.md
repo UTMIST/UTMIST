@@ -42,11 +42,11 @@ where the data is read.
 | --- | --- | --- |
 | Website profile | `requireUser()` | `getCurrentUser()` |
 | Applicant review | `requireAdmin("review")` | `getAdminUser("review")` |
-| Posting edits | — | `getAdminUser("managePostings")` |
+| Posting edits | Positions preview checks `getAdminUser("managePostings")` in addition to review access | `getAdminUser("managePostings")` |
 | Analytics | `requireAdmin("analytics")` | `getAdminUser("analytics")` |
 
-The component guards redirect to `/auth` on failure. The handler helpers
-return `null`, which the handler must handle before returning any data.
+The `require` guards redirect to `/auth` on failure. The `get` helpers
+return `null`. The Positions preview disables edits without management access.
 
 **Every staff surface exposing applicant data requires a current review grant
 for the applicant's department.** Enforce the grant on the server before

@@ -169,6 +169,7 @@ it("updates the existing Jobs row and preserves its identity", async () => {
   http.mockResolvedValueOnce(Response.json([{ id }]));
   const result = await patchPosting(request("PATCH", posting), ctx);
   expect(result.status).toBe(200);
+  expect(getAdminUser).toHaveBeenCalledWith("managePostings");
   const [url, init] = http.mock.calls[0];
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/edit_recruitment_posting");
   expect(init.method).toBe("POST");

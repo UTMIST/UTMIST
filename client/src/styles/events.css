@@ -43,8 +43,9 @@
 }
 
 .events-list-container {
-  max-height: 600px;
+  max-height: min(600px, 60dvh);
   overflow-y: auto;
+  overscroll-behavior-y: none;
   border: 2px solid var(--border);
   border-radius: 0.5rem;
   padding: 1rem;

@@ -1,0 +1,213 @@
+.careers-legacy .career-section {
+  display: flex;
+  width: min(80%, 1100px);
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: left;
+}
+
+.careers-legacy .career-card {
+  width: 700px;
+  margin: 0 1rem;
+  padding: 1rem 2rem;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  text-align: center;
+}
+
+.careers-legacy .career-card-title {
+  margin-bottom: 0.5rem;
+  background: var(--gradient-bl1);
+  background-clip: text;
+  font-family: var(--system-font);
+  font-size: 1.5rem;
+  font-weight: 700;
+  -webkit-text-fill-color: transparent;
+}
+
+.careers-legacy .career-card-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.careers-legacy .career-card-line {
+  width: 100%;
+  height: 1px;
+  margin: 1rem 0;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.careers-legacy .career-card-description {
+  padding-left: 1rem;
+  color: var(--foreground);
+  font-family: var(--system-font);
+  font-size: 0.85rem;
+  font-weight: 200;
+}
+
+.careers-legacy .open-positions-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px 0;
+  background: var(--background);
+}
+
+.careers-legacy .open-positions-title {
+  margin-bottom: 20px;
+  color: var(--foreground);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.careers-legacy .position-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.careers-legacy .position-info {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 3rem;
+}
+
+.careers-legacy .position-title {
+  color: var(--card-foreground);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.careers-legacy .position-details {
+  display: flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.careers-legacy .position-details .dot {
+  margin: 0 8px;
+  font-weight: 700;
+}
+
+.careers-legacy .apply-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 12px;
+  background: var(--gradient-b2);
+  background-position: 0% 50%;
+  background-size: 200% 200%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 4px 10px rgb(79 70 229 / 14%);
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.25s ease, filter 0.25s ease, background-position 0.35s ease;
+}
+
+.careers-legacy .apply-button:hover {
+  transform: translateY(-1px);
+  background-position: 100% 50%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%), 0 8px 18px rgb(79 70 229 / 18%);
+  filter: brightness(1.02);
+}
+
+@media (max-width: 900px) {
+  .careers-legacy .career-section {
+    width: 100%;
+    flex-direction: column;
+    padding: 1rem 0.5rem;
+  }
+
+  .careers-legacy .career-card {
+    width: 100%;
+    margin: 0 0 1rem;
+    padding: 1rem;
+  }
+
+  .careers-legacy .open-positions-container {
+    max-width: 100%;
+    padding: 10px 0.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .careers-legacy .hero-section {
+    padding: 2rem 0.5rem;
+  }
+
+  .careers-legacy .hero-title {
+    font-size: 2rem;
+  }
+
+  .careers-legacy .career-card-title {
+    font-size: 1.1rem;
+  }
+
+  .careers-legacy .career-card-description {
+    font-size: 0.95rem;
+  }
+
+  .careers-legacy .position-card {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .careers-legacy .position-info {
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-right: 0;
+  }
+
+  .careers-legacy .position-title {
+    font-size: 1rem;
+  }
+
+  .careers-legacy .position-details {
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+  }
+
+  .careers-legacy .apply-button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .careers-legacy .hero-title {
+    font-size: 1.3rem;
+  }
+
+  .careers-legacy .career-card-title {
+    font-size: 1rem;
+  }
+
+  .careers-legacy .open-positions-title {
+    font-size: 1.1rem;
+  }
+}

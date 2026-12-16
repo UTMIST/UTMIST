@@ -7,6 +7,7 @@
 @import "@fontsource/instrument-sans/latin-500-italic.css";
 @import "tailwindcss";
 @import "../shared/ui/primitives.css";
+@import "./overscroll.css";
 @tailwind utilities;
 
 :root {
@@ -36,6 +37,7 @@
   --focus-on-light: var(--secondary);
   --focus-on-dark: var(--brand-lilac);
   --ui-focus-color: var(--focus-on-light);
+  --ui-card-raised-shadow: 0 5px 16px color-mix(in srgb, var(--secondary) 8%, transparent);
   --ui-copy-color: var(--muted-foreground);
   --ui-accent-color: var(--secondary);
   --ui-transition-duration: 180ms;
@@ -107,10 +109,23 @@ html {
   font-size: 2.5rem;
 }
 
-body,
-html {
+html,
+body {
   width: 100%;
   overflow-x: hidden;
+}
+
+/* Clip keeps vertical scrolling on the page. Separate the fallback so it survives minification. */
+@supports (overflow-x: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Radix sets overscroll-behavior: contain while it locks the body. */
+html body[data-scroll-locked] {
+  overscroll-behavior-y: none;
 }
 
 .no-scrollbar {

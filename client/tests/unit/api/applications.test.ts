@@ -9,7 +9,7 @@ import { NextRequest } from 'next/server';
 const mockGetAdminUser = jest.fn();
 
 jest.mock('@/shared/lib/server', () => ({
-  getAdminUser: () => mockGetAdminUser(),
+  getAdminUser: (permission: string) => mockGetAdminUser(permission),
 }));
 
 jest.mock('@/assets/applicants.json', () => [
@@ -73,6 +73,7 @@ describe('GET /api/applications', () => {
     const res = await GET(request());
     const body = await res.json();
 
+    expect(mockGetAdminUser).toHaveBeenCalledWith('review');
     expect(res.status).toBe(200);
     expect(body.applications).toHaveLength(1);
     expect(body.total).toBe(1);

@@ -12,10 +12,10 @@ defaults Off and fails closed; refresh after changing its value. See
 | Source | Responsibility |
 | --- | --- |
 | `data/home-content.ts` | Legacy copy |
-| `data/home-events.ts` | Map event placements to card props and artwork |
-| `data/home-sponsors.ts` | Bundled logo mapping and legacy sponsor list |
-| `data/home-faq.ts` | Legacy FAQ entries from the static page data |
-| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) | Static fallback and initial CMS content |
+| `data/home-events.ts` | Event IDs, titles, descriptions, destinations, categories, and artwork |
+| `data/home-sponsors.ts` | Bundled logo mapping, destinations, and legacy sponsor list |
+| `data/home-faq.ts` | Questions and answers shared by both layouts |
+| [`data/home-page.json`](../../../client/src/features/public-site/data/home-page.json) and `data/sponsors.json` | Static fallback and initial CMS content |
 | `lib/home-page.ts` | Published page through the shared CMS policy |
 | `lib/home-impact.ts` | Legacy layout’s impact section from the same page |
 | `components/home-impact-tiles.tsx` | Linked statistic tiles in a dashboard frame cropped at the mission section |
@@ -60,7 +60,7 @@ Import primitives through `@/shared/ui` and interactive shell components through
 - Use each primitive's documented variant or tone props. Keep layout classes
   at call sites and visual treatments in the library.
 - `EigenAIEventArtwork` is shared with the Events page.
-- Event cards remain single links; FAQs use native `details`/`summary` elements.
+- Event cards are single links. FAQs use the shared [Disclosure](../components/Disclosure.md).
   Decorative tile icons and editor annotations are not separate interactive controls.
 
 ## Layout and interactions
@@ -90,8 +90,7 @@ words use 700 weight. FAQ questions use 16 / 18 / 18px at 500 weight.
 White sections use `--foreground`, `--muted-foreground`, and UTMIST's
 `--secondary` indigo (`#1e19b1`). Borders and soft accents derive from that
 indigo. Community text, selection handles, streams and toolbar accents share it.
-The hero uses the `home-dark` colour context: white text, softened white body
-copy and lilac labels. About's introduction and impact content use a white
+The shared dark hero uses white text, softened white body copy and lilac labels. About's introduction and impact content use a white
 surface, dark headings, muted body copy, indigo labels and light-tone CTAs.
 Below the impact dashboard, the mission uses `#15026a` purple in a full-width
 `home-mission` band with white text, lilac accents and a dark-tone CTA. Its palette
@@ -104,7 +103,7 @@ Section content is separated by `--ui-section-gap`: 56px on phones, 80px from
 640px, and 96px from 1024px. `Section` contributes half on each edge, avoiding
 doubled padding between neighbours. About's mission and impact blocks, both
 sides of the community statement use the same scale.
-The full-height hero keeps its own internal composition.
+The page supplies its statistics through the shared hero’s `aside` slot.
 
 Sections appear in this order: hero, About (white introduction, white impact
 dashboard, purple mission band), sponsors, events, startups, and FAQ. Each About block
@@ -113,8 +112,9 @@ uses `ContentContainer` to maintain the shared horizontal alignment.
 The blue hero fills at least `100svh`. The full University of Toronto Machine
 Intelligence Student Team name is the primary heading, with the club's scale
 claim above it. Statistics sit beside the centered copy on desktop and below it
-on smaller screens. `home-hero-background.tsx` configures the shared
-`FlutedGlassBackground`; `shared/lib/fluted-glass-renderer.ts` owns WebGL
+on smaller screens. [PublicSiteHero](../components/PublicSiteHero.md) uses
+the immersive variant with `FlutedGlassBackground`. The renderer in
+`shared/lib/fluted-glass-renderer.ts` owns WebGL
 resources for both the hero and redesigned footer. Three
 parallel diagonal light bands span the viewport and follow mouse/pen movement
 gently, retaining their spacing while the vertical ribs remain fixed. A dark

@@ -4,6 +4,7 @@ import {
   EigenAILambdaSymbol,
   EigenAILockup,
   EigenAIWordmark,
+  StatItem,
 } from "@/shared/ui";
 
 import { eigenAIContent } from "@/features/public-site/data/eigenai-redesign";
@@ -21,7 +22,6 @@ import {
   EigenAISectionHeading,
 } from "@/features/public-site/components/eigenai-section";
 import { EigenGlassSurface } from "@/features/public-site/components/eigenai-surfaces";
-import { StatItem } from "@/features/public-site/components/stats";
 import utmistWordmark from "@/assets/logos/utmist-wordmark-white.png";
 import discordLogo from "@/assets/logos/discord.svg";
 import githubLogo from "@/assets/logos/github.svg";

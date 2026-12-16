@@ -25,7 +25,6 @@ html:has(.home-redesign) { position: relative; }
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.home-redesign h1 { font-weight: 500; }
 
 /* Shared type roles keep every section on the same scale. */
 .home-redesign .home-card-heading {
@@ -47,6 +46,7 @@ html:has(.home-redesign) { position: relative; }
   @apply text-xs font-normal leading-4;
   color: var(--home-copy-color);
 }
+.home-redesign [data-public-site-hero],
 .home-dark {
   --home-copy-color: rgb(255 255 255 / 85%);
   --home-accent-color: var(--home-lilac);
@@ -64,37 +64,6 @@ html:has(.home-redesign) { position: relative; }
 .home-impact-number {
   @apply text-3xl font-medium leading-none tracking-[-0.04em] sm:text-4xl;
   font-variant-numeric: tabular-nums;
-}
-
-/* Entrance motion uses translate so it composes with existing hover transforms. */
-@media (prefers-reduced-motion: no-preference) {
-  .home-redesign { --home-reveal-distance: var(--home-reveal-mobile-distance); }
-  .home-redesign [data-home-reveal-state="waiting"] {
-    opacity: 0;
-    translate: 0 var(--home-reveal-distance);
-  }
-  .home-redesign [data-home-reveal-state="entering"] {
-    animation: home-scroll-reveal var(--home-reveal-duration) var(--home-motion-ease) var(--home-reveal-delay, 0ms) both;
-  }
-}
-@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .home-redesign { --home-reveal-distance: var(--home-reveal-desktop-distance); }
-}
-@keyframes home-scroll-reveal {
-  from { opacity: 0; translate: 0 var(--home-reveal-distance); }
-  to { opacity: 1; translate: 0 0; }
-}
-
-/* Both the live glass and fallback stop at the hero's edge. */
-.home-hero-backdrop:has(canvas[data-ready="true"]) > img { visibility: hidden; }
-
-/* Keep the reading area calm over both the live shader and its image fallback. */
-.home-hero-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: radial-gradient(ellipse at 50% 42%, rgb(0 0 0 / 45%), rgb(0 0 0 / 14%) 55%, transparent 80%);
 }
 
 .home-selection {
@@ -128,22 +97,6 @@ html:has(.home-redesign) { position: relative; }
 }
 .home-selection::before { left: -0.23em; top: -0.25em; }
 .home-selection::after { right: -0.23em; bottom: -0.25em; }
-
-.home-hero-canvas {
-  opacity: 0;
-}
-
-.home-hero-canvas[data-ready="true"] {
-  opacity: 1;
-}
-
-.home-hero-motion-toggle {
-  display: none;
-}
-
-.home-hero-backdrop:has(canvas[data-ready="true"]) + .home-hero-motion-toggle {
-  display: inline-flex;
-}
 
 .home-stat-number {
   color: var(--home-lilac);

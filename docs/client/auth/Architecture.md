@@ -46,6 +46,7 @@ role grants no access on its own. See [Misty setup](Misty.md) and
 | `/admin` | server component | `requireAdmin("analytics")` |
 | `GET /api/umami/overview` | route handler | `getAdminUser("analytics")` |
 | `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("review")` and a reviewer limited to granted departments |
+| `/applicants/positions` | server component | `requireAdmin("review")` for positions and applicant counts. Preview edits also require `getAdminUser("managePostings")` for the same user and department. |
 | `GET /api/applications` | route handler | `getAdminUser("review")`, filter by department before counts or pagination |
 | `PATCH /api/recruitment/postings/[id]` | route handler | `getAdminUser("managePostings")` and a [server-only database operation](../recruitment/Contracts.md#candidate-profiles-and-live-postings) |
 | `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields without persisting them. |
