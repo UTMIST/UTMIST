@@ -35,9 +35,9 @@ export function ReviewerWorkspace({
       data-ui-tone="light"
       className={"reviewer-workspace mx-auto grid max-w-[1440px] grid-cols-1 font-eigen-body lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] " + reviewerNavOffset}
     >
-      <div className="min-w-0 space-y-5 px-5 pt-4 lg:col-start-2 lg:row-start-1 lg:px-9 xl:px-[68px]">
+      <div className="min-w-0 space-y-5 px-5 pt-4 lg:col-start-2 lg:row-start-1 lg:px-9 xl:overflow-x-clip xl:px-[68px] xl:pb-16">
         <ReviewerWorkspaceNav current={current} className="flex w-fit" />
-        <section aria-label={summaryLabel} className="relative grid grid-cols-3 gap-2 sm:gap-4 xl:pb-16">
+        <section aria-label={summaryLabel} className="relative grid grid-cols-3 gap-2 sm:gap-4">
           {metrics.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-white p-3 sm:p-5">
               <p className="flex items-center gap-2 text-sm font-medium leading-5 text-muted-foreground wrap-anywhere">
@@ -49,14 +49,14 @@ export function ReviewerWorkspace({
           ))}
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute right-0 bottom-0 hidden overflow-hidden rounded-full xl:block ${isApplications ? "h-[157px] w-[149px] rotate-20" : "size-28"}`}
+            className={`pointer-events-none absolute right-0 bottom-0 hidden translate-x-1/2 translate-y-1/2 overflow-hidden rounded-full xl:block ${isApplications ? "h-[157px] w-[149px] rotate-20" : "size-[152px]"}`}
           >
             {/* The two Misty drawings occupy different regions of the same image. */}
             <Image
               src="/recruitment/misty-moon.png"
               width={3225}
               height={2306}
-              sizes={isApplications ? "551px" : "458px"}
+              sizes={isApplications ? "551px" : "621px"}
               alt=""
               className={`absolute max-w-none ${isApplications ? "top-[-91.38%] left-[-106.3%] h-[251.7%] w-[369.68%]" : "top-[-120.81%] left-[-320.74%] h-[278.08%] w-[408.43%]"}`}
             />
