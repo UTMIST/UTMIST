@@ -31,8 +31,9 @@ email and password authentication with cookie-backed sessions.
 2. **Server guards.** Import the [guards](../../../client/src/shared/lib/auth/guards.ts)
    from `@/shared/lib/server`. `requireUser()` and `getCurrentUser()` load the
    signed-in profile. Staff guards require an explicit permission and check a
-   fresh Misty response against the same user ID and pinned issuer. The page
-   guard redirects to `/auth` on denial. The handler helper returns `null`.
+   fresh Misty response against the same user ID and pinned issuer. `requireAdmin()`
+   redirects to `/auth` on denial. `getAdminUser()` returns `null`. Positions
+   displays access guidance to signed-in members without returning staff data.
 
 ## Adopted per-surface protection standard
 
@@ -46,7 +47,7 @@ role grants no access on its own. See [Misty setup](Misty.md) and
 | `/admin` | server component | `requireAdmin("analytics")` |
 | `GET /api/umami/overview` | route handler | `getAdminUser("analytics")` |
 | `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("review")` and a reviewer limited to granted departments |
-| `/applicants/positions` | server component | `getAdminUser("managePostings")` or `requireAdmin("review")` for the shell. |
+| `/applicants/positions` | server component | `getPositionsAccess()` checks the current account and accepts either a posting or a review grant for the shell. |
 | `GET /api/recruitment/positions` | route handler | `getAdminUser("review")` for counts, review or management for the department’s jobs |
 | `POST /api/recruitment/postings` | route handler | Same origin and `getAdminUser("managePostings")` for the destination |
 | `GET /api/applications` | route handler | `getAdminUser("review")`, filter by department before counts or pagination |

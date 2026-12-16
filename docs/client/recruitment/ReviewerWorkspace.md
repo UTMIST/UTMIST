@@ -7,8 +7,8 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 ## Access control
 
 The queue and applicant detail require `requireAdmin("review")`. Positions
-also accepts a posting management grant. These server checks require
-`MISTMatch` and current Misty permissions, redirecting to `/auth` on denial.
+uses `getPositionsAccess()` to check both review and posting management in
+one Misty lookup. All three pages require `MISTMatch` and current grants.
 The [recruitment preview](../flags.md#recruitment-preview) is available in
 local development and Vercel Preview. Production returns a 404 to authorized
 staff.
@@ -66,8 +66,14 @@ stored member values and fixture labels.
 ## Positions
 
 `/applicants/positions` opens `DatabasePositions`. A current Misty grant to
-review applications or manage postings is required. The Applications and
-Positions links share a layout so
+review applications or manage postings is required. Signed-out visitors
+go to `/auth`. During the check, the page shows a loading message. Signed-in
+visitors who cannot enter see guidance for linking Misty, inactive membership,
+missing department grants, a website profile mismatch or an unavailable
+permission service. **Check access again** repeats the server check. A failed
+lookup never loads staff data or grants permission.
+
+The Applications and Positions links share a layout so
 the active pill can slide between them during navigation. Applicant detail uses
 the Back to applicants link. Both list views share the sidebar, summary cards,
 and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar

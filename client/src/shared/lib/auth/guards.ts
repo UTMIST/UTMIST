@@ -2,6 +2,7 @@ import { PROFILE_COLUMNS, type UserProfile } from "@/shared/lib/auth/types";
 import {
   getMistyCmsAccess,
   getMistyRecruitmentAccess,
+  getMistyRecruitmentStatus,
 } from "./misty-membership";
 import { redirect } from "next/navigation";
 import { createClient } from "@/shared/lib/supabase/server";
@@ -61,6 +62,15 @@ export async function getAdminUser(
   if (!grants || grants.userId !== id) return null;
   const departmentIds = grants[permission];
   return departmentIds?.length ? { id, calendly, departmentIds } : null;
+}
+
+/** Positions accepts either grant. The API checks each permission again before returning data. */
+export async function getPositionsAccess() {
+  const result = await getMistyRecruitmentStatus();
+  if (result.status !== "granted") return result;
+  const profile = await loadProfile();
+  if (profile?.id !== result.grants.userId) return { status: "profile" } as const;
+  return { status: "granted", userId: profile.id } as const;
 }
 
 /** The signed-in user's profile row, redirecting to /auth if absent. For server components. */

@@ -116,7 +116,7 @@ async function verifiedLink() {
   const link = await readLink(getLinkTable(), userId);
   if (!link?.person_id) return null;
   const gateway = getMistyGateway();
-  if (link.issuer !== gateway.issuer) return null;
+  if (link.issuer !== gateway.issuer) throw mistyUnavailable();
   return { userId, personId: link.person_id, gateway };
 }
 
@@ -133,17 +133,29 @@ export async function getMistyCmsAccess() {
   }
 }
 
-export async function getMistyRecruitmentAccess() {
+/** Keep failed verification distinct from a verified member with no department grants. */
+export async function getMistyRecruitmentStatus() {
   try {
-    if (!(await evaluateFlag("MISTMatch"))) return null;
+    if (!(await evaluateFlag("MISTMatch"))) return { status: "disabled" } as const;
     const link = await verifiedLink();
-    if (!link) return null;
+    if (!link) return { status: "unlinked" } as const;
     const { active, review, manage_postings } = await link.gateway.recruitmentAccess(link.personId);
-    if (!active || !(review.length || manage_postings.length)) return null;
-    return { userId: link.userId, review, managePostings: manage_postings };
-  } catch {
-    return null;
+    if (!active) return { status: "inactive" } as const;
+    if (!review.length && !manage_postings.length) return { status: "denied" } as const;
+    return {
+      status: "granted" as const,
+      grants: { userId: link.userId, review, managePostings: manage_postings },
+    };
+  } catch (error) {
+    if (error instanceof MistyLinkError && error.status === 401)
+      return { status: "signed-out" } as const;
+    return { status: "unavailable" } as const;
   }
+}
+
+export async function getMistyRecruitmentAccess() {
+  const result = await getMistyRecruitmentStatus();
+  return result.status === "granted" ? result.grants : null;
 }
 
 export async function startMistyLink(email: string, request: Request) {

@@ -8,8 +8,10 @@ jest.mock('next/navigation', () => ({
 
 const mockRecruitment = jest.fn();
 const mockCms = jest.fn();
+const mockRecruitmentStatus = jest.fn();
 jest.mock('@/shared/lib/auth/misty-membership', () => ({
   getMistyRecruitmentAccess: () => mockRecruitment(),
+  getMistyRecruitmentStatus: () => mockRecruitmentStatus(),
   getMistyCmsAccess: () => mockCms(),
 }));
 
@@ -35,6 +37,7 @@ jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/auth/gua
 import {
   getAdminUser,
   getCurrentUser,
+  getPositionsAccess,
   requireAdmin,
   requireUser,
 } from '@/shared/lib/server';
@@ -76,6 +79,16 @@ describe('auth guards', () => {
     signedInAs({ id: 'u1' });
     mockRecruitment.mockResolvedValue({ userId: 'u2', review: ['a'], managePostings: [] });
     await expect(getAdminUser('review')).resolves.toBeNull();
+  });
+
+  it.each(['review', 'managePostings'])('accepts %s for Positions only for the verified profile', async (permission) => {
+    const grants = { userId: 'u1', review: [], managePostings: [], [permission]: ['d'] };
+    mockRecruitmentStatus.mockResolvedValue({ status: 'granted', grants });
+    signedInAs({ id: 'u1' });
+    await expect(getPositionsAccess()).resolves.toEqual({ status: 'granted', userId: 'u1' });
+    expect(mockRecruitmentStatus).toHaveBeenCalledTimes(1);
+    mockRecruitmentStatus.mockResolvedValue({ status: 'granted', grants: { ...grants, userId: 'u2' } });
+    await expect(getPositionsAccess()).resolves.toEqual({ status: 'profile' });
   });
 
   describe('getCurrentUser', () => {

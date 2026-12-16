@@ -2,7 +2,7 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
-import { getMistyRecruitmentAccess, getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
+import { getMistyRecruitmentAccess, getMistyRecruitmentStatus, getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
 import { POST as signOutWebsite } from "@/app/(frontend)/api/auth/signout/route";
 import { evaluateFlag } from "@/shared/lib/flags/server";
@@ -452,4 +452,40 @@ it("binds fresh recruitment grants to the linked person and fails closed on revo
   await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
   rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
   await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+});
+
+it("waits for a delayed Misty response before deciding recruitment access", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  const started = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<Response>();
+  gateway.mockImplementationOnce(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  const result = getMistyRecruitmentAccess();
+  await started.promise;
+  const settled = jest.fn();
+  void result.then(settled);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(settled).not.toHaveBeenCalled();
+  pending.resolve(Response.json({ issuer, active: true, review: [], manage_postings: [challengeId] }));
+  await expect(result).resolves.toEqual({ userId, review: [], managePostings: [challengeId] });
+});
+
+it("distinguishes missing recruitment setup from a signed-out session or absent permission", async () => {
+  signIn(null);
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "signed-out" });
+  signIn();
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unlinked" });
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  for (const status of [403, 404, 503]) {
+    gateway.mockResolvedValueOnce(new Response(null, { status }));
+    await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });
+  }
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, review: [], manage_postings: [] }));
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "inactive" });
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, review: [], manage_postings: [] }));
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "denied" });
+  rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });
 });

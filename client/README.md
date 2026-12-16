@@ -42,11 +42,13 @@ where the data is read.
 | --- | --- | --- |
 | Website profile | `requireUser()` | `getCurrentUser()` |
 | Applicant review | `requireAdmin("review")` | `getAdminUser("review")` |
-| Posting edits | Positions checks `getAdminUser("managePostings")` separately from review access | `getAdminUser("managePostings")` |
+| Posting edits | Positions accepts either grant through `getPositionsAccess()` | `getAdminUser("managePostings")` |
 | Analytics | `requireAdmin("analytics")` | `getAdminUser("analytics")` |
 
-The `require` guards redirect to `/auth` on failure. The `get` helpers
-return `null`. The Positions preview disables edits without management access.
+The `require` guards redirect to `/auth` on failure. `getAdminUser()` and
+`getCurrentUser()` return `null` on denial. Positions keeps signed-in users
+on the page and explains missing access. Its API checks current grants
+independently and allows edits only with management access.
 
 **Every staff surface exposing applicant data requires a current review grant
 for the applicant's department.** Enforce the grant on the server before
