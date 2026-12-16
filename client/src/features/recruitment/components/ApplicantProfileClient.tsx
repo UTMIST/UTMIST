@@ -2,6 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  recruitmentTheme,
+  recruitmentTypography,
+  reviewerNavOffset,
+} from "@/features/recruitment/components/recruitment-theme";
 import { useParams } from "next/navigation";
 import {
   ApplicationStage,
@@ -11,6 +16,7 @@ import {
   type ReviewerApplicationView,
   type ReviewerId,
 } from "@/features/recruitment/types";
+import { ReviewerWorkspaceNav } from "./reviewer/ReviewerWorkspaceNav";
 import { ReviewerDetailPanel } from "@/features/recruitment/components/reviewer/ReviewerDetailPanel";
 import {
   DEFAULT_FIXTURE_REVIEWER_ID,
@@ -133,19 +139,24 @@ export default function ApplicantProfileClient({
   const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <div
+      style={recruitmentTheme}
+      data-ui-tone="light"
+      className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
+    >
+      <ReviewerWorkspaceNav />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
-            Reviewer detail · Fixture data
+            Reviewer detail
           </span>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900">
+          <h1 className="ui-section-heading mt-1 text-[var(--recruitment-blue)]">
             Applicant Review
           </h1>
         </div>
         <Link
           href={backHref}
-          className="inline-flex items-center rounded-lg border border-[var(--secondary)] bg-white px-4 py-2 text-sm font-semibold text-[var(--secondary)] transition hover:bg-[var(--accent)]"
+          className="inline-flex items-center rounded-full border border-[var(--secondary)] bg-white px-4 py-2 text-sm font-semibold text-[var(--secondary)] transition hover:bg-[var(--accent)]"
         >
           &larr; Back to applicants
         </Link>

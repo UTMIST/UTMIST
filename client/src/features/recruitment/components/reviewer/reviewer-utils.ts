@@ -1,17 +1,21 @@
 import {
   createFixtureRecruitmentAdapter,
+  type FixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
 } from "@/features/recruitment/adapters";
 import {
   ALLOWED_STAGE_TRANSITIONS,
   ApplicationStage,
   RecruitmentAdapterError,
+  PostingStatus,
+  recruitmentId,
   RecruitmentErrorCode,
   type DepartmentSummary,
-  type RecruitmentAdapter,
   type ReviewerId,
   type ReviewerProfile,
 } from "@/features/recruitment/types";
+
+import { candidatePreviewSeed, videoEditor } from "../candidate/video-editor-fixture";
 
 export const DEFAULT_REVIEWER_PREVIEW_NOW = "2026-11-01T15:00:00.000Z";
 export const DEFAULT_FIXTURE_REVIEWER_ID: ReviewerId =
@@ -48,16 +52,51 @@ export const APPLICATION_STAGE_STYLES: Readonly<
     "bg-amber-50 text-amber-800 ring-amber-200",
 };
 
-let sharedPreviewAdapter: RecruitmentAdapter | null = null;
+let sharedPreviewAdapter: FixtureRecruitmentAdapter | null = null;
+
+const engineeringPosting = recruitmentFixtureSeed.postings[0];
+const reviewerPostings = [
+  ...candidatePreviewSeed.postings,
+  {
+    ...engineeringPosting,
+    id: recruitmentId("posting", "infrastructure-developer"),
+    title: "Infrastructure Developer",
+    summary: "Support UTMIST infrastructure and developer tooling.",
+    description: "Maintain the tooling and compute infrastructure that UTMIST teams use.",
+    closesAt: "2026-11-24T05:00:00.000Z",
+    questions: [],
+  },
+  {
+    ...engineeringPosting,
+    id: recruitmentId("posting", "web-developer"),
+    title: "Web Developer",
+    summary: "Build features for the UTMIST website.",
+    description: "Improve the public website and its content workflows.",
+    opensAt: "2026-08-15T04:00:00.000Z",
+    closesAt: "2026-09-15T04:00:00.000Z",
+    status: PostingStatus.Closed,
+    questions: [],
+  },
+];
+
+export const recruitmentReviewers: readonly ReviewerProfile[] = [
+  ...recruitmentFixtureSeed.reviewers,
+  {
+    id: recruitmentId("user", "reviewer-content"),
+    name: "Content reviewer",
+    departmentIds: [videoEditor.department.id],
+  },
+];
 
 /**
  * Shared in-memory fixture adapter for local browser previews so edits on
  * `/applicants/[profile]` remain visible when navigating back to `/applicants`.
  * Tests should pass an isolated `createFixtureRecruitmentAdapter()` via props.
  */
-export function getDefaultReviewerFixtureAdapter(): RecruitmentAdapter {
+export function getDefaultReviewerFixtureAdapter(): FixtureRecruitmentAdapter {
   if (!sharedPreviewAdapter) {
     sharedPreviewAdapter = createFixtureRecruitmentAdapter({
+      seed: { ...candidatePreviewSeed, postings: reviewerPostings, reviewers: recruitmentReviewers },
       now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
     });
   }
@@ -77,7 +116,7 @@ export function getReviewerStageActions(
 
 export function getReviewerDepartmentNames(
   reviewer: ReviewerProfile | undefined,
-  departments: readonly DepartmentSummary[] = recruitmentFixtureSeed.departments,
+  departments: readonly DepartmentSummary[] = candidatePreviewSeed.departments,
 ): string[] {
   if (!reviewer) {
     return [];

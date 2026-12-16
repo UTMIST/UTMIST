@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MistyMembership } from "@/shared/lib";
-import { Button } from "@/shared/ui";
+import { Button, NativeSelect } from "@/shared/ui";
 
 const endpoint = "/api/auth/misty";
 const unavailable = "Misty verification is temporarily unavailable.";
@@ -146,9 +146,10 @@ export default function MistyAccountCard() {
               {requestedCodes.length > 1 && (
                 <>
                   <label htmlFor="misty-code-request" className="block font-medium text-gray-800">Code request</label>
-                  <select
+                  <NativeSelect
                     id="misty-code-request"
-                    className={inputClass}
+                    containerClassName="block"
+                    className="h-auto rounded-lg border-gray-300 py-2"
                     value={challengeId}
                     disabled={pending}
                     onChange={(event) => {
@@ -158,7 +159,7 @@ export default function MistyAccountCard() {
                     }}
                   >
                     {requestedCodes.map((id, index) => <option key={id} value={id}>Request {index + 1}</option>)}
-                  </select>
+                  </NativeSelect>
                   <p className="text-sm text-gray-600">If you only received the first email, select Request 1.</p>
                 </>
               )}

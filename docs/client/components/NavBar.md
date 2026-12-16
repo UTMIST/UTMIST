@@ -5,6 +5,12 @@ navigation through its `redesignEnabled` prop. The frontend layout supplies the
 server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
+The recruitment preview uses the same compact MISTmatch navbar on Apply,
+Applications, and Positions. It keeps the site links, account action, and
+standard wordmark alignment. The animated fluted-glass background from the
+public hero is cropped to the navbar. The reviewer workspace renders its
+Applications and Positions links below the site navbar.
+
 ```tsx
 import { Navbar } from "@/shared/ui/client";
 

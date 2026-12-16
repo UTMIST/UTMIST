@@ -24,7 +24,6 @@ changing rollout settings.
   the preserved [2025 archive](pages/Academics.md).
 
 EigenAI uses its dedicated navigation in either state.
-
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
 it in one browser without changing the default for other visitors. Refresh after
 changing the override; clear it to follow the dashboard again. For credential-free
@@ -38,6 +37,15 @@ Off if its evaluator rejects. The layout passes the same decision to client
 pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 [Academics](pages/Academics.md), [Careers](pages/Careers.md), and
 [Sponsors](pages/Sponsors.md) for their content sources.
+
+## Recruitment preview
+
+On protected Preview deployments and in local development, enabling
+`Web-Redesign` also makes the synthetic recruitment flows available. `/apply`
+shows the candidate preview, and `/applicants` and its detail pages show the
+reviewer preview after the admin check. With the flag off or in production,
+`/apply` uses the existing form and the reviewer preview routes return 404.
+Both previews use fixture data independently of `CMS-Access`.
 
 ## MISTMatch availability
 

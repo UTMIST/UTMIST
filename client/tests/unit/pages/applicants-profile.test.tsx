@@ -64,6 +64,13 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
     ).toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering");
   });
 
+  it("preserves the selected reviewer on the return link", async () => {
+    mockUseParams.mockReturnValue({ profile: "application-alice" });
+    render(<ApplicantProfileClient adapter={createTestAdapter()} />);
+    expect(await screen.findByRole("link", { name: /back to applicants/i }))
+      .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering");
+  });
+
   it("preserves the Academics reviewer scope in the Back to applicants link", async () => {
     const adapter = createTestAdapter();
     mockUseParams.mockReturnValue({ profile: "application-bob" });

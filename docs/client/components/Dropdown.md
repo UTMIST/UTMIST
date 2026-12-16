@@ -1,6 +1,22 @@
 # Dropdown Component Documentation
 
-## Overview
+## Native form select
+
+Use `NativeSelect` from `@/shared/ui` for single-value form fields, filters, and
+sorting. Pass native select props such as `id`, `name`, `value`, `onChange`,
+`defaultValue` and `disabled`, with `option` or `optgroup` children. Associate
+the control with a visible label or provide an accessible name.
+
+The chevron sits 12 pixels inside the trailing edge. The select reserves
+space for it and uses the browser picker. Apply local appearance overrides
+through `className` and layout overrides through `containerClassName`. Set
+`showChevron={false}` for display-only states such as a terminal reviewer status.
+
+The Applicants filters, sort order, and status controls use this component,
+along with the analytics range on `/admin`, the legacy `/apply` form, and
+the year and code request fields on `/profile`.
+
+## Radix dropdown
 
 The `Dropdown` component wraps the shadcn `Select` primitives with UTMIST styling, behavioural defaults, and a simplified prop interface. Use it for filter panels and form inputs where visitors choose a value from a compact list. Use [Disclosure](Disclosure.md) for expandable content such as FAQs.
 

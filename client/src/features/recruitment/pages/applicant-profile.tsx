@@ -1,6 +1,7 @@
-import { requireAdmin } from "@/shared/lib/server";
+import { notFound } from "next/navigation";
+import { isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
 import ApplicantProfileClient from "@/features/recruitment/components/ApplicantProfileClient";
-import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
+import { recruitmentReviewers } from "@/features/recruitment/components/reviewer/reviewer-utils";
 import type { ReviewerId } from "@/features/recruitment/types";
 
 interface ApplicantProfilePageProps {
@@ -12,10 +13,11 @@ export default async function ApplicantProfilePage({
   searchParams,
 }: ApplicantProfilePageProps) {
   await requireAdmin();
+  if (!(await isRecruitmentPreviewEnabled())) notFound();
 
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const requestedReviewer = resolvedSearchParams?.reviewer;
-  const matchedReviewer = recruitmentFixtureSeed.reviewers.find(
+  const matchedReviewer = recruitmentReviewers.find(
     (reviewer) => reviewer.id === requestedReviewer,
   );
   const reviewerId: ReviewerId | undefined = matchedReviewer?.id;

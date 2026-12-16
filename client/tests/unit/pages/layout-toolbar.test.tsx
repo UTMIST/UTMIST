@@ -23,6 +23,7 @@ jest.mock("react-hot-toast", () => ({ Toaster: () => null }));
 
 jest.mock("@/shared/lib/server", () => ({
   isWebRedesignEnabled: () => mockRedesignEnabled(),
+  isRecruitmentPreviewEnabled: () => false,
 }));
 
 import RootLayout from "@/app/(frontend)/layout";

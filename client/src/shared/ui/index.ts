@@ -12,6 +12,7 @@ export * from "./section";
 export * from "./section-intro";
 export * from "./stat-item";
 export * from "./input";
+export * from "./native-select";
 export * from "./textarea";
 export * from "./eigenai-lockup";
 export * from "./eigenai-wordmark";
