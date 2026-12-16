@@ -3,10 +3,8 @@ import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
 let mockPathname = "/";
-const mockCreateFlutedGlassRenderer = jest.fn<null, unknown[]>().mockReturnValue(null);
 jest.mock("@/shared/lib/client", () => ({
   useUser: () => ({ user: mockSignedIn ? { id: "test-user" } : null }),
-  createFlutedGlassRenderer: (...args: unknown[]) => mockCreateFlutedGlassRenderer(...args),
 }));
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -14,7 +12,7 @@ jest.mock("next/navigation", () => ({
 
 import Navbar from "@/shared/ui/navbar";
 
-beforeEach(() => { mockSignedIn = false; mockPathname = "/"; mockCreateFlutedGlassRenderer.mockClear(); });
+beforeEach(() => { mockSignedIn = false; mockPathname = "/"; });
 
 it("uses the new navigation only when enabled", () => {
   const { rerender } = render(<Navbar />);
@@ -23,44 +21,29 @@ it("uses the new navigation only when enabled", () => {
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
 });
 
-it("uses the same MISTmatch site links on Apply and Applicants", async () => {
+it("uses the same site links on Apply and Applicants without a MISTmatch caption", async () => {
   const user = userEvent.setup();
   mockPathname = "/apply";
   mockSignedIn = true;
-  const { rerender } = render(<Navbar redesignEnabled recruitmentEnabled />);
+  const { rerender } = render(<Navbar redesignEnabled />);
   const destinations = () => within(screen.getByRole("navigation", { name: "Main navigation" }))
     .getAllByRole("link").map((link) => link.getAttribute("href"));
 
   await user.click(screen.getByRole("button", { name: "Open menu" }));
+  expect(screen.queryByText("MISTmatch")).not.toBeInTheDocument();
   const applyDestinations = destinations();
   expect(applyDestinations).toContain("/careers");
   expect(applyDestinations).toContain("/profile");
 
   for (const pathname of ["/applicants", "/applicants/positions"]) {
     mockPathname = pathname;
-    rerender(<Navbar redesignEnabled recruitmentEnabled />);
+    rerender(<Navbar redesignEnabled />);
     await user.click(screen.getByRole("button", { name: "Open menu" }));
 
-    expect(screen.getByText("MISTmatch")).toBeInTheDocument();
+    expect(screen.queryByText("MISTmatch")).not.toBeInTheDocument();
     expect(destinations()).toEqual(applyDestinations);
     expect(screen.queryByRole("link", { name: "Positions" })).not.toBeInTheDocument();
   }
-});
-
-it("starts the shared glass renderer only on recruitment navigation", () => {
-  mockPathname = "/apply";
-  const { rerender } = render(<Navbar redesignEnabled />);
-  expect(mockCreateFlutedGlassRenderer).not.toHaveBeenCalled();
-
-  rerender(<Navbar redesignEnabled recruitmentEnabled />);
-
-  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledTimes(1);
-  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledWith(
-    expect.any(HTMLCanvasElement),
-    expect.any(HTMLElement),
-    expect.objectContaining({ geometryScale: "viewport" }),
-  );
-  expect(screen.getAllByRole("navigation")).toHaveLength(1);
 });
 
 it("updates the current destination on navigation without treating the About fragment as the homepage", () => {

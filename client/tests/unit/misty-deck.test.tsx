@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MistyDeck } from "@/features/recruitment/components/candidate/MistyDeck";
 
-it("flips through the cards in order while keeping focus on the same button", () => {
+jest.mock("framer-motion", () => ({
+  ...jest.requireActual("framer-motion"),
+  useReducedMotion: () => true,
+}));
+
+it("advances immediately in order with reduced motion and keeps focus on the same button", () => {
   render(<MistyDeck />);
   const button = screen.getByRole("button", { name: /currently Dreamer/ });
   button.focus();

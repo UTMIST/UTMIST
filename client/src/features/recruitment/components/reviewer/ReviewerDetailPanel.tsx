@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { PillButton } from "@/shared/ui";
 import {
   ApplicationStage,
   type ReviewerApplicationView,
@@ -125,23 +126,24 @@ export function ReviewerDetailPanel({
               {availableTransitions.map((nextStage) => {
                 const isPending = transitioningStage === nextStage;
                 return (
-                  <button
+                  <PillButton
+                    compact
                     key={nextStage}
                     type="button"
                     disabled={transitioningStage !== null}
                     onClick={() => void handleStageClick(nextStage)}
-                    className={`rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={
                       nextStage === ApplicationStage.Accepted
-                        ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+                        ? "border-emerald-200 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-50 [--pill-link-accent:var(--color-emerald-700)]"
                         : nextStage === ApplicationStage.Rejected
-                          ? "border-rose-300 bg-white text-rose-700 hover:bg-rose-50"
-                          : "border-[var(--secondary)] bg-white text-[var(--secondary)] hover:bg-[var(--accent)]"
-                    }`}
+                          ? "border-rose-300 text-rose-700 hover:border-rose-600 hover:bg-rose-50 [--pill-link-accent:var(--color-rose-700)]"
+                          : undefined
+                    }
                   >
                     {isPending
                       ? `Updating...`
                       : `Move to ${APPLICATION_STAGE_LABELS[nextStage]}`}
-                  </button>
+                  </PillButton>
                 );
               })}
             </div>
@@ -376,22 +378,9 @@ export function ReviewerDetailPanel({
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={isSavingNote}
-            style={
-              isSavingNote
-                ? undefined
-                : { background: "var(--button-gradient)" }
-            }
-            className={`rounded-lg px-5 py-2.5 text-sm font-semibold transition ${
-              isSavingNote
-                ? "cursor-not-allowed bg-gray-200 text-gray-500"
-                : "text-white hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
-            }`}
-          >
+          <PillButton compact type="submit" disabled={isSavingNote}>
             {isSavingNote ? "Saving note..." : "Add note"}
-          </button>
+          </PillButton>
         </form>
       </section>
     </div>

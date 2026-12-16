@@ -198,7 +198,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
       {!isNew && (
         <section className="space-y-7">
           <h3 className={heading}>
-            03  /  Additional Questions for Returning Members
+            02  /  Additional Questions for Returning Members
           </h3>
           <p className="ui-section-copy">
             If you have any advice or constructive feedback to UTMIST or your
@@ -210,7 +210,7 @@ export function VideoEditorQuestions(props: AnswerFields) {
       )}
       <section className="space-y-7">
         <h3 className={heading}>
-          04  /  Now, we’d love to get to know you better!
+          03  /  Now, we’d love to get to know you better!
         </h3>
         <div className="ui-section-copy space-y-4">
           <p>

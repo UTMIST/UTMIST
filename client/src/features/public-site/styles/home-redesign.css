@@ -2,9 +2,6 @@
 @import "@fontsource/instrument-sans/latin-700.css";
 @reference "tailwindcss";
 
-/* Give Motion's document scroll measurement a positioned container. */
-html:has(.home-redesign) { position: relative; }
-
 /* Scoped homepage palette and presentation. */
 .home-redesign {
   --home-ink: var(--brand-ink);

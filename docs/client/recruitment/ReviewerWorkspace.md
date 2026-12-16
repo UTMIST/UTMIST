@@ -50,19 +50,26 @@ stored member values and fixture labels.
 ## Positions
 
 `/applicants/positions` uses the same reviewer scope and in-memory adapter as
-the applicant queue. The Applications and Positions switch sits below the
-shared site navbar. Both views use the Applications sidebar layout and the
-Positions summary cards through `ReviewerWorkspace`. The desktop sidebar begins
-directly under the navbar. The workspace shares heading and section spacing,
-and `ReviewerTableGroup` aligns group headings, row spacing, and review links.
+the applicant queue. The Applications and Positions links share a layout so
+the active pill can slide between them during navigation. Applicant detail uses
+the Back to applicants link. Both list views share the
+sidebar, summary cards, and heading spacing through `ReviewerWorkspace`. On
+desktop the filter sidebar starts directly below the site navbar. Misty
+overlaps the bottom corner of the final summary card on desktop and is
+hidden in the mobile layout.
+`ReviewerTableGroup` aligns group headings, row spacing, and review links.
 The Positions table filters by
 department, position, status,
 applicant presence, and close date. Its View links open the queue filtered
 to that position and reviewer.
 
 Open postings closing within 30 days are grouped under Scheduled to close.
-The New position form, status switches, and close date inputs update the
-browser's in-memory reviewer workspace. The candidate form reads the current
+The status switch slides as its posting moves to the matching group. With
+reduced motion enabled the switch and group update immediately.
+The New position form uses the shared input and pill button styles. Its fields
+stack on mobile, and the title and department sit side by side on wider
+screens. The form, status switches, and close date inputs update the browser's
+in-memory reviewer workspace. The candidate form reads the current
 posting catalog when it opens. Dates are interpreted in UTC. Changes reset
 when the browser reloads.
 

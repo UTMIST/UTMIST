@@ -5,11 +5,8 @@ navigation through its `redesignEnabled` prop. The frontend layout supplies the
 server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
-The recruitment preview uses the same compact MISTmatch navbar on Apply,
-Applications, and Positions. It keeps the site links, account action, and
-standard wordmark alignment. The animated fluted-glass background from the
-public hero is cropped to the navbar. The reviewer workspace renders its
-Applications and Positions links below the site navbar.
+Apply, Applications, and Positions use the shared site navbar. The reviewer
+workspace renders its Applications and Positions links below it.
 
 ```tsx
 import { Navbar } from "@/shared/ui/client";
@@ -19,9 +16,10 @@ import { Navbar } from "@/shared/ui/client";
 
 ## Redesigned navigation
 
-The redesigned navbar overlays any [PublicSiteHero](PublicSiteHero.md). Its CSS
-uses `body:has([data-public-site-hero])` so a page without a hero keeps an
-in-flow dark header without needing a list of routes. Equal outer grid columns keep desktop links centered between
+The redesigned navbar overlays any [PublicSiteHero](PublicSiteHero.md) and
+keeps that placement while the Home or Sponsors hero is loading. The frontend
+root provides the same positioning reference on both pages. A page without a
+hero keeps an in-flow dark header. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`

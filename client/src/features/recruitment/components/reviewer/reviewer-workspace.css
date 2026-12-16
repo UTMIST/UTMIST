@@ -26,3 +26,41 @@
 .reviewer-table th {
   @apply font-medium;
 }
+
+/* Round the painted cells so the border stays visible with overflow enabled. */
+.reviewer-positions-table thead {
+  background: transparent;
+}
+
+.reviewer-positions-table th {
+  background: var(--recruitment-surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.reviewer-positions-table th:first-child {
+  border-start-start-radius: 9px;
+}
+
+.reviewer-positions-table th:last-child {
+  border-start-end-radius: 9px;
+}
+
+.reviewer-positions-table td {
+  @apply bg-white;
+}
+
+.reviewer-positions-table tbody tr:hover td {
+  background: var(--muted);
+}
+
+.reviewer-positions-table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+
+.reviewer-positions-table tbody tr:last-child td:first-child {
+  border-end-start-radius: 9px;
+}
+
+.reviewer-positions-table tbody tr:last-child td:last-child {
+  border-end-end-radius: 9px;
+}

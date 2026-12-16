@@ -1,9 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import ApplicantsLayout from "@/app/(frontend)/applicants/layout";
 import PositionsPage from "@/features/recruitment/components/reviewer/PositionsPageClient";
 import { getDefaultReviewerFixtureAdapter } from "@/features/recruitment/components/reviewer/reviewer-utils";
 
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/applicants/positions",
+}));
+
 it("filters scoped positions and opens the corresponding reviewer queue", () => {
-  render(<PositionsPage />);
+  render(<ApplicantsLayout><PositionsPage /></ApplicantsLayout>);
   const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
   expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
   expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
