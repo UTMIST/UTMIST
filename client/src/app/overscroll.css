@@ -1,7 +1,5 @@
 /* Only the vertical axis needs a hard stop. Keep horizontal panning native. */
 html,
-body,
-dialog,
-textarea {
+body {
   overscroll-behavior-y: none;
 }

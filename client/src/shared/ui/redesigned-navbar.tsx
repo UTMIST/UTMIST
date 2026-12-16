@@ -85,7 +85,7 @@ export default function RedesignedNavbar() {
             {open ? <X size={20} /> : <Menu size={20} />}
           </IconButton>
           <div id="redesigned-navigation-links"
-            className={`${open ? "flex" : "hidden"} absolute inset-x-5 top-full max-h-[calc(100svh-7rem)] flex-col gap-4 overflow-y-auto rounded-3xl border border-[var(--nav-edge)] bg-[var(--nav-ink)] p-5 shadow-xl lg:contents`}>
+            className={`${open ? "flex" : "hidden"} absolute inset-x-5 top-full max-h-[calc(100svh-7rem)] flex-col gap-4 overflow-y-auto overscroll-y-none rounded-3xl border border-[var(--nav-edge)] bg-[var(--nav-ink)] p-5 shadow-xl lg:contents`}>
             <div className="redesigned-navbar-links flex flex-col gap-1 lg:min-h-11 lg:w-[min(56vw,620px)] lg:flex-row lg:items-center lg:justify-between lg:gap-0 lg:rounded-full lg:border lg:border-[var(--nav-edge)] lg:bg-white/20 lg:px-4 lg:backdrop-blur-xl xl:px-6">
               {links.map(({ href, label, children }) => children ? (
                 <div key={label} className="relative flex flex-wrap items-center lg:flex-nowrap"

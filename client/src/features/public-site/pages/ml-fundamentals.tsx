@@ -717,32 +717,26 @@ function WorkshopModal({ isOpen, isAnimating, modalContent, modalType, weekNumbe
               )
             ) : (
               modalContent.code.content.length > 0 ? (
-                <div className="p-6 overflow-y-auto h-full">
+                <div className="h-full space-y-4 overflow-auto overscroll-y-none p-12">
                   <div className="space-y-2">
-                      <div className="p-6 overflow-x-auto h-full space-y-4">
-                        {modalContent.code.content.length > 0 && (
-                          <div className="space-y-2">
-                            {modalContent.code.content.map((item: string, index: number) => (
-                              <p key={index} className="text-gray-700 leading-relaxed">
-                                {item}
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                        {modalContent.code.codeLink && (
-                          <div className="mt-4">
-                            <a
-                              href={modalContent.code.codeLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-block bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-800 transition-colors"
-                            >
-                              Open Full Code
-                            </a>
-                          </div>
-                        )}
-                      </div>
+                    {modalContent.code.content.map((item: string, index: number) => (
+                      <p key={index} className="text-gray-700 leading-relaxed">
+                        {item}
+                      </p>
+                    ))}
+                  </div>
+                  {modalContent.code.codeLink && (
+                    <div>
+                      <a
+                        href={modalContent.code.codeLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-800 transition-colors"
+                      >
+                        Open Full Code
+                      </a>
                     </div>
+                  )}
                 </div>
               ) : (
                 <div className="h-full w-full min-h-0 p-8 flex items-center justify-center">

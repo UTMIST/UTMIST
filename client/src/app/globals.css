@@ -112,14 +112,19 @@ html {
 html,
 body {
   width: 100%;
-  /* Hidden makes the other axis auto and traps wheel input on the body. */
-  overflow-x: clip;
+  overflow-x: hidden;
 }
 
-/* Overscroll does not inherit. Radix also sets contain on the locked body. */
-html body[data-scroll-locked],
-.overflow-y-auto,
-[data-radix-select-viewport] {
+/* Clip keeps vertical scrolling on the page. Separate the fallback so it survives minification. */
+@supports (overflow-x: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Radix sets overscroll-behavior: contain while it locks the body. */
+html body[data-scroll-locked] {
   overscroll-behavior-y: none;
 }
 

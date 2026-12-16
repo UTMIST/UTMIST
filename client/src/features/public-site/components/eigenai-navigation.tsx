@@ -118,7 +118,7 @@ export function EigenNavigation() {
           {isOpen ? (
             <div
               id="eigenai-mobile-menu"
-              className="overflow-y-auto border-t border-white/10 px-5 py-4"
+              className="overflow-y-auto overscroll-y-none border-t border-white/10 px-5 py-4"
             >
               <ul className="relative z-10 flex flex-col items-start gap-1 text-left">
                 {navigationLinks.map((item) => (
