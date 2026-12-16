@@ -10,6 +10,7 @@ export * from "./badge";
 export * from "./section";
 export * from "./section-intro";
 export * from "./input";
+export * from "./native-select";
 export * from "./textarea";
 export * from "./eigenai-lockup";
 export * from "./eigenai-wordmark";

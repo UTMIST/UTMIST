@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { NativeSelect } from "@/shared/ui";
 import {
   ApplicationStage,
   type RecruitmentAdapter,
@@ -66,34 +67,26 @@ function StageControl({
 
   return (
     <>
-      <div className="relative">
-        <select
-          aria-label={`Change status for ${view.candidate.name}`}
-          value={stage}
-          disabled={pending || !actions.length}
-          onChange={(event) =>
-            void changeStage(event.target.value as ApplicationStage)
-          }
-          className={`ui-focus h-9 w-full cursor-pointer appearance-none rounded-full pl-3 pr-6 text-base disabled:pr-3 disabled:cursor-default disabled:text-center ${APPLICATION_STAGE_STYLES[stage]}`}
-        >
-          <option value={stage}>
-            {pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage]}
+      <NativeSelect
+        aria-label={`Change status for ${view.candidate.name}`}
+        value={stage}
+        disabled={pending || !actions.length}
+        showChevron={actions.length > 0}
+        containerClassName="block"
+        onChange={(event) =>
+          void changeStage(event.target.value as ApplicationStage)
+        }
+        className={`h-9 border-transparent disabled:text-center ${APPLICATION_STAGE_STYLES[stage]}`}
+      >
+        <option value={stage}>
+          {pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage]}
+        </option>
+        {actions.map((action) => (
+          <option value={action} key={action}>
+            {APPLICATION_STAGE_LABELS[action]}
           </option>
-          {actions.map((action) => (
-            <option value={action} key={action}>
-              {APPLICATION_STAGE_LABELS[action]}
-            </option>
-          ))}
-        </select>
-        {!!actions.length && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-2 top-1"
-          >
-            ⌄
-          </span>
-        )}
-      </div>
+        ))}
+      </NativeSelect>
       {error && (
         <p role="alert" className="mt-1 max-w-48 text-sm text-red-800">
           {error}

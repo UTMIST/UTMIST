@@ -5,7 +5,7 @@ import "./reviewer/reviewer-workspace.css";
 import React, { useEffect, useMemo, useState } from "react";
 import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
 import Image from "next/image";
-import { Button, ContentContainer, Input } from "@/shared/ui";
+import { Button, ContentContainer, Input, NativeSelect } from "@/shared/ui";
 import {
   recruitmentTheme,
   reviewerNavOffset,
@@ -42,6 +42,7 @@ const emptyFilters = {
 
 const control =
   "ui-focus mt-1 block h-10 w-full rounded-full border border-[var(--recruitment-border)] bg-white px-3 text-base font-normal leading-relaxed text-muted-foreground shadow-none";
+const filterSelect = "border-[var(--recruitment-border)] text-muted-foreground";
 const group = "space-y-2 border-t border-[var(--recruitment-rule)] pt-3.5";
 
 export interface ApplicantsPageClientProps {
@@ -301,8 +302,9 @@ export default function ApplicantsPageClient({
             <h3>Department and position</h3>
             <label className="block font-medium">
               Department
-              <select
-                className={control}
+              <NativeSelect
+                containerClassName="mt-1 block"
+                className={filterSelect}
                 value={draft.department}
                 onChange={(event) =>
                   setDraft({
@@ -318,13 +320,14 @@ export default function ApplicantsPageClient({
                     {departmentNames[i]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block font-medium">
               Position
-              <select
+              <NativeSelect
                 id="postingFilter"
-                className={control + " scroll-mt-32"}
+                containerClassName="mt-1 block"
+                className={filterSelect + " scroll-mt-32"}
                 value={draft.posting}
                 onChange={(event) =>
                   setDraft({
@@ -345,7 +348,7 @@ export default function ApplicantsPageClient({
                       {posting.title}
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <div className={group}>
@@ -364,9 +367,10 @@ export default function ApplicantsPageClient({
             <label className="block font-medium" htmlFor="stageFilter">
               Stage
             </label>
-            <select
+            <NativeSelect
               id="stageFilter"
-              className={control}
+              containerClassName="mt-1 block"
+              className={filterSelect}
               value={draft.stage}
               onChange={(event) =>
                 setDraft({
@@ -381,7 +385,7 @@ export default function ApplicantsPageClient({
                   {APPLICATION_STAGE_LABELS[stage]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div role="group" aria-labelledby="filter-year" className={group}>
             <h3 id="filter-year">
@@ -457,9 +461,10 @@ export default function ApplicantsPageClient({
           {showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
             <div className={group + " text-sm font-medium"}>
               <label htmlFor="preview-reviewer">Preview reviewer scope</label>
-              <select
+              <NativeSelect
                 id="preview-reviewer"
-                className={control}
+                containerClassName="mt-1 block"
+                className={filterSelect}
                 aria-describedby="reviewer-departments"
                 value={activeReviewerId}
                 onChange={(e) =>
@@ -471,7 +476,7 @@ export default function ApplicantsPageClient({
                     {reviewer.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <p
                 id="reviewer-departments"
                 className="text-muted-foreground"
@@ -488,23 +493,15 @@ export default function ApplicantsPageClient({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="ui-section-heading">Applications</h2>
-            <span className="relative">
-              <select
-                aria-label="Sort by submission date"
-                value={oldestFirst ? "oldest" : "newest"}
-                onChange={(e) => setOldestFirst(e.target.value === "oldest")}
-                className="ui-focus h-10 cursor-pointer appearance-none rounded-full border border-[var(--border)] bg-[var(--recruitment-surface)] pl-5 pr-9 text-sm font-medium"
-              >
-                <option value="oldest">Oldest first</option>
-                <option value="newest">Newest first</option>
-              </select>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-4 top-1"
-              >
-                ⌄
-              </span>
-            </span>
+            <NativeSelect
+              aria-label="Sort by submission date"
+              value={oldestFirst ? "oldest" : "newest"}
+              onChange={(e) => setOldestFirst(e.target.value === "oldest")}
+              className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
+            >
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+            </NativeSelect>
           </div>
           {/* Error state */}
           {loadError && (

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { updateUserProfile } from "@/shared/lib/client";
 import AvatarUpload from "./AvatarUpload";
 import type { UserProfile } from "@/shared/lib";
+import { NativeSelect } from "@/shared/ui";
 
 interface ProfileEditFormProps {
   profile: UserProfile;
@@ -184,11 +185,12 @@ export default function ProfileEditForm({
           >
             Year
           </label>
-          <select
+          <NativeSelect
             id="year"
             value={formData.year}
             onChange={(e) => handleInputChange("year", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            containerClassName="block"
+            className="h-auto rounded-lg border-gray-300 py-2"
           >
             <option value="">Select your year</option>
             <option value="1">1st Year</option>
@@ -198,7 +200,7 @@ export default function ProfileEditForm({
             <option value="PEY">PEY</option>
             <option value="masters">Masters</option>
             <option value="phd">PhD</option>
-          </select>
+          </NativeSelect>
         </div>
 
         <div>
