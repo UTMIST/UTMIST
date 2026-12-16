@@ -27,6 +27,8 @@ export function ReviewerWorkspace({
   actions,
   children,
 }: ReviewerWorkspaceProps) {
+  const isApplications = current === "applications";
+
   return (
     <main
       style={recruitmentTheme}
@@ -45,14 +47,18 @@ export function ReviewerWorkspace({
               <p className="mt-3 text-3xl font-medium tracking-tight text-secondary tabular-nums">{value}</p>
             </div>
           ))}
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 hidden size-28 overflow-hidden rounded-full xl:block">
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute right-0 bottom-0 hidden overflow-hidden rounded-full xl:block ${isApplications ? "h-[157px] w-[149px] rotate-20" : "size-28"}`}
+          >
+            {/* The two Misty drawings occupy different regions of the same image. */}
             <Image
               src="/recruitment/misty-moon.png"
               width={3225}
               height={2306}
-              sizes="458px"
+              sizes={isApplications ? "551px" : "458px"}
               alt=""
-              className="absolute top-[-120.81%] left-[-320.74%] h-[278.08%] w-[408.43%] max-w-none"
+              className={`absolute max-w-none ${isApplications ? "top-[-91.38%] left-[-106.3%] h-[251.7%] w-[369.68%]" : "top-[-120.81%] left-[-320.74%] h-[278.08%] w-[408.43%]"}`}
             />
           </div>
         </section>
