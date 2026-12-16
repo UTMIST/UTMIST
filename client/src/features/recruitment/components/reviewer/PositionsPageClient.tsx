@@ -305,7 +305,7 @@ export default function PositionsPageClient() {
                         layoutId={reduceMotion ? undefined : posting.id}
                         transition={{ layout: slide }}>
                         <td>
-                          <p className="font-medium leading-6">{posting.title}</p>
+                          <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
                           <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                         </td>
                         <td className="leading-5 text-secondary tabular-nums">{applicantCount}</td>
@@ -343,7 +343,7 @@ export default function PositionsPageClient() {
                                 const closesAt = closeTimestamp(event.target.value);
                                 updatePositions(() => adapter.updateReviewerPosting(reviewerId, posting.id, { closesAt }));
                               }}
-                              className="ui-focus min-w-0 bg-transparent py-2 text-sm" />
+                              className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
                           </div>
                         </td>
                         <td>
