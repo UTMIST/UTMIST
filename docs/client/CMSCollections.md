@@ -26,9 +26,8 @@ area responsible for the record, not a code owner or access-control role.
 | Public images and linked documents used by the sources above | Multiple | `media` | Assets |
 | `src/assets/applicants.json` and application/admin routes | Recruitment only | **Out of scope**; remains in the applicant system | Recruitment |
 
-`eigenai-speakers.json` is not imported by a current page and is therefore not
-seeded. Wishlist papers, podcasts, hosted article bodies, and individual
-startup/article routes are not current surfaces and do not get collections.
+Wishlist papers, podcasts, hosted article bodies, and individual startup/article
+routes are not current surfaces and do not get collections.
 
 ## Collection map
 
