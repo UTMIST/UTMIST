@@ -83,7 +83,7 @@ export function ReviewerDetailPanel({
   return (
     <div className="space-y-6">
       {/* Header summary */}
-      <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+      <section className="rounded-[10px] border border-[var(--border)] bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -92,7 +92,7 @@ export function ReviewerDetailPanel({
               </span>
               <StageBadge stage={application.stage} />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">
+            <h2 className="text-[28px] font-medium text-[var(--recruitment-ink)]">
               {candidate.name}
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -170,7 +170,7 @@ export function ReviewerDetailPanel({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <section
           aria-labelledby="candidate-details-heading"
-          className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm"
+          className="rounded-[10px] border border-[var(--border)] bg-white p-6"
         >
           <h3
             id="candidate-details-heading"
@@ -220,7 +220,7 @@ export function ReviewerDetailPanel({
 
         <section
           aria-labelledby="interview-context-heading"
-          className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm"
+          className="rounded-[10px] border border-[var(--border)] bg-white p-6"
         >
           <h3
             id="interview-context-heading"
@@ -230,9 +230,7 @@ export function ReviewerDetailPanel({
           </h3>
           {interview ? (
             <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-              <p className="font-medium">
-                Interview ({interview.status})
-              </p>
+              <p className="font-medium">Interview ({interview.status})</p>
               <p className="mt-0.5 text-xs">
                 {formatReviewerDateTime(interview.startsAt, interview.timeZone)}{" "}
                 ({interview.timeZone})
@@ -267,7 +265,7 @@ export function ReviewerDetailPanel({
       {/* Application responses */}
       <section
         aria-labelledby="application-responses-heading"
-        className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm"
+        className="rounded-[10px] border border-[var(--border)] bg-white p-6"
       >
         <h3
           id="application-responses-heading"
@@ -290,7 +288,8 @@ export function ReviewerDetailPanel({
                   {question.prompt}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">
-                  {answersByQuestionId.get(question.id) || "No response provided."}
+                  {answersByQuestionId.get(question.id) ||
+                    "No response provided."}
                 </p>
               </div>
             ))}
@@ -301,7 +300,7 @@ export function ReviewerDetailPanel({
       {/* Attributed reviewer notes (A9: free-text notes only, no score/rubric) */}
       <section
         aria-labelledby="reviewer-notes-heading"
-        className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm"
+        className="rounded-[10px] border border-[var(--border)] bg-white p-6"
       >
         <div>
           <h3

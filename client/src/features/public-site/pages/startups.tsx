@@ -1,5 +1,7 @@
 "use client";
 import Image, { type StaticImageData } from "next/image";
+import { PublicSiteHero } from "@/shared/ui";
+import { useWebRedesign } from "@/shared/ui/client";
 // import { useState, useEffect, useRef } from "react";
 // import {Person} from "@/features/public-site/types/startups";
 
@@ -63,15 +65,13 @@ const PhotosGrid = () => {
   );
 };
 
-const HeroSection = () => {
-  return (
-    <section data-hero-theme="neutral" className="flex flex-col gap-4 md:gap-6">
-      {/* Hero Component */}
-      <HeroIntroductionSection />
-      <HeroStartupSection />
-    </section>
-  );
-};
+const title = "MISTic R&D";
+const introduction = [
+  "Building an AI startup? Join MISTic R&D,",
+  "the incubator where ambitious founders find funding, users,",
+  "cofounders, and an unstoppable community of builders.",
+  "Let’s turn your idea into impact.",
+];
 
 const HeroIntroductionSection = () => {
   return (
@@ -85,21 +85,10 @@ const HeroIntroductionSection = () => {
           fontFamily: "var(--system-font)",
         }}
       >
-        MISTic R&D
+        {title}
       </h1>
       <p className="m-0 leading-snug text-center text-sm md:text-base text-gray-700 font-sans">
-        <span className="block">
-          Building an AI startup? Join MISTic R&D, 
-        </span>
-        <span className="block">
-          the incubator where ambitious founders find funding, users,
-        </span>
-        <span className="block">
-          cofounders, and an unstoppable community of builders. 
-        </span>
-        <span className="block">
-          Let’s turn your idea into impact.
-        </span>
+        {introduction.map((line) => <span key={line} className="block">{line} </span>)}
       </p>
     </div>
   );
@@ -482,11 +471,20 @@ const PartnersSection = () => {
 };
 
 const StartupsPage = () => {
+  const redesigned = useWebRedesign();
   return (
-    <main className="pt-20 md:pt-18 px-6 md:px-20">
-      <HeroSection />
-      <StartupsSection />
-      <PartnersSection />
+    <main>
+      {redesigned && (
+        <PublicSiteHero headingId="startups-title" title={title} description={introduction.join(" ")} />
+      )}
+      <div className="pt-20 md:pt-18 px-6 md:px-20">
+        <section data-hero-theme={redesigned ? undefined : "neutral"} className="flex flex-col gap-4 md:gap-6">
+          {!redesigned && <HeroIntroductionSection />}
+          <HeroStartupSection />
+        </section>
+        <StartupsSection />
+        <PartnersSection />
+      </div>
       {/* <div>
         <div className="mt-8 md:mt-12">
           <SliderSection

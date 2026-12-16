@@ -1,16 +1,17 @@
 "use client";
 
 import React from "react";
+import { Input, Button } from "@/shared/ui";
 import {
   YEAR_OPTIONS,
-  formatDisplayDate,
+  YEAR_LABELS,
   formatPhoneNumber,
   type CandidateProfileDraft,
 } from "./candidate-form-utils";
 
 interface CandidateProfileSectionProps {
   email: string;
-  resumeUploadedAt?: string;
+  facultyQuestion?: React.ReactNode;
   draft: CandidateProfileDraft;
   errors: Readonly<Record<string, string>>;
   isSavingProfile: boolean;
@@ -22,7 +23,7 @@ interface CandidateProfileSectionProps {
 
 export function CandidateProfileSection({
   email,
-  resumeUploadedAt,
+  facultyQuestion,
   draft,
   errors,
   isSavingProfile,
@@ -32,34 +33,40 @@ export function CandidateProfileSection({
   onSaveProfile,
 }: CandidateProfileSectionProps) {
   return (
-    <section aria-labelledby="candidate-profile-heading" className="space-y-4">
+    <section
+      aria-labelledby="candidate-profile-heading"
+      className="space-y-7 border-t border-[var(--recruitment-rule)] pt-3"
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2
-            id="candidate-profile-heading"
-            className="text-xl font-semibold text-gray-900"
-          >
-            2. Candidate profile
-          </h2>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Keep these core details up to date. They are shared with the
-            department reviewing your application.
-          </p>
+          <h3 id="candidate-profile-heading">
+            01  /  About you
+          </h3>
         </div>
-        <button
+        <Button
+          size="sm"
+          variant="outline"
           type="button"
-          onClick={onSaveProfile}
+          onClick={(event) => {
+            // Saving only the profile skips the browser's form submit checks.
+            const form = event.currentTarget.form;
+            for (const id of ["given-name", "family-name"]) {
+              const input = form?.querySelector<HTMLInputElement>(`input[autocomplete="${id}"]`);
+              if (input && !input.reportValidity()) return;
+            }
+            onSaveProfile();
+          }}
           disabled={isSavingProfile}
-          className="rounded-lg border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSavingProfile ? "Saving profile..." : "Save profile"}
-        </button>
+        </Button>
       </div>
 
       {profileStatusMessage && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
           {profileStatusMessage}
         </div>
@@ -68,123 +75,113 @@ export function CandidateProfileSection({
       {profileErrorMessage && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {profileErrorMessage}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2">
+        {facultyQuestion ? (
+          <NameFields
+            name={draft.name}
+            onChange={(name) => onChange("name", name)}
+            error={errors.name}
+          />
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            <label
+              htmlFor="candidateName"
+              className="text-base font-medium leading-relaxed"
+            >
+              Full name <span className="text-red-600">*</span>
+            </label>
+            <Input
+              id="candidateName"
+              type="text"
+              value={draft.name}
+              onChange={(e) => onChange("name", e.target.value)}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "candidateName-error" : undefined}
+              className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+                errors.name
+                  ? "border-red-400"
+                  : "border-[var(--recruitment-border)]"
+              }`}
+              placeholder="Ada Lovelace"
+            />
+            {errors.name && (
+              <p id="candidateName-error" className="text-xs text-red-600">
+                {errors.name}
+              </p>
+            )}
+          </div>
+        )}
+        <div
+          className={`flex flex-col gap-2.5 ${facultyQuestion ? "md:col-span-2" : ""}`}
+        >
           <label
             htmlFor="candidateEmail"
-            className="text-sm font-medium text-gray-700"
+            className="text-base font-medium leading-relaxed"
           >
-            Account email
+            {facultyQuestion ? "U of T Email" : "Account email"}
           </label>
-          <input
+          <Input
             id="candidateEmail"
             type="email"
             value={email}
             readOnly
-            className="rounded-lg border border-[var(--border)] bg-[var(--muted)] px-3.5 py-2.5 text-sm text-gray-600"
+            className="h-14 rounded-md border border-[var(--recruitment-border)] bg-white px-4 py-3 text-base shadow-none text-muted-foreground"
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="candidateName"
-            className="text-sm font-medium text-gray-700"
-          >
-            Full name <span className="text-red-600">*</span>
-          </label>
-          <input
-            id="candidateName"
-            type="text"
-            value={draft.name}
-            onChange={(e) => onChange("name", e.target.value)}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? "candidateName-error" : undefined}
-            className={`rounded-lg border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-              errors.name ? "border-red-400" : "border-[var(--border)]"
-            }`}
-            placeholder="Ada Lovelace"
-          />
-          {errors.name && (
-            <p id="candidateName-error" className="text-xs text-red-600">
-              {errors.name}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="candidatePhone"
-            className="text-sm font-medium text-gray-700"
-          >
-            Phone number
-          </label>
-          <input
-            id="candidatePhone"
-            type="tel"
-            value={draft.phone}
-            onChange={(e) =>
-              onChange("phone", formatPhoneNumber(e.target.value))
-            }
-            maxLength={12}
-            aria-invalid={Boolean(errors.phone)}
-            aria-describedby={errors.phone ? "candidatePhone-error" : undefined}
-            className={`rounded-lg border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-              errors.phone ? "border-red-400" : "border-[var(--border)]"
-            }`}
-            placeholder="416-555-0199"
-          />
-          {errors.phone && (
-            <p id="candidatePhone-error" className="text-xs text-red-600">
-              {errors.phone}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="candidateYear"
-            className="text-sm font-medium text-gray-700"
-          >
+        {facultyQuestion && (
+          <div className="md:col-span-2">{facultyQuestion}</div>
+        )}
+        <fieldset
+          className="space-y-2.5 md:col-span-2"
+          aria-invalid={Boolean(errors.year)}
+          aria-describedby={errors.year ? "candidateYear-error" : undefined}
+        >
+          <legend className="text-base font-medium leading-relaxed">
             Year of study <span className="text-red-600">*</span>
-          </label>
-          <select
-            id="candidateYear"
-            value={draft.year}
-            onChange={(e) => onChange("year", e.target.value)}
-            aria-invalid={Boolean(errors.year)}
-            aria-describedby={errors.year ? "candidateYear-error" : undefined}
-            className={`rounded-lg border bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-              errors.year ? "border-red-400" : "border-[var(--border)]"
-            }`}
-          >
-            <option value="">Select year of study</option>
-            {YEAR_OPTIONS.map((yearOption) => (
-              <option key={yearOption} value={yearOption}>
-                {yearOption}
-              </option>
+          </legend>
+          <div className="grid gap-x-7 gap-y-0.5 sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-4">
+            {YEAR_OPTIONS.map((year) => (
+              <label
+                key={year}
+                className="flex cursor-pointer items-center gap-3 py-[7px] text-base leading-relaxed"
+              >
+                <input
+                  type="radio"
+                  name="candidateYear"
+                  value={year}
+                  checked={draft.year === year}
+                  onChange={() => onChange("year", year)}
+                  className="ui-focus size-[22px] shrink-0 cursor-pointer rounded-full accent-[var(--recruitment-blue)] not-checked:appearance-none not-checked:bg-[url('/recruitment/year-radio.svg')]"
+                />
+                {YEAR_LABELS[year]}
+              </label>
             ))}
-          </select>
+          </div>
           {errors.year && (
             <p id="candidateYear-error" className="text-xs text-red-600">
               {errors.year}
             </p>
           )}
-        </div>
+        </fieldset>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2.5 md:col-span-2">
           <label
             htmlFor="candidateSchool"
-            className="text-sm font-medium text-gray-700"
+            className="text-base font-medium leading-relaxed"
           >
-            School <span className="text-red-600">*</span>
+            {facultyQuestion
+              ? "University (if non-UofT student (Canada Only), otherwise mention N/A)"
+              : "School"}{" "}
+            <span className="text-red-600">*</span>
           </label>
-          <input
+          <Input
             id="candidateSchool"
             type="text"
             value={draft.school}
@@ -193,8 +190,10 @@ export function CandidateProfileSection({
             aria-describedby={
               errors.school ? "candidateSchool-error" : undefined
             }
-            className={`rounded-lg border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-              errors.school ? "border-red-400" : "border-[var(--border)]"
+            className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+              errors.school
+                ? "border-red-400"
+                : "border-[var(--recruitment-border)]"
             }`}
             placeholder="University of Toronto"
           />
@@ -205,14 +204,17 @@ export function CandidateProfileSection({
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2.5 md:col-span-2">
           <label
             htmlFor="candidateFieldOfStudy"
-            className="text-sm font-medium text-gray-700"
+            className="text-base font-medium leading-relaxed"
           >
-            Field of study <span className="text-red-600">*</span>
+            {facultyQuestion
+              ? "Discipline and Program of Study (Major, Minor, Specialist, Certificate)"
+              : "Field of study"}{" "}
+            <span className="text-red-600">*</span>
           </label>
-          <input
+          <Input
             id="candidateFieldOfStudy"
             type="text"
             value={draft.fieldOfStudy}
@@ -221,48 +223,135 @@ export function CandidateProfileSection({
             aria-describedby={
               errors.fieldOfStudy ? "candidateFieldOfStudy-error" : undefined
             }
-            className={`rounded-lg border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-              errors.fieldOfStudy ? "border-red-400" : "border-[var(--border)]"
+            className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+              errors.fieldOfStudy
+                ? "border-red-400"
+                : "border-[var(--recruitment-border)]"
             }`}
             placeholder="Computer Science"
           />
           {errors.fieldOfStudy && (
-            <p id="candidateFieldOfStudy-error" className="text-xs text-red-600">
+            <p
+              id="candidateFieldOfStudy-error"
+              className="text-xs text-red-600"
+            >
               {errors.fieldOfStudy}
             </p>
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        {!facultyQuestion && (
+            <div className="flex flex-col gap-2.5">
+              <label
+                htmlFor="candidateGraduationYear"
+                className="text-base font-medium leading-relaxed"
+              >
+                Expected graduation year
+              </label>
+              <Input
+                id="candidateGraduationYear"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={draft.graduationYear}
+                onChange={(e) =>
+                  onChange("graduationYear", e.target.value.replace(/\D/g, ""))
+                }
+                className="h-14 rounded-md border border-[var(--recruitment-border)] bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
+                placeholder="2028"
+              />
+            </div>
+        )}
+        <div className="flex flex-col gap-2.5">
           <label
-            htmlFor="candidateGraduationYear"
-            className="text-sm font-medium text-gray-700"
+            htmlFor="candidatePhone"
+            className="text-base font-medium leading-relaxed"
           >
-            Expected graduation year
+            Phone number
           </label>
-          <input
-            id="candidateGraduationYear"
-            type="text"
-            inputMode="numeric"
-            maxLength={4}
-            value={draft.graduationYear}
+          <Input
+            id="candidatePhone"
+            type="tel"
+            value={draft.phone}
             onChange={(e) =>
-              onChange("graduationYear", e.target.value.replace(/\D/g, ""))
+              onChange("phone", formatPhoneNumber(e.target.value))
             }
-            className="rounded-lg border border-[var(--border)] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
-            placeholder="2028"
+            maxLength={12}
+            aria-invalid={Boolean(errors.phone)}
+            aria-describedby={
+              errors.phone ? "candidatePhone-error" : undefined
+            }
+            className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+              errors.phone
+                ? "border-red-400"
+                : "border-[var(--recruitment-border)]"
+            }`}
+            placeholder="416-555-0199"
           />
-        </div>
-
-        <div className="flex flex-col justify-center rounded-lg border border-[var(--border)] bg-[var(--muted)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
-          <span className="font-medium text-gray-800">Resume status</span>
-          <span className="mt-0.5">
-            {resumeUploadedAt
-              ? `Resume on file (updated ${formatDisplayDate(resumeUploadedAt)}).`
-              : "No resume on file yet. Live resume upload is wired in the integration phase."}
-          </span>
+          {errors.phone && (
+            <p id="candidatePhone-error" className="text-xs text-red-600">
+              {errors.phone}
+            </p>
+          )}
         </div>
       </div>
     </section>
+  );
+}
+
+// Keep separately edited name parts intact while the adapter accepts a single name.
+function NameFields({
+  name,
+  onChange,
+  error,
+}: {
+  name: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const [first, setFirst] = React.useState(() => name.split(" ")[0]);
+  const [last, setLast] = React.useState(() =>
+    name.slice(first.length).trimStart(),
+  );
+  return (
+    <>
+      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
+        <span>
+          First Name <span className="text-red-600">*</span>
+        </span>
+        <Input
+          required
+          autoComplete="given-name"
+          value={first}
+          pattern=".*\S.*"
+          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
+          onChange={(event) => {
+            setFirst(event.target.value);
+            onChange(event.target.value + " " + last);
+          }}
+        />
+      </label>
+      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
+        <span>
+          Last Name <span className="text-red-600">*</span>
+        </span>
+        <Input
+          required
+          autoComplete="family-name"
+          value={last}
+          pattern=".*\S.*"
+          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
+          onChange={(event) => {
+            setLast(event.target.value);
+            onChange(first + " " + event.target.value);
+          }}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-red-700 md:col-span-2">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

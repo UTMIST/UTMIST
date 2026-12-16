@@ -11,19 +11,19 @@ The [beta preference store](#beta-preferences) is still in memory.
 ## Website redesign
 
 [`Web-Redesign`](https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign)
-controls Home, Academics, Sponsors, the shared navbar and the footer. It is
-registered in `catalog.ts` and `fixtures.ts` with a code default of Off. Provider
-values are managed in `utmist-infrastructure/client`; inspect the intended
-environment before changing rollout settings.
+controls Home, Academics, Careers, Sponsors, public page heroes, the shared navbar,
+and the footer. The flag defaults to Off in `catalog.ts` and `fixtures.ts`.
+Check the intended environment in `utmist-infrastructure/client` before
+changing rollout settings.
 
-- **Off** selects the legacy homepage, ML Fundamentals page, Sponsors page,
-  navbar, footer and scroll-to-top button.
-- **On** selects the redesigned homepage and Sponsors page, glass navbar and
-  themed footer. It also shows Foundations to Frontiers at `/ml-fundamentals`
-  and links to the preserved [2025 archive](pages/Academics.md).
+- **Off** selects the legacy Home, ML Fundamentals, Careers, and Sponsors pages,
+  page heroes, navbar, footer, and scroll-to-top button.
+- **On** selects the redesigned Home, [Careers](pages/Careers.md), and Sponsors pages,
+  [public heroes](components/PublicSiteHero.md), glass navbar, and themed footer.
+  It also shows Foundations to Frontiers at `/ml-fundamentals` and links to
+  the preserved [2025 archive](pages/Academics.md).
 
 EigenAI uses its dedicated navigation in either state.
-
 Use **Vercel Toolbar → Flags Explorer → Web-Redesign → On** on a Preview to review
 it in one browser without changing the default for other visitors. Refresh after
 changing the override; clear it to follow the dashboard again. For credential-free
@@ -33,8 +33,19 @@ required. Production ignores browser overrides and fails closed to the old site.
 
 The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server`.
 The frontend layout and pages share one decision per request. The helper returns
-Off if its evaluator rejects. See [Home](pages/Home.md), [Academics](pages/Academics.md)
-and [Sponsors](pages/Sponsors.md) for their content sources.
+Off if its evaluator rejects. The layout passes the same decision to client
+pages through `WebRedesignProvider`. See [Home](pages/Home.md),
+[Academics](pages/Academics.md), [Careers](pages/Careers.md), and
+[Sponsors](pages/Sponsors.md) for their content sources.
+
+## Recruitment preview
+
+On protected Preview deployments and in local development, enabling
+`Web-Redesign` also makes the synthetic recruitment flows available. `/apply`
+shows the candidate preview, and `/applicants` and its detail pages show the
+reviewer preview after the admin check. With the flag off or in production,
+`/apply` uses the existing form and the reviewer preview routes return 404.
+Both previews use fixture data independently of `CMS-Access`.
 
 ## MISTMatch availability
 

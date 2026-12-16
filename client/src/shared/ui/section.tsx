@@ -8,7 +8,7 @@ type SectionProps = ComponentProps<"section"> & {
   contentClassName?: string;
 };
 
-/** Standard marketing-section rhythm; the hero keeps its bespoke layout. */
+/** Standard marketing-section rhythm; PublicSiteHero owns the page introduction. */
 export function Section({ variant = "plain", className, contentClassName, children, ...props }: SectionProps) {
   return (
     <section {...props} data-ui-tone="light" className={cn(

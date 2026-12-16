@@ -3,6 +3,19 @@
 The two [route groups](../../../client/src/app/) share one Next.js process.
 The group names in parentheses stay out of browser URLs.
 
+## Scrolling
+
+The website (including `/admin`) and the Payload editor at `/cms` both load
+[overscroll.css](../../../client/src/app/overscroll.css).
+The page stops at its vertical edges. In browsers that support
+`overscroll-behavior-y: none`, this disables vertical bounce and glow as well
+as pull-to-refresh in mobile Chrome. Horizontal gestures stay native.
+
+Nested panels need their own setting. Use `overscroll-y-none` on menus,
+modal scroll areas and lists such as the blog archive when reaching an edge
+should leave the page in place. Keep ordinary form fields and suggestions at
+the browser default so scrolling over them can still move the page.
+
 ## Website
 
 [`(frontend)/layout.tsx`](../../../client/src/app/(frontend)/layout.tsx)

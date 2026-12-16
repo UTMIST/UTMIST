@@ -18,13 +18,13 @@ export function CandidateApplicationsList({
     >
       <h2
         id="candidate-applications-heading"
-        className="text-lg font-semibold text-gray-900"
+        className="candidate-card-heading"
       >
         Your submitted applications
       </h2>
 
       {applications.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+        <p className="ui-section-copy mt-3">
           You have not submitted any applications yet.
         </p>
       ) : (
@@ -35,10 +35,10 @@ export function CandidateApplicationsList({
               className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
             >
               <div>
-                <p className="font-medium text-gray-900">
+                <p className="font-medium text-primary">
                   {application.posting.title}
                 </p>
-                <p className="text-xs text-[var(--muted-foreground)]">
+                <p className="text-sm text-muted-foreground">
                   {application.posting.department.name} · Submitted{" "}
                   {formatDisplayDate(application.submittedAt)}
                 </p>

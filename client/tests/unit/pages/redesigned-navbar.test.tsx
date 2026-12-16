@@ -1,22 +1,85 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
 let mockPathname = "/";
+const mockCreateFlutedGlassRenderer = jest.fn<null, unknown[]>().mockReturnValue(null);
 jest.mock("@/shared/lib/client", () => ({
   useUser: () => ({ user: mockSignedIn ? { id: "test-user" } : null }),
+  createFlutedGlassRenderer: (...args: unknown[]) => mockCreateFlutedGlassRenderer(...args),
 }));
-jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+jest.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+}));
 
 import Navbar from "@/shared/ui/navbar";
 
-beforeEach(() => { mockSignedIn = false; mockPathname = "/"; });
+beforeEach(() => { mockSignedIn = false; mockPathname = "/"; mockCreateFlutedGlassRenderer.mockClear(); });
 
 it("uses the new navigation only when enabled", () => {
   const { rerender } = render(<Navbar />);
   expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
   rerender(<Navbar redesignEnabled />);
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+});
+
+it("uses the same MISTmatch site links on Apply and Applicants", async () => {
+  const user = userEvent.setup();
+  mockPathname = "/apply";
+  mockSignedIn = true;
+  const { rerender } = render(<Navbar redesignEnabled recruitmentEnabled />);
+  const destinations = () => within(screen.getByRole("navigation", { name: "Main navigation" }))
+    .getAllByRole("link").map((link) => link.getAttribute("href"));
+
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  const applyDestinations = destinations();
+  expect(applyDestinations).toContain("/careers");
+  expect(applyDestinations).toContain("/profile");
+
+  for (const pathname of ["/applicants", "/applicants/positions"]) {
+    mockPathname = pathname;
+    rerender(<Navbar redesignEnabled recruitmentEnabled />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+    expect(screen.getByText("MISTmatch")).toBeInTheDocument();
+    expect(destinations()).toEqual(applyDestinations);
+    expect(screen.queryByRole("link", { name: "Positions" })).not.toBeInTheDocument();
+  }
+});
+
+it("starts the shared glass renderer only on recruitment navigation", () => {
+  mockPathname = "/apply";
+  const { rerender } = render(<Navbar redesignEnabled />);
+  expect(mockCreateFlutedGlassRenderer).not.toHaveBeenCalled();
+
+  rerender(<Navbar redesignEnabled recruitmentEnabled />);
+
+  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledTimes(1);
+  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledWith(
+    expect.any(HTMLCanvasElement),
+    expect.any(HTMLElement),
+    expect.objectContaining({ geometryScale: "viewport" }),
+  );
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
+});
+
+it("updates the current destination on navigation without treating the About fragment as the homepage", () => {
+  const { rerender } = render(<Navbar redesignEnabled />);
+  expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+
+  for (const pathname of ["/projects", "/events"]) {
+    mockPathname = pathname;
+    rerender(<Navbar redesignEnabled />);
+    expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("href", pathname);
+  }
+});
+
+it("identifies the current page inside an expanded submenu", async () => {
+  mockPathname = "/startups";
+  const user = userEvent.setup();
+  render(<Navbar redesignEnabled />);
+  await user.hover(screen.getByRole("button", { name: "Programs" }));
+  expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("href", mockPathname);
 });
 
 it("opens and closes the mobile menu, restoring focus on Escape", async () => {
@@ -62,6 +125,21 @@ it("opens EigenAI on Events hover while keeping Events a direct page link", asyn
   expect(screen.queryByRole("link", { name: "EigenAI" })).not.toBeInTheDocument();
   await user.click(events);
   expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
+});
+
+it("dismisses a hover-opened submenu with Escape without taking focus from the page", async () => {
+  const user = userEvent.setup();
+  render(<><Navbar redesignEnabled /><button>Read more</button></>);
+  const outside = screen.getByRole("button", { name: "Read more" });
+  await user.click(outside);
+  const programs = screen.getByRole("button", { name: "Programs" });
+  await user.hover(programs);
+  expect(programs).toHaveAttribute("aria-expanded", "true");
+
+  await user.keyboard("{Escape}");
+
+  expect(programs).toHaveAttribute("aria-expanded", "false");
+  expect(outside).toHaveFocus();
 });
 
 it("supports the Events submenu with keyboard controls and restores focus on Escape", async () => {

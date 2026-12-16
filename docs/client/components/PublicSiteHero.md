@@ -1,24 +1,48 @@
 # PublicSiteHero
 
-`features/public-site/components/public-site-hero.tsx` is the shared server
-composition for the homepage and Academics hero. It owns viewport sizing,
-responsive gutters, the centered reading column, heading/eyebrow typography,
-and action spacing. Page components supply content and the background theme.
+Use one `PublicSiteHero` from `@/shared/ui` at the top of a redesigned public
+page, outside any width or padding constraints. The component renders a
+labelled section with one `h1`. Pages own their data, copy and links.
 
-Required props are `headingId`, `title`, `eyebrow`, and `actions`. Optional props
-are `description`, `aside`, `contentId`, `theme` (`home` or `f2f`), and `className`
-for color context. Do not use per-page geometry overrides: change this component
-when adjusting hero alignment so both pages stay consistent.
+| Variant | Minimum height | Use |
+| --- | --- | --- |
+| `standard` (default) | `clamp(24rem, 38vw, 34rem)` | Careers, Sponsors, ML Fundamentals, Projects, Events, Blog and Startups |
+| `immersive` | `100svh` | Home and standalone introductions designed to fill the first screen |
 
-The hero fills at least `100svh` on Home and `100dvh` on Academics, grows with its content, and uses the shared
-`ContentContainer`. Its central column is capped at 760px; desktop side columns
-remain equal even when only the homepage supplies statistics in `aside`. On
-smaller screens, the aside follows the content. Both pages use the same heading
-scale and 56px `PillLink` actions.
+Both layouts grow when the copy wraps or visitors increase text size. The
+[navbar](NavBar.md) overlays the hero. [FlutedGlassBackground](FlutedGlassBackground.md)
+uses viewport geometry and shares playback and reduced-motion handling with
+the [footer](Footer.md). The optional `theme="f2f"` selects mint for both
+surfaces without changing the layout. The default theme is blue.
 
-The shared [FlutedGlassBackground](FlutedGlassBackground.md) provides the
-decorative canvas, pause control, and static fallback. The shared navbar
-remains in the frontend layout and is never rendered inside the hero.
+```tsx
+import { PillLink, PublicSiteHero } from "@/shared/ui";
 
-Verify desktop/tablet/mobile alignment in the browser, including longer titles,
-viewport resizing, action wrapping, and navigation between the two routes.
+<PublicSiteHero
+  headingId="program-title"
+  title={program.title}
+  description={program.summary}
+  actions={<PillLink href="#schedule" tone="dark">View schedule</PillLink>}
+/>
+```
+
+Use `eyebrow` for a short line above the heading and `contentId` for a skip-link
+target. The optional `aside` sits on the left on desktop and below the main copy
+on narrow screens. Keep the next section's spacing on that section.
+
+## Rollout
+
+The frontend layout provides its [Web-Redesign](../flags.md#website-redesign)
+decision through `WebRedesignProvider`. Existing pages using `HeroSection` get
+the standard hero when enabled and retain their gradient heading when disabled.
+The wrapper supplies half a section gap before legacy content. Startups reads
+`useWebRedesign()` from `@/shared/ui/client` for its custom introduction. Pages
+that already select the redesigned version on the server can render
+`PublicSiteHero` directly.
+
+## Visual references
+
+| View | Desktop | Phone |
+| --- | --- | --- |
+| Standard | [Sponsors](../assets/public-site-hero/standard-desktop.webp) | [Sponsors](../assets/public-site-hero/standard-mobile.webp) |
+| Immersive | [Home](../assets/public-site-hero/immersive-desktop.webp) | [Home](../assets/public-site-hero/immersive-mobile.webp) |

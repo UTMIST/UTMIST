@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import {
   createFixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
@@ -22,6 +28,46 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  it("shows reviewer links in the workspace below the site navigation", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByRole("link", { name: "Alice Candidate" });
+
+    const workspace = screen.getByRole("main");
+    expect(within(workspace).getByRole("heading", { level: 1, name: "Applications" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Applicants" })).not.toBeInTheDocument();
+    const nav = within(workspace).getByRole("navigation", { name: "Reviewer workspace" });
+    expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("href", "/applicants/positions");
+    expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
+  });
+
+  it("preserves the selected reviewer on detail links", async () => {
+    render(<ApplicantsDashboard showReviewerSwitcher />);
+    const link = await screen.findByRole("link", { name: "Alice Candidate" });
+    expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering");
+  });
+
+  it.each([["3", "Third Year"], ["masters", "Master’s"], ["phd", "PhD"]])(
+    "matches stored profile year %s against its filter",
+    async (year, label) => {
+      const adapter = createFixtureRecruitmentAdapter({
+        seed: {
+          ...recruitmentFixtureSeed,
+          candidates: recruitmentFixtureSeed.candidates.map((candidate, index) =>
+            index === 0 ? { ...candidate, year } : candidate,
+          ),
+        },
+        now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
+      });
+      render(<ApplicantsDashboard adapter={adapter} />);
+      await screen.findByText("Alice Candidate");
+      fireEvent.click(screen.getByLabelText(label));
+      fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+      expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+      expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+    },
+  );
+
   it("loads department-scoped synthetic applications for the active reviewer", async () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);
@@ -34,8 +80,8 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(screen.queryByText("Bob Candidate")).not.toBeInTheDocument();
 
     expect(
-      screen.getByText(/reviewing as/i),
-    ).toHaveTextContent(/evelyn engineer/i);
+      screen.queryByLabelText(/reviewer scope/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Alice Candidate" }),
     ).toHaveAttribute(
@@ -44,17 +90,40 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     );
   });
 
+  it("keeps summary counts scoped to the filtered applications", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByText("Alice Candidate");
+    const summary = screen.getByRole("region", { name: "Application summary" });
+    const countCard = (label: string) =>
+      within(summary).getByText(label).parentElement?.parentElement;
+    expect(countCard("Total applications")).toHaveTextContent("2");
+    expect(countCard("Interview")).toHaveTextContent("1");
+
+    fireEvent.change(screen.getByLabelText(/search candidate or posting/i), {
+      target: { value: "Alice" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    await waitFor(() => {
+      expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+      expect(countCard("Matching applications")).toHaveTextContent("1");
+    });
+    expect(countCard("Interview")).toHaveTextContent("0");
+  });
+
   it("switches department scope when selecting another preview reviewer", async () => {
     const adapter = createTestAdapter();
-    render(<ApplicantsDashboard adapter={adapter} />);
+    render(<ApplicantsDashboard showReviewerSwitcher adapter={adapter} />);
 
     await screen.findByText("Alice Candidate");
 
-    fireEvent.change(screen.getByLabelText(/preview reviewer scope/i), {
+    const scope = screen.getByRole("combobox", { name: /reviewer scope/i });
+    expect(scope).toHaveAccessibleDescription("Engineering");
+    fireEvent.change(scope, {
       target: { value: recruitmentFixtureSeed.reviewers[1].id },
     });
 
     expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(scope).toHaveAccessibleDescription("Academics");
     expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("table")).getByText("Waitlisted"),
@@ -124,8 +193,9 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
 
     expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
     expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
-    expect(screen.getByText(/reviewing as/i)).toHaveTextContent(
-      /adrian academic/i,
+    expect(screen.getByRole("link", { name: "Bob Candidate" })).toHaveAttribute(
+      "href",
+      "/applicants/application-bob?reviewer=reviewer-academics",
     );
   });
 
@@ -146,6 +216,97 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
 
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+  });
+
+  it("applies year and program together and resets them when changing reviewer", async () => {
+    render(
+      <ApplicantsDashboard
+        showReviewerSwitcher
+        adapter={createTestAdapter()}
+      />,
+    );
+    await screen.findByText("Alice Candidate");
+    fireEvent.click(screen.getByLabelText(/fourth year/i));
+    fireEvent.change(screen.getByLabelText("Discipline / program"), {
+      target: { value: "computer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(
+      await screen.findByText(/no applications match/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Third Year"));
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+    expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+    expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/reviewer scope/i), {
+      target: { value: recruitmentFixtureSeed.reviewers[1].id },
+    });
+    expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();
+    expect(screen.getByLabelText("Third Year")).not.toBeChecked();
+    expect(screen.getByLabelText("Discipline / program")).toHaveValue("");
+  });
+
+  it("regroups stage changes and sorts the resulting group by submission time", async () => {
+    const adapter = createTestAdapter();
+    render(<ApplicantsDashboard adapter={adapter} />);
+    const alice = await screen.findByLabelText(
+      "Change status for Alice Candidate",
+    );
+    expect(
+      within(alice).queryByRole("option", { name: "Interview scheduled" }),
+    ).toBeNull();
+    fireEvent.change(
+      screen.getByLabelText("Change status for Casey Candidate"),
+      {
+        target: { value: ApplicationStage.InReview },
+      },
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("Change status for Casey Candidate"),
+      ).toHaveValue(ApplicationStage.InReview),
+    );
+    const table = screen.getByRole("table", { name: "In review applications" });
+    const firstRow = () => within(table).getAllByRole("row")[1];
+    expect(firstRow()).toHaveTextContent("Casey Candidate");
+    fireEvent.change(screen.getByLabelText("Sort by submission date"), {
+      target: { value: "newest" },
+    });
+    expect(firstRow()).toHaveTextContent("Alice Candidate");
+    expect(
+      await adapter.listReviewerApplications({
+        reviewerId: recruitmentFixtureSeed.reviewers[0].id,
+        stages: [ApplicationStage.InReview],
+      }),
+    ).toHaveLength(2);
+  });
+
+  it("keeps the original stage when an inline change fails and allows a retry", async () => {
+    const adapter = createTestAdapter();
+    jest
+      .spyOn(adapter, "transitionApplication")
+      .mockRejectedValueOnce(
+        new RecruitmentAdapterError(
+          RecruitmentErrorCode.Conflict,
+          "Stage changed elsewhere",
+        ),
+      );
+    render(<ApplicantsDashboard adapter={adapter} />);
+    const alice = await screen.findByLabelText(
+      "Change status for Alice Candidate",
+    );
+    fireEvent.change(alice, { target: { value: ApplicationStage.Accepted } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Stage changed elsewhere",
+    );
+    expect(alice).toHaveValue(ApplicationStage.InReview);
+    fireEvent.change(alice, { target: { value: ApplicationStage.Accepted } });
+    const accepted = await screen.findByRole("table", {
+      name: "Accepted applications",
+    });
+    expect(
+      within(accepted).getByLabelText("Change status for Alice Candidate"),
+    ).toBeDisabled();
   });
 
   it("shows an error alert when loading fails and recovers on Try again", async () => {

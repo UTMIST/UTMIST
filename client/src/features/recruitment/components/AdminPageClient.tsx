@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
+import { NativeSelect } from "@/shared/ui";
 import {
   Chart as ChartJS,
   BarElement,
@@ -142,37 +143,19 @@ export default function AdminPageClient() {
           </p>
           <label className="inline-flex items-center gap-2 text-sm">
             <span className="text-gray-600">Range:</span>
-            <div className="relative">
-              <select
-                className="border rounded pl-2 pr-12 py-1 text-sm appearance-none"
-                value={range}
-                onChange={(e) => setRange(e.target.value)}
-              >
-                <option value="24h">Last 24 hours</option>
-                <option value="7d">Last 7 days</option>
-                <option value="30d">Last 30 days</option>
-                <option value="90d">Last 90 days</option>
-                <option value="180d">Last 6 months</option>
-                <option value="365d">Last 12 months</option>
-                <option value="all">All time</option>
-              </select>
-              <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-500">
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6 8l4 4 4-4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-            </div>
+            <NativeSelect
+              className="h-auto rounded-md py-1 ps-2 text-sm"
+              value={range}
+              onChange={(e) => setRange(e.target.value)}
+            >
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="180d">Last 6 months</option>
+              <option value="365d">Last 12 months</option>
+              <option value="all">All time</option>
+            </NativeSelect>
           </label>
         </div>
 

@@ -1,8 +1,57 @@
+@reference "tailwindcss";
+
 /* Keep glass navigation borders neutral across page accent colors. */
 .redesigned-navbar {
   --nav-ink: var(--brand-ink);
   --nav-edge: var(--gray1);
 }
+
+.redesigned-navbar[data-navigation="recruitment"] {
+  --nav-ink: #051a86;
+  --nav-edge: var(--brand-cyan);
+}
+
+.recruitment-nav-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(0 0 0 / 20%);
+}
+
+/* Inset only the paint so the full 44px target still meets the dropdown. */
+.redesigned-navbar-item::before {
+  content: "";
+  @apply pointer-events-none absolute inset-x-0 inset-y-[5px] -z-10 rounded-full bg-white/12 opacity-0;
+}
+.redesigned-navbar-item {
+  @apply hover:before:opacity-100 aria-expanded:before:opacity-100 aria-expanded:[&_svg]:rotate-180;
+}
+.redesigned-navbar .redesigned-navbar-item:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.redesigned-navbar-links [aria-current="page"]::after {
+  content: "";
+  @apply ml-2 inline-block size-1 rounded-full bg-white align-middle;
+  box-shadow: 0 0 6px rgb(255 255 255 / 60%);
+}
+.redesigned-navbar-item[aria-current="page"]::after {
+  @apply lg:absolute lg:bottom-[5px] lg:left-1/2 lg:ml-0 lg:-translate-x-1/2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .redesigned-navbar-item::before { transition: opacity 140ms ease; }
+  .redesigned-navbar-item svg { transition: rotate 140ms ease; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .redesigned-navbar * { transition: none !important; }
+}
+
+body:has([data-public-site-hero]) .redesigned-navbar {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
 }

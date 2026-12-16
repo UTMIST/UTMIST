@@ -1,0 +1,17 @@
+[data-public-site-hero] h1 {
+  font-family: inherit;
+  font-weight: 500;
+}
+
+/* Keep text legible over the moving lights and the static fallback. */
+.public-hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 42%, rgb(0 0 0 / 45%), rgb(0 0 0 / 14%) 55%, transparent 80%);
+}
+
+.public-hero-backdrop:not(:has(canvas[data-ready="true"])) + .public-hero-motion-toggle {
+  display: none;
+}
