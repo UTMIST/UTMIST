@@ -1,15 +1,8 @@
 "use client";
 
-import "./reviewer/reviewer-workspace.css";
-
 import React, { useEffect, useMemo, useState } from "react";
 import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
-import Image from "next/image";
-import { Button, Input, NativeSelect } from "@/shared/ui";
-import {
-  recruitmentTheme,
-  reviewerNavOffset,
-} from "@/features/recruitment/components/recruitment-theme";
+import { Input, NativeSelect } from "@/shared/ui";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
@@ -21,7 +14,12 @@ import {
   type ReviewerProfile,
 } from "@/features/recruitment/types";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
-import { ReviewerWorkspaceNav } from "./reviewer/ReviewerWorkspaceNav";
+import {
+  ReviewerFilters,
+  ReviewerWorkspace,
+  reviewerFilterGroup as group,
+  reviewerFilterSelect as filterSelect,
+} from "./reviewer/ReviewerWorkspace";
 import {
   APPLICATION_STAGE_LABELS,
   DEFAULT_FIXTURE_REVIEWER_ID,
@@ -43,8 +41,6 @@ const emptyFilters = {
 
 const control =
   "ui-focus mt-1 block h-10 w-full rounded-full border border-[var(--recruitment-border)] bg-white px-3 text-base font-normal leading-relaxed text-muted-foreground shadow-none";
-const filterSelect = "border-[var(--recruitment-border)] text-muted-foreground";
-const group = "space-y-2 border-t border-[var(--recruitment-rule)] pt-3.5";
 
 export interface ApplicantsPageClientProps {
   adapter?: RecruitmentAdapter;
@@ -208,94 +204,62 @@ export default function ApplicantsPageClient({
     setReloadNonce((n) => n + 1);
   };
 
-  return (
-    <main
-      style={recruitmentTheme}
-      data-ui-tone="light"
-      className={"reviewer-workspace mx-auto max-w-[1440px] font-eigen-body " + reviewerNavOffset}
-    >
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 space-y-5 px-5 pt-4 lg:col-start-2 lg:row-start-1 lg:px-9 xl:pb-16 xl:pl-[68px] xl:pr-[113px]">
-          <ReviewerWorkspaceNav current="applications" />
-          <section
-            className="relative grid grid-cols-3 gap-1 min-[360px]:gap-2 sm:gap-4 xl:gap-8"
-            aria-label="Application summary"
-          >
-            {[
-              {
-                label: hasActiveFilters
-                  ? "Matching applications"
-                  : "Total applications",
-                count: applications.length,
-              },
-              {
-                label: "Interview",
-                count: applications.filter(
-                  ({ application }) =>
-                    application.stage === ApplicationStage.InterviewScheduled ||
-                    application.stage === ApplicationStage.Interviewed,
-                ).length,
-              },
-              {
-                label: "Accepted",
-                count: applications.filter(
-                  ({ application }) =>
-                    application.stage === ApplicationStage.Accepted,
-                ).length,
-              },
-            ].map(({ label, count }, index) => (
-              <div
-                key={label}
-                className="flex min-w-0 flex-col justify-between rounded-[10px] border border-[var(--border)] bg-white px-1 py-2 min-[360px]:px-2 sm:min-h-[167px] sm:p-5 sm:pb-10"
-              >
-                <div className="flex items-center gap-4 text-sm font-medium leading-5 text-muted-foreground [&_img]:hidden sm:[&_img]:block">
-                  <Image
-                    src="/recruitment/application.svg"
-                    width={25.5352}
-                    height={22.1305}
-                    alt=""
-                  />
-                  <span>{label}</span>
-                </div>
-                <p
-                  className={`mt-3 text-3xl font-medium leading-none tracking-tight tabular-nums sm:text-4xl ${index === 1 ? "text-[var(--recruitment-teal)]" : "text-[var(--recruitment-blue)]"}`}
-                >
-                  {isLoading || loadError ? "—" : count}
-                </p>
-              </div>
-            ))}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-12 right-0 hidden h-[157px] w-[149px] rotate-20 overflow-hidden rounded-full xl:block"
-            >
-              <Image
-                src="/recruitment/misty-moon.png"
-                width={553}
-                height={395}
-                alt=""
-                className="absolute left-[-106.3%] top-[-91.38%] h-[251.7%] w-[369.68%] max-w-none"
-              />
-            </div>
-          </section>
-        </div>
+  const metrics = [
+    {
+      label: hasActiveFilters ? "Matching applications" : "Total applications",
+      value: applications.length,
+    },
+    {
+      label: "Interview",
+      value: applications.filter(({ application }) =>
+        application.stage === ApplicationStage.InterviewScheduled ||
+        application.stage === ApplicationStage.Interviewed,
+      ).length,
+    },
+    {
+      label: "Accepted",
+      value: applications.filter(({ application }) => application.stage === ApplicationStage.Accepted).length,
+    },
+  ].map(({ label, value }) => ({ label, value: isLoading || loadError ? "—" : value }));
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            applyFilters(draft);
-          }}
-          className="relative row-start-2 mx-5 my-6 flex min-w-0 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:m-0 lg:rounded-none lg:p-8 lg:before:absolute lg:before:inset-y-0 lg:before:right-full lg:before:w-screen lg:before:bg-[var(--recruitment-surface)]"
+  return (
+    <ReviewerWorkspace
+      current="applications"
+      title="Applications"
+      summaryLabel="Application summary"
+      metrics={metrics}
+      sidebar={
+        <ReviewerFilters
+          onApply={() => applyFilters(draft)}
+          onReset={handleResetFilters}
+          reviewerScope={showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
+            <>
+              <label htmlFor="preview-reviewer">Reviewer scope</label>
+              <NativeSelect
+                id="preview-reviewer"
+                containerClassName="mt-1 block"
+                className={filterSelect}
+                aria-describedby="reviewer-departments"
+                value={activeReviewerId}
+                onChange={(e) =>
+                  handleReviewerChange(e.target.value as ReviewerId)
+                }
+              >
+                {reviewers.map((reviewer) => (
+                  <option key={reviewer.id} value={reviewer.id}>
+                    {reviewer.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <p
+                id="reviewer-departments"
+                className="text-muted-foreground"
+              >
+                {departmentNames.join(", ")}
+              </p>
+            </>
+          )}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="reviewer-card-heading">Filter by</h2>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="ui-focus text-sm font-medium text-secondary hover:underline"
-            >
-              Clear all
-            </button>
-          </div>
           <div className={group}>
             <h3>Department and position</h3>
             <label className="block font-medium">
@@ -440,136 +404,81 @@ export default function ApplicantsPageClient({
               Has resume
             </label>
           </div>
-          <div className={group}>
-            <Button
-              type="submit"
-              variant="outline"
-              size="lg"
-              className="h-auto w-full justify-between rounded-full border-[var(--recruitment-border)] bg-[var(--recruitment-pill)] py-1 pl-4 pr-1 text-base text-[var(--recruitment-ink)]"
-            >
-              Apply filters{" "}
-              <Image
-                src="/recruitment/filter-arrow.svg"
-                width={30}
-                height={30}
-                alt=""
-              />
-            </Button>
-          </div>
-          {showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
-            <div className={group + " text-sm font-medium"}>
-              <label htmlFor="preview-reviewer">Reviewer scope</label>
-              <NativeSelect
-                id="preview-reviewer"
-                containerClassName="mt-1 block"
-                className={filterSelect}
-                aria-describedby="reviewer-departments"
-                value={activeReviewerId}
-                onChange={(e) =>
-                  handleReviewerChange(e.target.value as ReviewerId)
-                }
-              >
-                {reviewers.map((reviewer) => (
-                  <option key={reviewer.id} value={reviewer.id}>
-                    {reviewer.name}
-                  </option>
-                ))}
-              </NativeSelect>
-              <p
-                id="reviewer-departments"
-                className="text-muted-foreground"
-              >
-                {departmentNames.join(", ")}
-              </p>
-            </div>
-          )}
-        </form>
-
-        <div
-          id="applications"
-          className="min-w-0 scroll-mt-20 space-y-4 px-5 pb-14 lg:col-start-2 lg:px-9 lg:pt-10 xl:px-[68px]"
+        </ReviewerFilters>
+      }
+      actions={
+        <NativeSelect
+          aria-label="Sort by submission date"
+          value={oldestFirst ? "oldest" : "newest"}
+          onChange={(e) => setOldestFirst(e.target.value === "oldest")}
+          className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="ui-section-heading">Applications</h1>
-            <NativeSelect
-              aria-label="Sort by submission date"
-              value={oldestFirst ? "oldest" : "newest"}
-              onChange={(e) => setOldestFirst(e.target.value === "oldest")}
-              className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
-            >
-              <option value="oldest">Oldest first</option>
-              <option value="newest">Newest first</option>
-            </NativeSelect>
-          </div>
-          {/* Error state */}
-          {loadError && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-            >
-              <span>{loadError}</span>
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
-              >
-                Try again
-              </button>
-            </div>
-          )}
-
-          {/* Results table */}
-          <div>
-            {isLoading ? (
-              <div
-                role="status"
-                className="p-8 text-center text-sm text-muted-foreground"
-              >
-                Loading applications...
-              </div>
-            ) : applications.length === 0 ? (
-              <div
-                role="status"
-                className="space-y-3 p-8 text-center text-sm text-muted-foreground"
-              >
-                <p>
-                  {hasActiveFilters
-                    ? "No applications match your current filters."
-                    : "No applications found in your department queue."}
-                </p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="rounded-lg border border-[var(--secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--secondary)] hover:bg-[var(--accent)]"
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-7">
-                {APPLICATION_STAGES.map((stage) => {
-                  const stageApplications = applications.filter(
-                    (view) => view.application.stage === stage,
-                  );
-                  if (!stageApplications.length) return null;
-                  return (
-                    <ReviewerTable
-                      key={stage}
-                      stage={stage}
-                      rows={stageApplications}
-                      adapter={resolvedAdapter}
-                      reviewerId={activeReviewerId}
-                      onChanged={handleRetry}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest first</option>
+        </NativeSelect>
+      }
+    >
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
+          >
+            Try again
+          </button>
         </div>
-      </div>
-    </main>
+      )}
+
+      {isLoading ? (
+        <div
+          role="status"
+          className="p-8 text-center text-sm text-muted-foreground"
+        >
+          Loading applications...
+        </div>
+      ) : applications.length === 0 ? (
+        <div
+          role="status"
+          className="space-y-3 p-8 text-center text-sm text-muted-foreground"
+        >
+          <p>
+            {hasActiveFilters
+              ? "No applications match your current filters."
+              : "No applications found in your department queue."}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="rounded-lg border border-[var(--secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--secondary)] hover:bg-[var(--accent)]"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        APPLICATION_STAGES.map((stage) => {
+          const stageApplications = applications.filter(
+            (view) => view.application.stage === stage,
+          );
+          if (!stageApplications.length) return null;
+          return (
+            <ReviewerTable
+              key={stage}
+              stage={stage}
+              rows={stageApplications}
+              adapter={resolvedAdapter}
+              reviewerId={activeReviewerId}
+              onChanged={handleRetry}
+            />
+          );
+        })
+      )}
+    </ReviewerWorkspace>
   );
 }

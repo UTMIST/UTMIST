@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
+import Link from "next/link";
 import { NativeSelect } from "@/shared/ui";
+import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import {
   ApplicationStage,
   type RecruitmentAdapter,
@@ -99,93 +99,65 @@ function StageControl({
 export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
   const label = APPLICATION_STAGE_LABELS[stage];
   return (
-    <section aria-labelledby={`stage-${stage}`} className="space-y-2.5">
-      <h3
-        id={`stage-${stage}`}
-        className="reviewer-card-heading flex items-center gap-3"
-      >
-        {label}
-        <span
-          aria-label={`${rows.length} applications`}
-          className="min-w-[34px] rounded-full border border-[var(--recruitment-rule)] bg-[var(--recruitment-pill)] px-2 py-0.5 text-center text-sm font-medium text-[var(--recruitment-blue)]"
-        >
-          {rows.length}
-        </span>
-      </h3>
-      <div className="overflow-x-auto rounded-[10px] border border-[var(--border)]">
-        <table
-          aria-label={label + " applications"}
-          className="block w-full min-[1180px]:table divide-y divide-[var(--border)] text-left text-base"
-        >
-          <thead className="bg-[var(--recruitment-surface)] text-sm max-[1180px]:sr-only">
-            <tr className="[&_th]:px-2 [&_th]:py-2 [&_th]:font-medium">
-              <th className="pl-[18px]!">Applicant</th>
-              <th>Submitted</th>
-              <th>Resume</th>
-              <th>Change status</th>
-              <th>Full application</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border)] bg-white max-[1180px]:block">
-            {rows.map((view) => {
-              const { application, candidate, posting } = view;
-              const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}`;
-              const submitted = new Date(application.submittedAt);
-              return (
-                <tr
-                  key={application.id}
-                  className="hover:bg-[var(--muted)] max-[1180px]:grid max-[1180px]:grid-cols-[minmax(0,1fr)_auto] max-[1180px]:items-center max-[1180px]:p-3 min-[1180px]:[&_td]:px-2 [&_td]:py-1.5"
+    <ReviewerTableGroup title={label} count={rows.length} itemName="applications" className="block min-[1180px]:table">
+      <thead className="max-[1180px]:sr-only">
+        <tr>
+          <th scope="col">Applicant</th>
+          <th scope="col">Submitted</th>
+          <th scope="col">Resume</th>
+          <th scope="col">Change status</th>
+          <th scope="col">Full application</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border bg-white max-[1180px]:block">
+        {rows.map((view) => {
+          const { application, candidate, posting } = view;
+          const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}`;
+          const submitted = new Date(application.submittedAt);
+          return (
+            <tr
+              key={application.id}
+              className="hover:bg-[var(--muted)] max-[1180px]:grid max-[1180px]:grid-cols-[minmax(0,1fr)_auto] max-[1180px]:items-center max-[1180px]:p-3"
+            >
+              <td className="max-[1180px]:col-span-2 [overflow-wrap:anywhere]">
+                <Link
+                  href={detailHref}
+                  className="ui-focus text-base font-medium leading-6 hover:underline"
                 >
-                  <td className="min-[1180px]:pl-[18px]! max-[1180px]:col-span-2 [overflow-wrap:anywhere]">
-                    <Link
-                      href={detailHref}
-                      className="ui-focus text-base font-medium leading-6 hover:underline"
-                    >
-                      {candidate.name}
-                    </Link>
-                    <div className="text-sm leading-5 text-muted-foreground">
-                      {posting.department.name} · {posting.title}
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap leading-5">
-                    <span className="sr-only">Submitted </span>
-                    <time dateTime={application.submittedAt}>
-                      {date.format(submitted)}
-                      <span className="block text-sm text-muted-foreground">
-                        {time.format(submitted)} UTC
-                      </span>
-                    </time>
-                  </td>
-                  <td>
-                    <span className="sr-only">Resume </span>
-                    <span className="block whitespace-nowrap rounded-full border border-[var(--recruitment-border)] px-3 py-1.5 text-center text-sm text-[var(--recruitment-teal)]">
-                      {candidate.resumeUploadedAt ? "On file" : "No file"}
-                    </span>
-                  </td>
-                  <td className="min-[1180px]:w-[205px] max-[480px]:col-span-2">
-                    <StageControl view={view} {...controls} />
-                  </td>
-                  <td className="min-[1180px]:w-[146px] min-[1180px]:pr-[18px]! max-[480px]:col-span-2 max-[1180px]:min-w-28">
-                    <Link
-                      href={detailHref}
-                      aria-label={`View application for ${candidate.name}`}
-                      className="ui-focus flex items-center justify-between gap-3 rounded-full border border-[var(--recruitment-border)] bg-[var(--recruitment-pill)] py-[5px] pl-3 pr-[5px]"
-                    >
-                      View{" "}
-                      <Image
-                        src="/recruitment/view-arrow.svg"
-                        width={24}
-                        height={24}
-                        alt=""
-                      />
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+                  {candidate.name}
+                </Link>
+                <div className="text-sm leading-5 text-muted-foreground">
+                  {posting.department.name} · {posting.title}
+                </div>
+              </td>
+              <td className="whitespace-nowrap leading-5">
+                <span className="sr-only">Submitted </span>
+                <time dateTime={application.submittedAt}>
+                  {date.format(submitted)}
+                  <span className="block text-sm text-muted-foreground">
+                    {time.format(submitted)} UTC
+                  </span>
+                </time>
+              </td>
+              <td>
+                <span className="sr-only">Resume </span>
+                <span className="block whitespace-nowrap rounded-full border border-[var(--recruitment-border)] px-3 py-1.5 text-center text-sm text-[var(--recruitment-teal)]">
+                  {candidate.resumeUploadedAt ? "On file" : "No file"}
+                </span>
+              </td>
+              <td className="min-[1180px]:w-[205px] max-[480px]:col-span-2">
+                <StageControl view={view} {...controls} />
+              </td>
+              <td className="min-[1180px]:w-[146px] max-[480px]:col-span-2 max-[1180px]:min-w-28">
+                <ReviewerTableLink
+                  href={detailHref}
+                  label={`View application for ${candidate.name}`}
+                />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </ReviewerTableGroup>
   );
 }

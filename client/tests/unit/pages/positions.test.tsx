@@ -11,6 +11,9 @@ it("filters scoped positions and opens the corresponding reviewer queue", () => 
   fireEvent.click(within(filters).getByLabelText("Scheduled to close"));
   fireEvent.click(within(filters).getByRole("button", { name: "Apply filters" }));
 
+  const summary = screen.getByRole("region", { name: "Position summary" });
+  expect(within(summary).getByText("Scheduled to close").parentElement?.parentElement)
+    .toHaveTextContent(/Scheduled to close\s*1/);
   expect(screen.getByRole("link", { name: "View applicants for Infrastructure Developer" }))
     .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering&posting=infrastructure-developer");
   expect(screen.queryByRole("link", { name: "View applicants for Platform Developer" })).not.toBeInTheDocument();

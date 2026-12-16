@@ -51,8 +51,11 @@ stored member values and fixture labels.
 
 `/applicants/positions` uses the same reviewer scope and in-memory adapter as
 the applicant queue. The Applications and Positions switch sits below the
-shared site navbar. On desktop, the Applicants filter sidebar begins directly
-under the navbar, alongside the switch. The Positions table filters by
+shared site navbar. Both views use the Applications sidebar layout and the
+Positions summary cards through `ReviewerWorkspace`. The desktop sidebar begins
+directly under the navbar. The workspace shares heading and section spacing,
+and `ReviewerTableGroup` aligns group headings, row spacing, and review links.
+The Positions table filters by
 department, position, status,
 applicant presence, and close date. Its View links open the queue filtered
 to that position and reviewer.
