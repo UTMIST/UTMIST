@@ -48,6 +48,13 @@ export function normalizedYear(year = "") {
   return memberYears.get(year) ?? year;
 }
 
+export function memberYear(year: string) {
+  for (const [value, label] of memberYears) {
+    if (label === year) return value;
+  }
+  return year;
+}
+
 export function profileToDraft(profile: CandidateProfile): CandidateProfileDraft {
   return {
     name: profile.name ?? "",

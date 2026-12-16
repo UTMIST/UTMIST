@@ -26,6 +26,15 @@ async function ownProfile(request?: Request) {
     const adapter = createCandidatePostingAdapter(db);
     const id = recruitmentId("user", user.id);
     if (!request) return recruitmentJson(await adapter.getCandidate(id));
+    // A draft may outlive the session that loaded it. Only the authenticated
+    // user selects the row, even when the editor supplies this precondition.
+    const expectedUser = request.headers.get("X-Expected-User-Id");
+    if (expectedUser !== null && expectedUser !== id) {
+      return recruitmentJson(
+        { error: "Account changed. Reload your profile.", code: "conflict" },
+        409,
+      );
+    }
     return recruitmentJson(
       await adapter.updateCandidate(id, await readRecruitmentJson(request)),
     );

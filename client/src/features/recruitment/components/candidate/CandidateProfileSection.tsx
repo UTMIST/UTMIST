@@ -18,7 +18,7 @@ interface CandidateProfileSectionProps {
   profileStatusMessage?: string;
   profileErrorMessage?: string;
   onChange: (field: keyof CandidateProfileDraft, value: string) => void;
-  onSaveProfile: () => void;
+  onSaveProfile?: () => void;
 }
 
 export function CandidateProfileSection({
@@ -40,27 +40,31 @@ export function CandidateProfileSection({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 id="candidate-profile-heading">
-            01  /  About you
+            {onSaveProfile && "01  /  "}About you
           </h3>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          type="button"
-          onClick={(event) => {
-            // Saving only the profile skips the browser's form submit checks.
-            const form = event.currentTarget.form;
-            for (const id of ["given-name", "family-name"]) {
-              const input = form?.querySelector<HTMLInputElement>(`input[autocomplete="${id}"]`);
-              if (input && !input.reportValidity()) return;
-            }
-            onSaveProfile();
-          }}
-          disabled={isSavingProfile}
-          className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSavingProfile ? "Saving profile..." : "Save profile"}
-        </Button>
+        {onSaveProfile && (
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            onClick={(event) => {
+              // Saving only the profile skips the browser's form submit checks.
+              const form = event.currentTarget.form;
+              for (const id of ["given-name", "family-name"]) {
+                const input = form?.querySelector<HTMLInputElement>(
+                  `input[autocomplete="${id}"]`,
+                );
+                if (input && !input.reportValidity()) return;
+              }
+              onSaveProfile();
+            }}
+            disabled={isSavingProfile}
+            className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSavingProfile ? "Saving profile..." : "Save profile"}
+          </Button>
+        )}
       </div>
 
       {profileStatusMessage && (
