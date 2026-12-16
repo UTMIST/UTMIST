@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 const cards = [
   {
@@ -35,6 +36,8 @@ const cards = [
 
 export function MistyDeck() {
   const [turn, setTurn] = useState(0);
+  const flipping = useRef(false);
+  const reduceMotion = useReducedMotion();
   const current = turn % cards.length;
   const other = turn === 0 ? 1 : (turn - 1) % cards.length;
   const showingBack = turn % 2 === 1;
@@ -49,18 +52,25 @@ export function MistyDeck() {
       ))}
       <button
         type="button"
-        onClick={() => setTurn((previous) => previous + 1)}
+        onClick={() => {
+          if (flipping.current) return;
+          flipping.current = !reduceMotion;
+          setTurn((previous) => previous + 1);
+        }}
         aria-label={"Show next Misty card, currently " + cards[current].name}
-        className="ui-focus relative block h-full w-full cursor-pointer rounded-[15px] text-left font-sans leading-[0.96] tracking-[-0.04em] text-white perspective-[1200px] motion-safe:hover:-rotate-2"
+        className="ui-focus relative block h-full w-full cursor-pointer rounded-[15px] text-left font-sans leading-[0.96] tracking-[-0.04em] text-white perspective-[1200px] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-rotate-2"
       >
-        <span
+        <motion.span
           aria-hidden="true"
-          className="block size-full transform-3d motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-in-out"
-          style={{ transform: "rotateY(" + turn * 180 + "deg)" }}
+          className="block size-full transform-3d"
+          initial={false}
+          animate={{ rotateY: turn * 180 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.55, ease: "easeInOut" }}
+          onAnimationComplete={() => { flipping.current = false; }}
         >
           <MistyCardFace index={showingBack ? other : current} />
           <MistyCardFace index={showingBack ? current : other} back />
-        </span>
+        </motion.span>
       </button>
     </div>
   );

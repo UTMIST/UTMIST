@@ -107,6 +107,20 @@ describe("Apply route mode selection", () => {
     expect(await screen.findByText(/profile changes saved/i)).toBeInTheDocument();
   });
 
+  it("renumbers visible application sections when membership changes", async () => {
+    render(<CandidateApplicationFlow />);
+    const returning = await screen.findByLabelText(/returning member/i);
+    const sectionNumbers = () =>
+      screen.getAllByRole("heading", { level: 3, name: /^\d+\s*\// })
+        .map((heading) => Number.parseInt(heading.textContent ?? "", 10));
+
+    expect(sectionNumbers()).toEqual([1, 2, 3, 4]);
+    fireEvent.click(returning);
+    expect(sectionNumbers()).toEqual([1, 2, 3]);
+    fireEvent.click(screen.getByLabelText(/No, I'm new/));
+    expect(sectionNumbers()).toEqual([1, 2, 3]);
+  });
+
   it("rechecks a blank returning answer after toggling membership", async () => {
     render(<CandidateApplicationFlow />);
     await screen.findByLabelText(/first name/i);

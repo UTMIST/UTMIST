@@ -25,4 +25,4 @@ export * from "./public-site-hero";
 export { default as Footer } from "./footer";
 export { default as HeroSection } from "./heroSection";
 
-export { PillLink } from "./pill-link";
+export { PillButton, PillLink } from "./pill-link";

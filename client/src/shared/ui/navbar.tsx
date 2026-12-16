@@ -16,9 +16,8 @@ const programLinks = [
 
 export default function Navbar({
   redesignEnabled = false,
-  recruitmentEnabled = false,
-}: { redesignEnabled?: boolean; recruitmentEnabled?: boolean }) {
-  return redesignEnabled ? <RedesignedNavbar recruitmentEnabled={recruitmentEnabled} /> : <LegacyNavbar />;
+}: { redesignEnabled?: boolean }) {
+  return redesignEnabled ? <RedesignedNavbar /> : <LegacyNavbar />;
 }
 
 function LegacyNavbar() {

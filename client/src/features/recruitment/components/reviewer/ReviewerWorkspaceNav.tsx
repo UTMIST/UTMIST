@@ -1,36 +1,42 @@
+"use client";
+
 import Link from "next/link";
-import { cn } from "@/shared/lib";
+import { usePathname } from "next/navigation";
 
 const pages = [
-  { key: "applications", href: "/applicants", label: "Applications" },
-  { key: "positions", href: "/applicants/positions", label: "Positions" },
+  { href: "/applicants", label: "Applications" },
+  { href: "/applicants/positions", label: "Positions" },
 ] as const;
 
-export function ReviewerWorkspaceNav({
-  current,
-  className,
-}: {
-  current?: (typeof pages)[number]["key"];
-  className?: string;
-}) {
+export function ReviewerWorkspaceNav() {
+  const pathname = usePathname();
+  const current = pages.find(({ href }) => href === pathname);
+  if (!current) return null;
+
   return (
     <nav
       aria-label="Reviewer workspace"
-      className={cn("inline-flex flex-wrap gap-1 rounded-full border border-[var(--border-brand)] bg-[var(--accent)] p-1", className)}
+      className="relative inline-grid grid-cols-2 rounded-full border border-[var(--border-brand)] bg-[var(--accent)] p-1"
     >
-      {pages.map(({ key, href, label }) => (
-        <Link
-          key={key}
-          href={href}
-          aria-current={current === key ? "page" : undefined}
-          className={cn(
-            "ui-focus inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium sm:text-base",
-            current === key ? "bg-secondary text-white" : "text-secondary hover:bg-white",
-          )}
-        >
-          {label}
-        </Link>
-      ))}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-secondary motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
+        style={{ transform: current === pages[1] ? "translateX(100%)" : "translateX(0)" }}
+      />
+      {pages.map(({ href, label }) => {
+        const selected = href === current.href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={selected ? "page" : undefined}
+            className={"ui-focus relative flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium motion-safe:transition-colors sm:text-base " +
+              (selected ? "text-white" : "text-secondary")}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

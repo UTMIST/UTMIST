@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import ApplicantsLayout from "@/app/(frontend)/applicants/layout";
 import {
   createFixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
@@ -21,6 +22,10 @@ import {
 // these tests cover the client dashboard it renders.
 import ApplicantsDashboard from "@/features/recruitment/components/ApplicantsPageClient";
 
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/applicants",
+}));
+
 function createTestAdapter() {
   return createFixtureRecruitmentAdapter({
     now: () => new Date(DEFAULT_REVIEWER_PREVIEW_NOW),
@@ -29,13 +34,13 @@ function createTestAdapter() {
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
   it("shows reviewer links in the workspace below the site navigation", async () => {
-    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    render(<ApplicantsLayout><ApplicantsDashboard adapter={createTestAdapter()} /></ApplicantsLayout>);
     await screen.findByRole("link", { name: "Alice Candidate" });
 
     const workspace = screen.getByRole("main");
     expect(within(workspace).getByRole("heading", { level: 1, name: "Applications" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Applicants" })).not.toBeInTheDocument();
-    const nav = within(workspace).getByRole("navigation", { name: "Reviewer workspace" });
+    const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
     expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("href", "/applicants/positions");
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
