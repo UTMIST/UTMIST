@@ -260,6 +260,9 @@
   color: var(--foreground);
   position: fixed;
   top: 60px;
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  overscroll-behavior-y: none;
   left: 0;
   right: 0;
   background: var(--background);

@@ -7,6 +7,7 @@ import {
   RootLayout,
 } from "@payloadcms/next/layouts";
 import "@payloadcms/next/css";
+import "./overscroll.css";
 
 import { requireCmsAccess } from "@/shared/lib/server";
 
