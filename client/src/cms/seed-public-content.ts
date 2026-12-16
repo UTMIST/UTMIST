@@ -21,6 +21,25 @@ type SeedCollection =
   | "projects"
   | "startups";
 
+interface SeedPage {
+  _status?: string | null;
+  title?: string;
+  slug?: string;
+  template?: string;
+  introduction?: { heading?: string; description?: string };
+  sections?: unknown[] | null;
+  faq?: unknown[] | null;
+  featuredEvents?: unknown[] | null;
+  featuredProjects?: unknown[] | null;
+  featuredPosts?: unknown[] | null;
+  careerListings?: unknown[] | null;
+  startupListings?: unknown[] | null;
+  partners?: unknown[] | null;
+  sponsorshipPackages?: unknown[] | null;
+  people?: unknown[] | null;
+  metadata?: { title?: string | null; description?: string | null; image?: unknown } | null;
+}
+
 export interface SeedPayload {
   create(args: {
     collection: SeedCollection;
@@ -30,10 +49,29 @@ export interface SeedPayload {
   }): Promise<{ id: number | string }>;
   find(args: {
     collection: SeedCollection;
+    draft?: boolean;
     limit: 1;
     overrideAccess: true;
     where: Record<string, { equals: unknown }>;
-  }): Promise<{ docs: Array<{ id: number | string }> }>;
+  }): Promise<{
+    docs: Array<SeedPage & { id: number | string }>;
+  }>;
+  findVersions(args: {
+    collection: "pages";
+    limit: 2;
+    overrideAccess: true;
+    pagination: false;
+    where: Record<string, { equals: unknown }>;
+  }): Promise<{
+    docs: Array<{ version: SeedPage }>;
+  }>;
+  update(args: {
+    collection: "pages";
+    id: number | string;
+    data: Record<string, unknown>;
+    draft: false;
+    overrideAccess: true;
+  }): Promise<unknown>;
   findGlobalVersions(args: {
     limit: 1;
     overrideAccess: true;
@@ -51,6 +89,7 @@ export interface SeedPayload {
 export interface SeedResult {
   created: number;
   skipped: number;
+  updated: number;
 }
 
 export const slugify = (value: string) =>
@@ -69,6 +108,21 @@ const published = <T extends Record<string, unknown>>(data: T) => ({
 });
 
 const isHttpUrl = (value: string) => /^https?:\/\//.test(value);
+
+// A first publication can already contain editorial copy or an intentional
+// empty role list. Check both snapshots against the original seed defaults.
+const isLegacySeededCareersPage = (page: SeedPage) =>
+  page.title === "Careers" &&
+  page.slug === "careers" &&
+  page.template === "careers" &&
+  page.introduction?.heading === "Careers" &&
+  page.introduction.description === "Help shape the future of AI and ML at UTMIST" &&
+  [
+    page.sections, page.faq, page.featuredEvents, page.featuredProjects,
+    page.featuredPosts, page.careerListings, page.startupListings,
+    page.partners, page.sponsorshipPackages, page.people,
+  ].every((items) => items == null || items.length === 0) &&
+  !page.metadata?.title && !page.metadata?.description && page.metadata?.image == null;
 
 async function createIfMissing(
   payload: SeedPayload,
@@ -100,7 +154,8 @@ async function createIfMissing(
 }
 
 export async function seedPublicContent(payload: SeedPayload): Promise<SeedResult> {
-  const result: SeedResult = { created: 0, skipped: 0 };
+  const result: SeedResult = { created: 0, skipped: 0, updated: 0 };
+  const careerListingIds: Array<number | string> = [];
 
   const startupLogoIds = new Map<string, number | string>();
   for (const startup of startupSeedData) {
@@ -173,7 +228,7 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
   }
 
   for (const career of seedSourceData.careers) {
-    await createIfMissing(
+    const id = await createIfMissing(
       payload,
       "careers",
       "slug",
@@ -186,6 +241,7 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       },
       result,
     );
+    careerListingIds.push(id);
   }
 
   for (const project of seedSourceData.projects) {
@@ -273,11 +329,55 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
       "slug",
       {
         ...page,
+        ...(page.slug === "careers" ? { careerListings: careerListingIds } : {}),
         ...(page.slug === "events" ? { featuredEvents: featuredEventIds } : {}),
         ...(page.slug === "ml-fundamentals" ? { academics: academicsContent } : {}),
       },
       result,
     );
+  }
+
+  const careersPageResult = await payload.find({
+    collection: "pages",
+    draft: true,
+    limit: 1,
+    overrideAccess: true,
+    where: { slug: { equals: "careers" } },
+  });
+  const careersPage = careersPageResult.docs[0];
+  const careersSeedPage = pageSeedData.find(({ slug }) => slug === "careers");
+  const careersPageVersions = careersPage
+    ? await payload.findVersions({
+        collection: "pages",
+        limit: 2,
+        overrideAccess: true,
+        pagination: false,
+        where: { parent: { equals: careersPage.id } },
+      })
+    : { docs: [] };
+  const isUntouchedPublishedPage =
+    careersPage?._status === "published" &&
+    isLegacySeededCareersPage(careersPage) &&
+    careersPageVersions.docs.length === 1 &&
+    careersPageVersions.docs[0].version._status === "published" &&
+    isLegacySeededCareersPage(careersPageVersions.docs[0].version);
+  if (
+    careersPage &&
+    careersSeedPage &&
+    careerListingIds.length > 0 &&
+    isUntouchedPublishedPage
+  ) {
+    await payload.update({
+      collection: "pages",
+      id: careersPage.id,
+      data: {
+        introduction: careersSeedPage.introduction,
+        careerListings: careerListingIds,
+      },
+      draft: false,
+      overrideAccess: true,
+    });
+    result.updated += 1;
   }
 
   const settingsVersions = await payload.findGlobalVersions({

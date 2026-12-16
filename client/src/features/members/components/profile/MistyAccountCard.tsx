@@ -119,7 +119,7 @@ export default function MistyAccountCard() {
             aria-labelledby="misty-unlink-title"
             aria-describedby="misty-unlink-description"
             onCancel={(event) => { if (pending) event.preventDefault(); }}
-            className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md rounded-[15px] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--card-foreground)] shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-8"
+            className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md overscroll-y-none rounded-[15px] border border-[var(--border)] bg-[var(--card)] p-6 text-[var(--card-foreground)] shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-8"
           >
             <form onSubmit={submit} className="space-y-4">
               <h3 id="misty-unlink-title" className="text-2xl font-semibold">Unlink Misty account?</h3>

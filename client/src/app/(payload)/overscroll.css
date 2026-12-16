@@ -1,0 +1,22 @@
+@import "../overscroll.css";
+
+/* Payload renders its own layout, drawers and popup scroll containers. */
+.nav__scroll,
+.popup__scroll-container,
+.payload__modal-container--enterDone,
+.drawer-content-container,
+.drawer__content-children,
+.document-fields__sidebar,
+.edit-many__sidebar,
+.edit-many-bulk-uploads__sidebar,
+.bulk-upload--file-manager__editView,
+.file-selections__animateWrapper,
+.preview-sizes__listWrap,
+.query-preset-bar__menu-items,
+.query-inspector__results,
+.react-datepicker__time-list,
+.react-datepicker__year-dropdown--scrollable,
+.react-datepicker__month-dropdown--scrollable,
+.react-datepicker__month-year-dropdown--scrollable {
+  overscroll-behavior-y: none;
+}

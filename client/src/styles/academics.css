@@ -50,8 +50,10 @@
   top: 114px;
   bottom: -80px;
 }
-.academic-faq summary::-webkit-details-marker { display: none; }
-.academic-faq[open] summary { background: color-mix(in srgb, var(--academic-mint) 20%, white); }
+.academic-faq[open] summary {
+  background: color-mix(in srgb, var(--academic-mint) 20%, white);
+  box-shadow: inset 0 -1px rgb(0 0 0 / 30%);
+}
 @media (prefers-reduced-motion: no-preference) {
   .academic-faq summary svg { transition: transform 250ms ease; }
   .academic-faq[open] > div { animation: academic-faq-reveal 250ms ease both; }

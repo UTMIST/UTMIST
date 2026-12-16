@@ -62,7 +62,7 @@ export function EigenNavigation() {
           data-testid="eigenai-mobile-nav-surface"
           className={`relative z-30 w-full md:hidden ${
             isOpen
-              ? "rounded-b-3xl"
+              ? "flex max-h-dvh flex-col rounded-b-3xl"
               : "bg-[#0c0249]/90 shadow-md backdrop-blur-xl"
           }`}
         >
@@ -118,7 +118,7 @@ export function EigenNavigation() {
           {isOpen ? (
             <div
               id="eigenai-mobile-menu"
-              className="border-t border-white/10 px-5 py-4"
+              className="overflow-y-auto overscroll-y-none border-t border-white/10 px-5 py-4"
             >
               <ul className="relative z-10 flex flex-col items-start gap-1 text-left">
                 {navigationLinks.map((item) => (

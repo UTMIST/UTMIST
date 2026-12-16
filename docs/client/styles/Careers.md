@@ -1,14 +1,22 @@
-# Careers styles
+# Careers page styles
 
-The [Careers page](../../../client/src/features/careers/pages/careers.tsx)
-uses the [shared hero](../../../client/src/shared/ui/heroSection.tsx) and
-[`careers.css`](../../../client/src/styles/careers.css) for the cards and listings.
+The redesigned [Careers page](../pages/Careers.md) uses shared sections,
+`PillLink` actions and the standard [PublicSiteHero](../components/PublicSiteHero.md).
+The hero owns its height, typography, navigation clearance, glass backdrop and
+playback control. The photo strip follows it directly.
 
-- `.career-section` places the two benefits cards side by side. At 900px and
-  below, the cards stack and the positions container uses narrower gutters.
-- `.position-card` pairs the role details with the application link.
-  At 600px and below, the details stack and the link fills the available width.
-- At 400px and below, card and listing headings use smaller type.
+[`careers.css`](../../../client/src/styles/careers.css) scopes typography to
+the redesigned page, alternates the blue and teal department headers and
+connects the recruitment periods. The horizontal timeline becomes vertical
+on small screens. Department cards use white description panels and an
+optional outlined link.
 
-Check narrow screens with a long title and with the optional division hidden.
-See [updating the listings](../pages/Careers.md).
+The photo carousel repeats its strip for a seamless loop. Only the first
+copy supplies image descriptions to assistive technology. Reduced motion
+disables the loop and shows a single static grid.
+
+When `Web-Redesign` is off, `src/styles/careers-legacy.css` scopes the retained
+presentation to the legacy Careers page.
+
+Check narrow screens with long titles, missing divisions, and closed roles.
+See [updating the listings](../pages/Careers.md#update-the-static-listings).

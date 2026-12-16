@@ -11,14 +11,14 @@ The [beta preference store](#beta-preferences) is still in memory.
 ## Website redesign
 
 [`Web-Redesign`](https://vercel.com/utmist-infrastructure/client/flag/Web-Redesign)
-controls Home, Academics, Sponsors, public page heroes, the shared navbar,
+controls Home, Academics, Careers, Sponsors, public page heroes, the shared navbar,
 and the footer. The flag defaults to Off in `catalog.ts` and `fixtures.ts`.
 Check the intended environment in `utmist-infrastructure/client` before
 changing rollout settings.
 
-- **Off** selects the legacy homepage, ML Fundamentals page, Sponsors page,
+- **Off** selects the legacy Home, ML Fundamentals, Careers, and Sponsors pages,
   page heroes, navbar, footer, and scroll-to-top button.
-- **On** selects the redesigned homepage and Sponsors page,
+- **On** selects the redesigned Home, [Careers](pages/Careers.md), and Sponsors pages,
   [public heroes](components/PublicSiteHero.md), glass navbar, and themed footer.
   It also shows Foundations to Frontiers at `/ml-fundamentals` and links to
   the preserved [2025 archive](pages/Academics.md).
@@ -35,8 +35,8 @@ The server helper `isWebRedesignEnabled()` is exported from `@/shared/lib/server
 The frontend layout and pages share one decision per request. The helper returns
 Off if its evaluator rejects. The layout passes the same decision to client
 pages through `WebRedesignProvider`. See [Home](pages/Home.md),
-[Academics](pages/Academics.md), and [Sponsors](pages/Sponsors.md) for
-their content sources.
+[Academics](pages/Academics.md), [Careers](pages/Careers.md), and
+[Sponsors](pages/Sponsors.md) for their content sources.
 
 ## Recruitment preview
 

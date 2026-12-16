@@ -201,6 +201,19 @@ jest.mock('@/shared/lib/client', () => ({
 
 Set `mockGetCurrentUser.mockResolvedValue(null)` in `beforeEach` so unauthenticated is the default; opt into the authenticated case per test.
 
+### Feature content readers
+
+For a page with a feature-owned content reader, mock the reader at the component
+boundary and supply a small, predictable fixture:
+
+```tsx
+const mockReadCareersPage = jest.fn();
+jest.mock('@/features/careers/lib/careers-page', () => ({
+  readCareersPage: () => mockReadCareersPage(),
+  partitionCareerListings: (listings: unknown[]) => ({ open: listings, closed: [] }),
+}));
+```
+
 ### Server (async) components
 
 Server components like

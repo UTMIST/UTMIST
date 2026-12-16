@@ -41,7 +41,7 @@ export async function script(config: SanitizedConfig) {
     const result = await seedPublicContent(payload as unknown as SeedPayload);
     await seedExistingAcademicsDraft(payload);
     payload.logger.info(
-      `Public content seed complete: ${result.created} created, ${result.skipped} already present.`,
+      `Public content seed complete: ${result.created} created, ${result.updated} updated, ${result.skipped} already present.`,
     );
   } catch (error) {
     payload.logger.error({ err: error }, "Public content seed failed.");

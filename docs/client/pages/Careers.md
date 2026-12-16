@@ -1,25 +1,92 @@
-# Careers
+# Careers page
 
-The [`/careers` route](../../../client/src/app/(frontend)/careers/page.tsx)
-renders [`CareersPage`](../../../client/src/features/careers/pages/careers.tsx).
-It lists UTMIST's internal openings below the introduction and two benefits cards.
+The redesigned `/careers` route can read its introduction and FAQ from the published
+Careers page in **Website → Pages** and its ordered job listings from that page's
+**Career Listings** relationship. Listings are resolved from published Careers
+records only. Applicant profiles, submissions, and recruitment data remain in
+the existing recruitment system.
 
-## Update the listings
+## Layout rollout
 
-Edit [`careers.json`](../../../client/src/assets/careers.json). Each object
-must match [`Positions`](../../../client/src/features/careers/types.ts).
+`Web-Redesign` controls the page layout independently of `CMS-Access`. With
+`Web-Redesign` off, `/careers` keeps the legacy static Careers page and does not
+read Payload. With it on, the redesigned page is rendered and `CMS-Access`
+selects its content source as described below. The introduction uses the standard
+[PublicSiteHero](../components/PublicSiteHero.md) with the shared glass backdrop
+and an **Explore open positions** link to the listings.
 
-| Field | What to supply |
-| --- | --- |
-| `title` | Position name |
-| `department` | Department responsible for the position |
-| `division` | Division name or an empty string to hide the division and separator |
-| `applicationLink` | Application destination, opened in a new tab |
+## Source selection
 
-The page shows positions in file order. Remove closed listings from the
-array. An empty array leaves the section heading with no position cards.
-Changing a listing updates the link on this page. Application intake is
-documented separately in the [candidate flow](../recruitment/CandidateApplication.md).
+| Environment | `CMS-Access` Off | `CMS-Access` On |
+| --- | --- | --- |
+| Standalone local development | Static introduction and `src/assets/careers.json` | Published Careers page and linked published Careers |
+| Protected Vercel Preview | Static introduction and `src/assets/careers.json` | Published Careers page and linked published Careers |
+| Production, Vercel Development, tests, standalone production | Static content | Static content |
 
-Check that each link reaches the intended posting. See [careers styles](../styles/Careers.md)
-and the [link behaviour tests](../../../client/tests/unit/pages/careers.test.tsx).
+The shared reader selects the source. When CMS is selected, missing,
+unavailable, or invalid published content fails explicitly instead of silently
+falling back to static data. Saving a draft does not replace the published page
+or job; publish the page and each job to make the changes public.
+
+The seed creates Careers records from the current static listings and relates
+them to a newly seeded Careers page. It can update the default introduction and
+backfill the ordered relationship only on an existing, published page that
+still matches the original seed introduction and has exactly one published
+version matching that legacy seed. Timestamp equality is not used as evidence
+that a page is untouched. Drafts, edited pages, and existing selections are
+preserved. Editors can manage the introduction, FAQ, and relationship in
+**Website → Pages → Careers** and individual roles in **Careers**.
+
+## Listing behavior
+
+The page shows open roles first and includes closed roles in a separate
+section. A role is open when its optional opening date has arrived and its
+optional closing date has not passed; dates are interpreted as UTC calendar
+dates. Roles without either date remain open. Each listing shows its title,
+department, optional division and description.
+
+When the open list mixes **Academics** with other departments, academic
+opportunities such as ML Fundamentals and Paper Reading Group appear in their
+own section after other openings. The page preserves the configured order
+within each group. A list containing only Academics stays under Open Positions.
+
+**Apply Now** for open roles and **View form** for closed roles open the
+configured HTTP(S) application URL in a new tab using the shared `PillLink`.
+Following the link does not create an applicant profile or
+submission in Payload. If there are no open roles, the page displays a
+check-back message; any closed roles remain visible below it. With no listings,
+the closed section is omitted.
+
+## Departments, timeline and FAQ
+
+[`careers-content.ts`](../../../client/src/features/careers/lib/careers-content.ts)
+defines department descriptions, icons, optional destinations, typical hiring
+periods, application steps, and default questions. A department only shows
+**Learn more** when it has a related page. The general-membership note has no
+registration link. The timeline gives general guidance and does not determine
+whether a role is open.
+
+Nonempty published FAQ entries replace the default set in order. The static
+page and published pages without questions use the default set. The shared
+[Disclosure](../components/Disclosure.md) starts each answer collapsed.
+Opening another answer closes the previous one.
+
+## Accessibility and presentation
+
+[`CommunityPhotos`](../../../client/src/features/careers/components/community-photos.tsx)
+loops the team photos below the hero. Its pause control is independent of the
+shared glass background control. Reduced motion shows a static photo grid and
+the final [statistics](../components/Statistics.md) immediately.
+Apply links have role-specific accessible names and use
+`noopener noreferrer` when opening a new tab. The Careers stylesheet adapts the
+photo layout, department grid, position rows, and recruitment timeline for
+desktop and mobile widths, and respects reduced-motion preferences.
+
+See the [desktop](../assets/careers/desktop.webp) and
+[mobile](../assets/careers/mobile.webp) layouts with the static listings.
+
+## Update the static listings
+
+Edit [careers.json](../../../client/src/assets/careers.json) for the legacy page and static fallback.
+Keep each role’s title, department, optional division and application link current.
+Remove closed roles from the static list. See the [candidate flow](../recruitment/CandidateApplication.md) for application intake.

@@ -1,0 +1,5 @@
+/* Only the vertical axis needs a hard stop. Keep horizontal panning native. */
+html,
+body {
+  overscroll-behavior-y: none;
+}

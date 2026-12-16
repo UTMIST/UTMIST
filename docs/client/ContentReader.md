@@ -30,14 +30,17 @@ return readCmsContent({
 });
 ```
 
-The reader selects the collection adapter. Use `payloadPageReader` for Home.
-The adapter initializes Payload lazily and queries content for each read.
+Use `payloadPageReader` for Home and `payloadCareersPageReader` for Careers.
+The Careers adapter loads published roles in the order editors set in
+`careerListings`. Both adapters initialize Payload lazily and query content
+on each read.
 
 ## Collections and access
 
 | Adapter | Identifier | Published filter |
 | --- | --- | --- |
 | `payloadPageReader` | `pages.slug` | `_status: published`, `draft: false` |
+| `payloadCareersPageReader` | `pages.slug` and related `careers.id` | Both collections: `_status: published`, `draft: false` |
 
 The reader uses `overrideAccess: false` and no request, user or editor
 cookie. The Home adapter populates published event relationships and queries

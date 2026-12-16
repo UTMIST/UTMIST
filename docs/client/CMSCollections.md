@@ -17,7 +17,7 @@ area responsible for the record, not a code owner or access-control role.
 | `src/assets/projects.json` | `/projects` | `projects`; listing configuration in `pages` (`projects`) | Content |
 | `src/assets/posts.json` | `/blog` | `posts`; featured/listing configuration in `pages` (`blog`) | Content |
 | `src/features/public-site/pages/startups.tsx` | `/startups` | `startups`, `partners`, and `pages` (`startups`) | Content |
-| `src/assets/careers.json`, `src/features/careers/pages/careers.tsx` | `/careers` | `careers` and listing configuration in `pages` (`careers`) | Careers |
+| `src/assets/careers.json` and `src/features/careers/lib/careers-content.ts` (static defaults) | `/careers` | `pages` (`careers` introduction, FAQ, and ordered listing relationship) and `careers` | Careers |
 | `src/features/events/api/events.ts`, `src/features/events/pages/events.tsx` | `/events` | `events` and listing configuration in `pages` (`events`) | Events |
 | `src/features/public-site/data/ai2.tsx`, `src/features/public-site/pages/ai2.tsx` | `/ai2` | `pages` (`ai2`), `people`, `partners`, and related `events` | Website |
 | `src/features/public-site/data/eigenai-redesign.ts`, `src/assets/photos/eigenai-2026/**` | `/eigenai` | `pages` (`eigenai`), `events`, `people`, `partners`, and `media` | Website |
@@ -87,11 +87,16 @@ backup before reconciling that database.
 
 The seed imports the public JSON/TypeScript data listed in
 `src/cms/seed-data.ts`. It creates published records only when their stable key
-is absent. Re-running it reports existing records and never overwrites editor
-changes. It does not delete records and never reads `applicants.json`.
+is absent. Re-running it reports existing records and preserves editor changes.
+The Careers page gets one guarded legacy-seed backfill. It applies only when
+the current published page and its sole published version both match the
+original Careers seed content, with no linked roles or later edits. Timestamps
+alone do not establish seed provenance. The backfill updates the introduction
+and links the seeded roles; it does not delete records or read
+`applicants.json`.
 
 The [general seed](../../client/src/cms/seed-public-content.ts) imports
-shared records, page introductions, featured event relationships,
+shared records, page introductions, featured events, Careers listings,
 Academics content and site settings. The [Home import](../../client/src/cms/seeds/seed-home.ts)
 creates the eight Home sections, including the FAQ, as a draft. Publishing
 that draft is a separate editorial step.

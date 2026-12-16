@@ -34,11 +34,20 @@ derive `--nav-edge` from the shared neutral `--gray1` token. The outlines stay
 gray independently of the page's accent color. EigenAI supplies its own
 navigation and palette.
 
+The redesigned navbar keeps the full 44px target while insetting the hover
+fill by 5px at the top and bottom. An open submenu keeps its trigger highlighted
+and its chevron pointed up. Keyboard focus has a separate inset outline.
+A dot marks the link whose destination matches the current pathname, including
+links inside open submenus. That link uses `aria-current="page"`. The About
+fragment does not mark the homepage as current.
+
 Events and its chevron are one link to `/events`. Hover, keyboard focus, or
 ArrowDown reveals EigenAI. On touch, the first tap reveals the submenu and the
 next follows Events. Programs uses a shared `Button` to reveal MISTic R&D and Foundations to Frontiers.
-Only one submenu opens at a time. Escape closes the submenu and restores its
-trigger's focus, or closes the main disclosure and focuses the menu toggle.
+Only one submenu opens at a time. Inside the navbar, Escape closes the submenu
+and returns focus to its trigger, or closes the main disclosure and focuses the
+menu toggle. If hover opens a submenu while focus is outside the navbar,
+Escape dismisses it without moving focus.
 Navigation and pathname changes dismiss open menus. The navbar stays mounted in
 the shared frontend layout during client navigation; it is not keyed by pathname.
 A guarded route-state reset closes disclosures before paint, including on browser
@@ -49,7 +58,15 @@ the navbar DOM or reloading its logo.
 
 The legacy navbar keeps its original layout and direct EigenAI link. Its mobile
 menu locks body scrolling while open, restoring the previous overflow on
-close or unmount. Programs supports hover and click disclosure.
+close or unmount. Programs supports hover and click disclosure. On short
+screens, the menu scrolls below the fixed bar so users can reach Login or
+Profile.
+
+## Scrolling on small screens
+
+The legacy, redesigned, and EigenAI menus scroll vertically when their links
+exceed the available height. Each menu uses `overscroll-behavior-y: none`
+to stop the gesture at its edges. The property does not inherit from the page.
 
 Tests in `navbar.test.tsx` and `pages/redesigned-navbar.test.tsx` cover both
 layouts, destinations, authentication state, menu interactions, route changes,

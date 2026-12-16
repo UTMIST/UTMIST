@@ -18,7 +18,7 @@ the year and code request fields on `/profile`.
 
 ## Radix dropdown
 
-The `Dropdown` component wraps the shadcn `Select` primitives with UTMIST styling, behavioural defaults, and a simplified prop interface. It is intended for navigation menus, filter panels, and form inputs where a compact list of options is required.
+The `Dropdown` component wraps the shadcn `Select` primitives with UTMIST styling, behavioural defaults, and a simplified prop interface. Use it for filter panels and form inputs where visitors choose a value from a compact list. Use [Disclosure](Disclosure.md) for expandable content such as FAQs.
 
 ## Props
 
