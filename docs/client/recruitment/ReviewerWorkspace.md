@@ -8,8 +8,10 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 The queue, applicant detail and Positions pages call `requireAdmin("review")`
 on the server before checking [the recruitment preview flag](../flags.md#recruitment-preview).
-The guard requires a current Misty review grant. Without one, it redirects to
-`/auth`. Authorized reviewers receive a 404 when the preview is off.
+The guard requires `MISTMatch` and a current Misty review grant. If either
+is missing, it redirects to `/auth`. The preview requires `Web-Redesign` in
+local development or on a Preview deployment. Authorized reviewers receive
+a 404 when the preview is off or in production.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
@@ -64,22 +66,35 @@ stored member values and fixture labels.
 ## Positions
 
 `/applicants/positions` uses the same reviewer scope and in-memory adapter as
-the applicant queue. The Applications and Positions switch sits below the
-shared site navbar. Both views use the Applications sidebar layout and the
-Positions summary cards through `ReviewerWorkspace`. The desktop sidebar begins
-directly under the navbar. The workspace shares heading and section spacing,
-and `ReviewerTableGroup` aligns group headings, row spacing, and review links.
-The Positions table filters by department, position, status, applicant
-presence and close date. Its View links open the queue filtered to that
-position and reviewer.
+the applicant queue. The Applications and Positions links share a layout so
+the active pill can slide between them during navigation. Applicant detail uses
+the Back to applicants link. Both list views share the sidebar, summary cards,
+and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar
+starts directly below the site navbar. Misty overlaps the bottom corner of the
+final summary card on desktop and is hidden in the mobile layout.
 
-Open postings closing within 30 days are grouped under Scheduled to close.
+`ReviewerTableGroup` aligns group headings, row spacing, and review links.
+The Positions table filters by department, position, status, applicant
+presence, and close date. Its View links open the queue filtered to that
+position and reviewer. Long titles wrap, and on narrow screens each table
+scrolls horizontally to keep dates and actions accessible.
+
 The server checks `getAdminUser("managePostings")` separately for the same
 user. Creating positions, changing status and editing deadlines require
 both review and management grants for that department. Other reviewed
-departments remain read-only. Changes affect only the browser's in-memory
-catalog, which the candidate form reads when it opens. Dates use UTC.
-Reloading the browser resets the changes.
+departments remain read-only.
+
+Open postings closing within 30 days are grouped under Scheduled to close.
+The status switch slides as its posting moves to the matching group and
+retains keyboard focus when the row stays visible. With reduced motion
+enabled the switch and group update immediately.
+
+The New position form uses the shared input and pill button styles. Its fields
+stack on mobile, and the title and department sit side by side on wider
+screens. The form, status switches, and close date inputs update the browser's
+in-memory reviewer workspace. The candidate form reads the current
+posting catalog when it opens. Dates are interpreted in UTC. Changes reset
+when the browser reloads.
 
 ## Contract decisions
 

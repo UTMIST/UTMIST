@@ -2,21 +2,8 @@
 
 /* Keep glass navigation borders neutral across page accent colors. */
 .redesigned-navbar {
-  --nav-ink: var(--brand-ink);
-  --nav-edge: var(--gray1);
-}
-
-.redesigned-navbar[data-navigation="recruitment"] {
   --nav-ink: #051a86;
-  --nav-edge: var(--brand-cyan);
-}
-
-.recruitment-nav-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: rgb(0 0 0 / 20%);
+  --nav-edge: var(--gray1);
 }
 
 /* Inset only the paint so the full 44px target still meets the dropdown. */
@@ -50,7 +37,8 @@
   .redesigned-navbar * { transition: none !important; }
 }
 
-body:has([data-public-site-hero]) .redesigned-navbar {
+body:has([data-public-site-hero]) .redesigned-navbar,
+.redesigned-navbar[data-hero-overlay] {
   position: absolute;
   inset: 0 0 auto;
   background: transparent;

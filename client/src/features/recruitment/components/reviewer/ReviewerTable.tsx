@@ -47,6 +47,7 @@ function StageControl({
   const [error, setError] = useState("");
   const { stage, id } = view.application;
   const actions = getReviewerStageActions(stage);
+  const selectedLabel = pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage];
   async function changeStage(next: ApplicationStage) {
     if (!actions.includes(next) || pending) return;
     setPending(true);
@@ -69,18 +70,17 @@ function StageControl({
     <>
       <NativeSelect
         aria-label={`Change status for ${view.candidate.name}`}
+        title={selectedLabel}
         value={stage}
         disabled={pending || !actions.length}
         showChevron={actions.length > 0}
-        containerClassName="block"
+        containerClassName="block min-[1180px]:w-[10.5rem]"
         onChange={(event) =>
           void changeStage(event.target.value as ApplicationStage)
         }
-        className={`h-9 border-transparent disabled:text-center ${APPLICATION_STAGE_STYLES[stage]}`}
+        className={`h-9 truncate border-transparent text-sm disabled:text-center ${APPLICATION_STAGE_STYLES[stage]}`}
       >
-        <option value={stage}>
-          {pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage]}
-        </option>
+        <option value={stage}>{selectedLabel}</option>
         {actions.map((action) => (
           <option value={action} key={action}>
             {APPLICATION_STAGE_LABELS[action]}
@@ -106,7 +106,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
           <th scope="col">Change status</th>
-          <th scope="col">Full application</th>
+          <th scope="col" className="whitespace-nowrap">Full application</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border bg-white max-[1180px]:block">
@@ -145,10 +145,10 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                   {candidate.resumeUploadedAt ? "On file" : "No file"}
                 </span>
               </td>
-              <td className="min-[1180px]:w-[205px] max-[480px]:col-span-2">
+              <td className="min-[1180px]:w-px max-[480px]:col-span-2">
                 <StageControl view={view} {...controls} />
               </td>
-              <td className="min-[1180px]:w-[146px] max-[480px]:col-span-2 max-[1180px]:min-w-28">
+              <td className="min-[1180px]:w-px max-[480px]:col-span-2">
                 <ReviewerTableLink
                   href={detailHref}
                   label={`View application for ${candidate.name}`}

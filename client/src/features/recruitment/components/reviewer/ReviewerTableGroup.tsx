@@ -1,6 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { PillLink } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 
 export function ReviewerTableGroup({
@@ -28,10 +27,18 @@ export function ReviewerTableGroup({
           {count}
         </span>
       </h2>
-      <div className="overflow-x-auto rounded-[10px] border border-border">
+      <div className={cn(
+        "overflow-x-auto rounded-[10px] border border-border",
+        itemName === "positions" && "lg:overflow-visible",
+      )}>
         <table
           aria-label={title + " " + itemName}
-          className={cn("reviewer-table w-full divide-y divide-border text-left text-base", className)}
+          className={cn("reviewer-table w-full text-left text-base",
+            itemName === "positions"
+              ? "reviewer-positions-table border-separate border-spacing-0"
+              : "divide-y divide-border",
+            className,
+          )}
         >
           {children}
         </table>
@@ -42,12 +49,6 @@ export function ReviewerTableGroup({
 
 export function ReviewerTableLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      className="ui-focus flex items-center justify-between gap-3 rounded-full border border-[var(--recruitment-border)] bg-[var(--recruitment-pill)] py-[5px] pr-[5px] pl-3 hover:bg-[var(--surface-hover)]"
-    >
-      View <Image src="/recruitment/view-arrow.svg" width={24} height={24} alt="" />
-    </Link>
+    <PillLink compact href={href} ariaLabel={label}>View</PillLink>
   );
 }

@@ -21,7 +21,7 @@ export function VideoEditorDescription() {
           professors, and student builders across the AI/ML community.
         </p>
       </section>
-      <section className="max-w-3xl">
+      <section>
         <h2 className="ui-section-heading mb-5">
           What You’ll Do
         </h2>
@@ -48,7 +48,7 @@ export function VideoEditorDescription() {
           </li>
         </ul>
       </section>
-      <section className="max-w-3xl">
+      <section>
         <h2 className="ui-section-heading mb-5">
           We’re Looking For
         </h2>

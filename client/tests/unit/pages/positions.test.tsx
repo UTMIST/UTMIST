@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server.node";
+import ApplicantsLayout from "@/app/(frontend)/applicants/layout";
 import PositionsPage from "@/features/recruitment/components/reviewer/PositionsPageClient";
 import { getDefaultReviewerFixtureAdapter, recruitmentReviewers } from "@/features/recruitment/components/reviewer/reviewer-utils";
 
@@ -9,8 +11,36 @@ const scope = {
   editableDepartmentIds: engineering.departmentIds,
 };
 
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/applicants/positions",
+}));
+
+it("hydrates the permitted reviewer without restoring default rows or enabling edits", () => {
+  const academics = recruitmentReviewers[1];
+  const page = (
+    <ApplicantsLayout>
+      <PositionsPage reviewers={[academics]} initialReviewerId={academics.id} editableDepartmentIds={[]} />
+    </ApplicantsLayout>
+  );
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = renderToString(page);
+  const deadline = within(container).getByLabelText("Close date for Workshop Developer");
+  expect(deadline).toBeDisabled();
+  const onRecoverableError = jest.fn();
+  render(page, { container, hydrate: true, onRecoverableError });
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Reviewer scope")).toHaveValue(academics.id);
+  expect(screen.queryByText("Platform Developer")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Close date for Workshop Developer")).toBe(deadline);
+
+  const adapter = getDefaultReviewerFixtureAdapter();
+  const before = adapter.listReviewerPostings(academics.id);
+  fireEvent.change(deadline, { target: { value: "2027-02-01" } });
+  expect(adapter.listReviewerPostings(academics.id)).toEqual(before);
+});
+
 it("filters scoped positions and opens the corresponding reviewer queue", () => {
-  render(<PositionsPage {...scope} />);
+  render(<ApplicantsLayout><PositionsPage {...scope} /></ApplicantsLayout>);
   const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
   expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
   expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
@@ -25,9 +55,12 @@ it("filters scoped positions and opens the corresponding reviewer queue", () => 
     .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering&posting=infrastructure-developer");
   expect(screen.queryByRole("link", { name: "View applicants for Platform Developer" })).not.toBeInTheDocument();
 
+  fireEvent.click(screen.getByRole("button", { name: "New position" }));
+  expect(screen.getByRole("form", { name: "New position" })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Reviewer scope"), { target: { value: "reviewer-academics" } });
   expect(screen.getByRole("link", { name: "View applicants for Workshop Developer" })).toBeInTheDocument();
   expect(screen.queryByText("Infrastructure Developer")).not.toBeInTheDocument();
+  expect(screen.queryByRole("form", { name: "New position" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
   expect(screen.getByRole("switch", { name: "Applications open for Workshop Developer" })).toBeDisabled();
   expect(screen.getByLabelText("Close date for Workshop Developer")).toBeDisabled();
@@ -47,8 +80,11 @@ it("creates a position, changes its deadline, and closes applications", async ()
   expect(position?.applicationUrl).toEqual(expect.stringMatching(/^https:\/\//));
   fireEvent.change(screen.getByLabelText("Close date for Docs Maintainer"), { target: { value: "2026-11-15" } });
   expect(within(screen.getByRole("table", { name: "Scheduled to close positions" })).getByText("Docs Maintainer")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("switch", { name: "Applications open for Docs Maintainer" }));
+  const status = screen.getByRole("switch", { name: "Applications open for Docs Maintainer" });
+  status.focus();
+  fireEvent.click(status);
   expect(within(screen.getByRole("table", { name: "Closed positions" })).getByText("Docs Maintainer")).toBeInTheDocument();
+  expect(screen.getByRole("switch", { name: "Applications open for Docs Maintainer", checked: false })).toHaveFocus();
   const remaining = await getDefaultReviewerFixtureAdapter().createCandidateSession().listOpenPostings();
   expect(remaining.some(({ title }) => title === "Docs Maintainer")).toBe(false);
 });

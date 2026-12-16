@@ -6,10 +6,10 @@ validates fields and returns a response without saving the application.
 
 In local development or on a Preview deployment, enable
 [`Web-Redesign`](../flags.md#recruitment-preview) and open `/apply` with
-synthetic data. The preview uses a compact shared MISTmatch navbar above the
-posting title and application action. Its Video Editor posting and questions
-come from code fixtures.
-Changes last for the lifetime of the in-memory adapter.
+synthetic data. The preview uses the shared site navbar above the posting
+title and application action. Its Video Editor posting and questions come
+from code fixtures. Changes last for the lifetime of the in-memory adapter.
+Production always uses the legacy form.
 
 ## Application history
 
@@ -61,7 +61,14 @@ The [desktop](../assets/recruitment/candidate-desktop.png) and
 [mobile](../assets/recruitment/candidate-mobile.png) design references show the
 earlier candidate layout with synthetic data.
 
-The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives. Role details use the same Instrument Sans, section headings, and muted copy as the public site. Application history uses a smaller card heading. Form labels and choices use the base text size.
+The [Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102)
+uses a lavender panel, Instrument Sans, numbered sections, white 56px fields,
+and a pill submit action. `components/recruitment-theme.ts` scopes the shared
+recruitment palette without changing the site theme. The form uses shared
+`Input`, `Textarea`, and `Button` primitives and a `PillButton` for submission.
+Role details use the same Instrument Sans, section headings, and muted copy
+as the public site. Application history uses a smaller card heading. Form
+labels and choices use the base text size.
 
 The candidate preview starts with the [Video Editor sample](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=321-35).
 Careers lists the open positions. Apply now jumps to the form for this role. `candidate/MistyDeck.tsx` flips through three cards on activation using the local
@@ -79,7 +86,8 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
 - `VideoEditorQuestions.tsx` collects faculty, links, prior involvement,
   interests and written responses as ordinary posting answers. Membership
   responses have no effect on account permissions. Both member sections
-  appear until the candidate picks one. Only applicable answers are submitted.
+  appear until the candidate picks one. The visible sections then renumber
+  consecutively, and only applicable answers are submitted.
   Candidates may select up to three interests and enter up to 200 words
   for the motivation essay.
 - The file picker checks a local PDF, DOC or DOCX file up to 10 MB. Neither

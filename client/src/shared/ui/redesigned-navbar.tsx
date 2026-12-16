@@ -10,7 +10,6 @@ import { useUser } from "@/shared/lib/client";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { ContentContainer } from "./content-container";
-import { FlutedGlassBackground } from "./fluted-glass-background";
 import "./redesigned-navbar.css";
 
 type NavigationItem = { label: string } & (
@@ -34,11 +33,11 @@ const links: NavigationItem[] = [
 
 const itemClassName = "redesigned-navbar-item relative isolate flex min-h-11 items-center gap-1 rounded-full px-3 text-base tracking-tight lg:px-2 lg:text-sm xl:px-3 xl:text-base";
 
-export default function RedesignedNavbar({ recruitmentEnabled = false }: { recruitmentEnabled?: boolean }) {
+export default function RedesignedNavbar() {
   const { user } = useUser();
   const pathname = usePathname();
-  const recruitmentNavigation = recruitmentEnabled &&
-    (pathname === "/apply" || pathname === "/applicants" || pathname?.startsWith("/applicants/"));
+  // Keep the overlay active while the Home or Sponsors hero is loading.
+  const overlaysHero = pathname === "/" || pathname === "/sponsors";
   const signedIn = Boolean(user);
   const [menuPathname, setMenuPathname] = useState(pathname);
   const [open, setOpen] = useState(false);
@@ -76,10 +75,8 @@ export default function RedesignedNavbar({ recruitmentEnabled = false }: { recru
   }
 
   return (
-    <header data-ui-tone="dark" data-navigation={recruitmentNavigation ? "recruitment" : "standard"} className="ui-surface redesigned-navbar relative isolate z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
-      {recruitmentNavigation && (
-        <FlutedGlassBackground geometryScale="viewport" className="recruitment-nav-backdrop" priority />
-      )}
+    <header data-ui-tone="dark" data-hero-overlay={overlaysHero ? "" : undefined}
+      className="ui-surface redesigned-navbar relative isolate z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
@@ -101,11 +98,6 @@ export default function RedesignedNavbar({ recruitmentEnabled = false }: { recru
           }}>
           <Link href="/" onClick={closeMenus} className="relative flex min-h-11 shrink-0 items-center justify-self-start rounded" aria-label="UTMIST home">
             <Image src="/home-redesign/utmist-wordmark.png" alt="UTMIST" width={255} height={78} priority className="h-auto w-32 md:w-36 lg:w-40" />
-            {recruitmentNavigation && (
-              <span className="ml-2 text-sm font-medium sm:ml-3 sm:text-base lg:absolute lg:left-0 lg:top-full lg:ml-0 lg:mt-1 lg:text-xs lg:leading-none">
-                MISTmatch
-              </span>
-            )}
           </Link>
           <IconButton ref={toggle} tone="dark" aria-controls="redesigned-navigation-links" aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}

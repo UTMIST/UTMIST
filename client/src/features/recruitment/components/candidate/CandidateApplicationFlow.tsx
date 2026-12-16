@@ -11,7 +11,7 @@ import {
 } from "./video-editor-fixture";
 import { DEFAULT_REVIEWER_PREVIEW_NOW, getDefaultReviewerFixtureAdapter } from "../reviewer/reviewer-utils";
 import { MistyDeck } from "./MistyDeck";
-import { Button, PillLink, SectionIntro, Textarea } from "@/shared/ui";
+import { PillButton, PillLink, SectionIntro, Textarea } from "@/shared/ui";
 import { recruitmentTheme } from "@/features/recruitment/components/recruitment-theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -555,23 +555,13 @@ export function CandidateApplicationFlow({
           )}
 
           <div className="flex items-center justify-end">
-            <Button
-              size="lg"
+            <PillButton
               type="submit"
               disabled={isSubmitting}
-              style={
-                isSubmitting
-                  ? undefined
-                  : { background: "var(--recruitment-action)" }
-              }
-              className={`h-auto w-full rounded-full px-[30px] py-[17px] text-base font-medium transition sm:w-auto ${
-                isSubmitting
-                  ? "cursor-not-allowed bg-gray-200 text-gray-500"
-                  : "text-white hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
-              }`}
+              className="w-full justify-between bg-white sm:w-auto"
             >
               {isSubmitting ? "Submitting application..." : "Submit application"}
-            </Button>
+            </PillButton>
           </div>
         </form>
         <CandidateApplicationsList applications={applications} />
