@@ -28,7 +28,6 @@ import type {
 } from "@/features/recruitment/types";
 import { CandidateProfileSection } from "./CandidateProfileSection";
 import { CandidateApplicationsList } from "./CandidateApplicationsList";
-import { PostingSelector } from "./PostingSelector";
 import {
   formatDisplayDate,
   buildCandidateProfileUpdate,
@@ -63,7 +62,6 @@ export function CandidateApplicationFlow({
     [adapter],
   );
 
-  const [choosingPosting, setChoosingPosting] = useState(false);
   const [loadNonce, setLoadNonce] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -79,13 +77,10 @@ export function CandidateApplicationFlow({
     graduationMonth: "",
     graduationYear: "",
   });
-  const [postings, setPostings] = useState<readonly Posting[]>([]);
+  const [selectedPosting, setSelectedPosting] = useState<Posting | null>(null);
   const [applications, setApplications] = useState<
     readonly CandidateApplicationView[]
   >([]);
-  const [selectedPostingId, setSelectedPostingId] = useState<PostingId | null>(
-    null,
-  );
   const [answersByPosting, setAnswersByPosting] = useState<
     Record<string, Record<string, string>>
   >({});
@@ -118,21 +113,10 @@ export function CandidateApplicationFlow({
 
         setCandidate(loadedCandidate);
         setDraft(profileToDraft(loadedCandidate));
-        setPostings(loadedPostings);
+        const postingId = initialPostingId ?? (adapter ? undefined : videoEditor.id);
+        setSelectedPosting(loadedPostings.find((posting) => posting.id === postingId) ?? null);
         setApplications(loadedApplications);
         setLoadError(null);
-
-        if (
-          initialPostingId &&
-          loadedPostings.some((posting) => posting.id === initialPostingId)
-        ) {
-          setSelectedPostingId(initialPostingId);
-        } else if (
-          !adapter &&
-          loadedPostings.some((posting) => posting.id === videoEditor.id)
-        ) {
-          setSelectedPostingId(videoEditor.id);
-        }
       } catch (error) {
         if (!active) {
           return;
@@ -153,16 +137,6 @@ export function CandidateApplicationFlow({
     };
   }, [adapter, resolvedAdapter, candidateId, initialPostingId, loadNonce]);
 
-  const appliedPostingIds = useMemo(
-    () => new Set(applications.map((application) => application.posting.id)),
-    [applications],
-  );
-
-  const selectedPosting = useMemo(
-    () => postings.find((posting) => posting.id === selectedPostingId) ?? null,
-    [postings, selectedPostingId],
-  );
-
   const isVideoEditor = !adapter && selectedPosting?.id === videoEditor.id;
   const currentAnswers = useMemo(
     () => (selectedPosting ? (answersByPosting[selectedPosting.id] ?? {}) : {}),
@@ -173,13 +147,6 @@ export function CandidateApplicationFlow({
     setIsLoading(true);
     setLoadError(null);
     setLoadNonce((nonce) => nonce + 1);
-  };
-
-  const handleSelectPosting = (postingId: PostingId) => {
-    setSelectedPostingId(postingId);
-    setFieldErrors({});
-    setSubmitError(null);
-    setSubmittedApplication(null);
   };
 
   const handleProfileFieldChange = (
@@ -263,40 +230,26 @@ export function CandidateApplicationFlow({
     setProfileStatusMessage(undefined);
     setProfileErrorMessage(undefined);
 
-    const nextErrors: Record<string, string> = {
+    if (!selectedPosting) return;
+    const nextErrors = {
       ...validateCandidateProfileDraft(draft),
+      ...validatePostingAnswers(selectedPosting, currentAnswers),
     };
-
-    if (!selectedPosting) {
-      nextErrors.posting = "Please select a posting before submitting.";
-    } else {
-      Object.assign(
-        nextErrors,
-        validatePostingAnswers(selectedPosting, currentAnswers),
-      );
-      if (isVideoEditor && currentAnswers.membership) {
-        const missing = missingVideoAnswer(currentAnswers);
-        if (missing) {
-          setSubmitError("Please complete the required question “" + missing + "”");
-          return;
-        }
-      }
-      if (
-        isVideoEditor &&
-        (currentAnswers.interest?.match(/\S+/g)?.length ?? 0) > 200
-      ) {
-        setSubmitError("Keep your response to 200 words or fewer.");
+    if (isVideoEditor && currentAnswers.membership) {
+      const missing = missingVideoAnswer(currentAnswers);
+      if (missing) {
+        setSubmitError("Please complete the required question “" + missing + "”");
         return;
       }
+    }
+    if (isVideoEditor && (currentAnswers.interest?.match(/\S+/g)?.length ?? 0) > 200) {
+      setSubmitError("Keep your response to 200 words or fewer.");
+      return;
     }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setSubmitError("Please complete all required fields before submitting.");
-      return;
-    }
-
-    if (!selectedPosting) {
       return;
     }
 
@@ -362,7 +315,7 @@ export function CandidateApplicationFlow({
           role="status"
           className="rounded-2xl border border-[var(--border)] bg-white p-8 text-center text-sm text-[var(--muted-foreground)] shadow-sm"
         >
-          Loading candidate profile and open postings...
+          Loading candidate application...
         </div>
       </div>
     );
@@ -393,9 +346,23 @@ export function CandidateApplicationFlow({
     );
   }
 
-  const postingDetail = selectedPosting && (isVideoEditor
+  if (!selectedPosting) {
+    return (
+      <main className="candidate-application mx-auto max-w-6xl space-y-8 px-4 py-8 font-eigen-body sm:px-10">
+        <SectionIntro
+          title="Apply to UTMIST"
+          description="This application is unavailable. Visit Careers to find an open role."
+        >
+          <PillLink href="/careers">Visit Careers</PillLink>
+        </SectionIntro>
+        <CandidateApplicationsList applications={applications} />
+      </main>
+    );
+  }
+
+  const postingDetail = isVideoEditor
     ? selectedPosting.summary
-    : "Closes " + formatDisplayDate(selectedPosting.closesAt));
+    : "Closes " + formatDisplayDate(selectedPosting.closesAt);
 
   return (
     <main>
@@ -404,55 +371,21 @@ export function CandidateApplicationFlow({
         data-ui-tone="light"
         className="candidate-application mx-auto max-w-6xl space-y-10 px-4 py-8 font-eigen-body sm:px-10"
       >
-        {!adapter && selectedPosting && (
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={choosingPosting}
-            aria-controls="open-positions"
-            onClick={() => setChoosingPosting(!choosingPosting)}
-          >
-            {choosingPosting ? "Close open positions" : "Back to Open Positions"}
-          </Button>
-        )}
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_306px]">
           <div className="min-w-0 space-y-6">
             <header className="space-y-4 rounded-2xl bg-[var(--recruitment-surface)] p-6 sm:p-8">
               <h1 className="candidate-role-heading ui-hero-heading text-balance">
-                {selectedPosting?.title ?? "Apply to UTMIST"}
+                {selectedPosting.title}
               </h1>
               <p className="ui-section-copy">
-                {selectedPosting
-                  ? selectedPosting.department.name + " department · " + postingDetail
-                  : "Explore open positions and choose a role."}
+                {selectedPosting.department.name} department · {postingDetail}
               </p>
-              <PillLink
-                href={selectedPosting ? "#candidate-application" : "#open-positions"}
-                direction="down"
-              >
-                {selectedPosting ? "Apply now" : "See roles"}
-              </PillLink>
+              <PillLink href="#candidate-application" direction="down">Apply now</PillLink>
             </header>
-            <div
-              id="open-positions"
-              tabIndex={-1}
-              hidden={!adapter && !!selectedPosting && !choosingPosting}
-              className="scroll-mt-28"
-            >
-              <PostingSelector
-                postings={postings}
-                selectedPostingId={selectedPostingId}
-                appliedPostingIds={appliedPostingIds}
-                error={fieldErrors.posting}
-                onSelect={handleSelectPosting}
-              />
-            </div>
-            {selectedPosting && (
-              <section aria-label="Selected posting" className="ui-section-copy space-y-3">
-                {!isVideoEditor && <p>{selectedPosting.summary}</p>}
-                <p>{selectedPosting.description}</p>
-              </section>
-            )}
+            <section aria-label="Selected posting" className="ui-section-copy space-y-3">
+              {!isVideoEditor && <p>{selectedPosting.summary}</p>}
+              <p>{selectedPosting.description}</p>
+            </section>
           </div>
           <div className="flex min-w-0 justify-center">
             <MistyDeck />
@@ -472,7 +405,7 @@ export function CandidateApplicationFlow({
               title="Apply for this position"
               description={isVideoEditor
                 ? "2026–27 UTMIST application"
-                : (selectedPosting?.title ?? "Choose your next role at UTMIST")}
+                : selectedPosting.title}
             />
             <p className="mt-3 text-sm text-muted-foreground">
               * Required
@@ -514,76 +447,68 @@ export function CandidateApplicationFlow({
                   <h3 id="posting-questions-heading">
                     02  /  Application questions
                   </h3>
-                  {selectedPosting ? (
-                    <p className="ui-section-copy mt-3">
-                      Applying to{" "}
-                      <span className="font-semibold text-primary">
-                        {selectedPosting.title}
-                      </span>{" "}
-                      ({selectedPosting.department.name}) —{" "}
-                      {selectedPosting.description}
-                    </p>
-                  ) : (
-                    <p className="ui-section-copy mt-3">
-                      Select a posting above to view its application questions.
-                    </p>
-                  )}
+                  <p className="ui-section-copy mt-3">
+                    Applying to{" "}
+                    <span className="font-semibold text-primary">
+                      {selectedPosting.title}
+                    </span>{" "}
+                    ({selectedPosting.department.name}) —{" "}
+                    {selectedPosting.description}
+                  </p>
                 </div>
 
-                {selectedPosting && (
-                  <div className="space-y-7">
-                    {selectedPosting.questions.map((question) => {
-                      const errorKey = `answers.${question.id}`;
-                      const errorMessage = fieldErrors[errorKey];
-                      const inputId = `question-${question.id}`;
+                <div className="space-y-7">
+                  {selectedPosting.questions.map((question) => {
+                    const errorKey = `answers.${question.id}`;
+                    const errorMessage = fieldErrors[errorKey];
+                    const inputId = `question-${question.id}`;
 
-                      return (
-                        <div key={question.id} className="flex flex-col gap-1.5">
-                          <label
-                            htmlFor={inputId}
-                            className="text-base font-medium leading-relaxed"
-                          >
-                            {question.prompt}
-                            {question.required && (
-                              <span className="ml-1 text-red-600">*</span>
-                            )}
-                          </label>
-                          <Textarea
-                            id={inputId}
-                            rows={7}
-                            value={currentAnswers[question.id] ?? ""}
-                            onChange={(e) =>
-                              handleAnswerChange(question.id, e.target.value)
-                            }
-                            aria-invalid={Boolean(errorMessage)}
-                            aria-describedby={
-                              errorMessage ? `${inputId}-error` : undefined
-                            }
-                            className={`min-h-44 w-full rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-                              errorMessage
-                                ? "border-red-400"
-                                : "border-[var(--recruitment-border)]"
-                            }`}
-                            placeholder="Write your response..."
-                          />
-                          <span className="self-end text-sm text-muted-foreground">
-                            {currentAnswers[question.id]?.match(/\S+/g)?.length ??
-                              0}{" "}
-                            words
-                          </span>
-                          {errorMessage && (
-                            <p
-                              id={`${inputId}-error`}
-                              className="text-xs text-red-600"
-                            >
-                              {errorMessage}
-                            </p>
+                    return (
+                      <div key={question.id} className="flex flex-col gap-1.5">
+                        <label
+                          htmlFor={inputId}
+                          className="text-base font-medium leading-relaxed"
+                        >
+                          {question.prompt}
+                          {question.required && (
+                            <span className="ml-1 text-red-600">*</span>
                           )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        </label>
+                        <Textarea
+                          id={inputId}
+                          rows={7}
+                          value={currentAnswers[question.id] ?? ""}
+                          onChange={(e) =>
+                            handleAnswerChange(question.id, e.target.value)
+                          }
+                          aria-invalid={Boolean(errorMessage)}
+                          aria-describedby={
+                            errorMessage ? `${inputId}-error` : undefined
+                          }
+                          className={`min-h-44 w-full rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
+                            errorMessage
+                              ? "border-red-400"
+                              : "border-[var(--recruitment-border)]"
+                          }`}
+                          placeholder="Write your response..."
+                        />
+                        <span className="self-end text-sm text-muted-foreground">
+                          {currentAnswers[question.id]?.match(/\S+/g)?.length ??
+                            0}{" "}
+                          words
+                        </span>
+                        {errorMessage && (
+                          <p
+                            id={`${inputId}-error`}
+                            className="text-xs text-red-600"
+                          >
+                            {errorMessage}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </section>
 
               <section aria-label="Resume status" className="space-y-2.5">
@@ -633,14 +558,14 @@ export function CandidateApplicationFlow({
             <Button
               size="lg"
               type="submit"
-              disabled={isSubmitting || postings.length === 0}
+              disabled={isSubmitting}
               style={
-                isSubmitting || postings.length === 0
+                isSubmitting
                   ? undefined
                   : { background: "var(--recruitment-action)" }
               }
               className={`h-auto w-full rounded-full px-[30px] py-[17px] text-base font-medium transition sm:w-auto ${
-                isSubmitting || postings.length === 0
+                isSubmitting
                   ? "cursor-not-allowed bg-gray-200 text-gray-500"
                   : "text-white hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] focus:ring-offset-2"
               }`}

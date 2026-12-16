@@ -7,6 +7,15 @@
   --nav-ink: #051a86;
   --nav-edge: var(--brand-cyan);
 }
+
+.recruitment-nav-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(0 0 0 / 20%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .redesigned-navbar * { transition: none !important; }
 }

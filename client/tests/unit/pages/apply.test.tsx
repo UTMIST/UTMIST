@@ -18,6 +18,9 @@ import {
   type RecruitmentAdapter,
 } from "@/features/recruitment/types";
 
+const platformPostingId = recruitmentId("posting", "platform-developer");
+const workshopPostingId = recruitmentId("posting", "workshop-developer");
+
 function createTestAdapter() {
   return createFixtureRecruitmentAdapter({
     now: () => new Date(DEFAULT_FIXTURE_PREVIEW_NOW),
@@ -74,12 +77,9 @@ describe("Apply route mode selection", () => {
 
     expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
     expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
-    fireEvent.click(
-      screen.getByRole("button", { name: /back to open positions/i }),
-    );
-    expect(
-      screen.getByRole("radio", { name: /platform developer/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Video Editor" })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: /select an open posting/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /open positions/i })).not.toBeInTheDocument();
   });
 
   it.each(["First Name", "Last Name"])("does not save a blank %s", async (label) => {
@@ -96,12 +96,10 @@ describe("Apply route mode selection", () => {
     }
   });
 
-  it("keeps an invalid phone editable when returning to Video Editor", async () => {
+  it("keeps an invalid phone editable on the Video Editor form", async () => {
     render(<CandidateApplicationFlow />);
-    fireEvent.click(await screen.findByRole("button", { name: /back to open positions/i }));
-    fireEvent.click(screen.getByRole("radio", { name: /workshop developer/i }));
+    await screen.findByLabelText(/first name/i);
     fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "41655" } });
-    fireEvent.click(screen.getByRole("radio", { name: /video editor/i }));
     fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
     expect(screen.getByLabelText(/phone number/i)).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "4165550100" } });
@@ -121,7 +119,7 @@ describe("Apply route mode selection", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/what role\(s\)/i);
   });
 
-  it("keeps sample questions local to their posting and enforces the selection limit", async () => {
+  it("enforces the interest selection limit on the Video Editor form", async () => {
     render(<CandidateApplicationFlow />);
     await screen.findByLabelText(/first name/i);
     fireEvent.click(screen.getByLabelText(/No, I'm new/));
@@ -130,16 +128,6 @@ describe("Apply route mode selection", () => {
     expect(interests[3]).toBeDisabled();
     fireEvent.click(interests[0]);
     expect(interests[3]).toBeEnabled();
-    fireEvent.click(
-      screen.getByRole("button", { name: /back to open positions/i }),
-    );
-    fireEvent.click(screen.getByRole("radio", { name: /workshop developer/i }));
-    expect(screen.queryByLabelText(/linkedin profile/i)).toBeNull();
-    expect(
-      screen.getByLabelText(/what would you like to teach/i),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: /video editor/i }));
-    expect(screen.getAllByRole("checkbox")[1]).toBeChecked();
   });
 
   it("submits only the active membership answers and never includes a local file", async () => {
@@ -206,17 +194,18 @@ describe("Apply route mode selection", () => {
 });
 
 describe("CandidateApplicationFlow (fixture candidate profile & application UI)", () => {
-  it("loads candidate profile, open postings, and candidate-safe applications from the adapter", async () => {
+  it("loads the requested role, candidate profile, and submitted application history", async () => {
     const adapter = createTestAdapter();
     render(
       <CandidateApplicationFlow
         adapter={adapter}
+        initialPostingId={workshopPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
     expect(
-      screen.getByText(/loading candidate profile and open postings/i),
+      screen.getByText(/loading candidate application/i),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -228,79 +217,30 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     expect(screen.getByLabelText(/account email/i)).toHaveValue(
       "alice.candidate@example.com",
     );
-    expect(
-      screen.getByRole("radio", { name: /platform developer/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: /workshop developer/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: /applied.*platform developer/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Workshop Developer" })).toBeInTheDocument();
+    expect(screen.getByText("Under review")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/why do you want to join engineering/i)).not.toBeInTheDocument();
   });
 
   it("shows existing application status even when no posting remains open", async () => {
     const adapter = createFixtureRecruitmentAdapter({
       now: () => new Date("2027-02-01T00:00:00Z"),
     });
-    render(<CandidateApplicationFlow adapter={adapter} />);
+    render(<CandidateApplicationFlow adapter={adapter} initialPostingId={platformPostingId} />);
     expect(await screen.findByText("Under review")).toBeInTheDocument();
     expect(screen.getByText("Platform Developer")).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: /platform developer/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /visit careers/i })).toHaveAttribute("href", "/careers");
+    expect(screen.queryByRole("button", { name: /submit application/i })).not.toBeInTheDocument();
   });
 
-  it("switches postings and updates questions via keyboard arrow keys on the native radio group", async () => {
-    const user = userEvent.setup();
-    const adapter = createTestAdapter();
-    render(
-      <CandidateApplicationFlow
-        adapter={adapter}
-        candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
-      />,
-    );
-
-    const platformRadio = await screen.findByRole("radio", {
-      name: /platform developer/i,
-    });
-    const workshopRadio = screen.getByRole("radio", {
-      name: /workshop developer/i,
-    });
-
-    expect(platformRadio).toHaveAttribute("type", "radio");
-    expect(platformRadio).toHaveAttribute("name", "selectedPosting");
-    expect(workshopRadio).toHaveAttribute("name", "selectedPosting");
-
-    await user.click(platformRadio);
-    expect(platformRadio).toBeChecked();
-    expect(
-      screen.getByLabelText(/why do you want to join engineering\?/i),
-    ).toBeInTheDocument();
-
-    await user.keyboard("{ArrowRight}");
-    expect(workshopRadio).toHaveFocus();
-    expect(workshopRadio).toBeChecked();
-    expect(
-      screen.getByLabelText(/what would you like to teach\?/i),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps each response and its word count separate when switching postings", async () => {
-    render(<CandidateApplicationFlow adapter={createTestAdapter()} />);
-    const role = await screen.findByRole("radio", {
-      name: /workshop developer/i,
-    });
-    fireEvent.click(role);
-    fireEvent.change(screen.getByLabelText(/what would you like to teach/i), {
-      target: { value: "  Intro to   machine learning  " },
-    });
-    expect(screen.getByText("4 words")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: /platform developer/i }));
-    expect(screen.getByText("0 words")).toBeInTheDocument();
-    fireEvent.click(role);
+  it("updates the word count for the requested posting question", async () => {
+    render(<CandidateApplicationFlow adapter={createTestAdapter()} initialPostingId={workshopPostingId} />);
+    const question = await screen.findByLabelText(/what would you like to teach/i);
+    fireEvent.change(question, { target: { value: "  Intro to   machine learning  " } });
     expect(screen.getByText("4 words")).toBeInTheDocument();
   });
 
-  it("enforces required validation for posting, profile fields, phone, and posting questions", async () => {
+  it("enforces required validation for profile fields, phone, and posting questions", async () => {
     const adapter = createTestAdapter();
     const submitSpy = jest.spyOn(adapter, "submitApplication");
 
@@ -312,11 +252,12 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={adapter}
+        initialPostingId={workshopPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
-    await screen.findByRole("radio", { name: /workshop developer/i });
+    await screen.findByLabelText(/what would you like to teach/i);
 
     // Leave the year unset and clear the other required profile fields.
     fireEvent.change(screen.getByLabelText(/full name/i), {
@@ -336,9 +277,6 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
       screen.getByRole("button", { name: /submit application/i }),
     );
 
-    expect(
-      screen.getByText(/please select a posting before submitting/i),
-    ).toBeInTheDocument();
     expect(screen.getByText(/full name is required/i)).toBeInTheDocument();
     expect(
       screen.getByText(/please enter a valid 10-digit phone number/i),
@@ -347,12 +285,6 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     expect(screen.getByText(/school is required/i)).toBeInTheDocument();
     expect(screen.getByText(/field of study is required/i)).toBeInTheDocument();
     expect(submitSpy).not.toHaveBeenCalled();
-
-    // Select a posting and leave its required question blank
-    fireEvent.click(screen.getByRole("radio", { name: /workshop developer/i }));
-    fireEvent.click(
-      screen.getByRole("button", { name: /submit application/i }),
-    );
 
     expect(screen.getByText(/this response is required/i)).toBeInTheDocument();
     expect(submitSpy).not.toHaveBeenCalled();
@@ -363,6 +295,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={adapter}
+        initialPostingId={workshopPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
@@ -394,16 +327,12 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={adapter}
+        initialPostingId={workshopPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
-    const workshopRadio = await screen.findByRole("radio", {
-      name: /workshop developer/i,
-    });
-    fireEvent.click(workshopRadio);
-
-    const questionInput = screen.getByLabelText(
+    const questionInput = await screen.findByLabelText(
       /what would you like to teach\?/i,
     );
     fireEvent.change(questionInput, {
@@ -436,7 +365,6 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     expect(screen.getByText(/application submitted for/i)).toHaveTextContent(
       "Received",
     );
-    expect(workshopRadio).toHaveAccessibleName(/applied.*workshop developer/i);
 
     const candidateApps = await adapter.listCandidateApplications(
       DEFAULT_FIXTURE_CANDIDATE_ID,
@@ -454,18 +382,15 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={adapter}
+        initialPostingId={platformPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
     // Alice already has an application for platform-developer in fixture data
-    const platformRadio = await screen.findByRole("radio", {
-      name: /platform developer/i,
-    });
-    fireEvent.click(platformRadio);
-
+    const question = await screen.findByLabelText(/why do you want to join engineering\?/i);
     fireEvent.change(
-      screen.getByLabelText(/why do you want to join engineering\?/i),
+      question,
       { target: { value: "Submitting again to test conflict handling." } },
     );
 
@@ -510,14 +435,12 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={closingAdapter}
+        initialPostingId={workshopPostingId}
         candidateId={DEFAULT_FIXTURE_CANDIDATE_ID}
       />,
     );
 
-    fireEvent.click(
-      await screen.findByRole("radio", { name: /workshop developer/i }),
-    );
-    fireEvent.change(screen.getByLabelText(/what would you like to teach\?/i), {
+    fireEvent.change(await screen.findByLabelText(/what would you like to teach\?/i), {
       target: { value: "Practical ML fundamentals." },
     });
     fireEvent.click(
@@ -567,6 +490,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     render(
       <CandidateApplicationFlow
         adapter={flakyAdapter}
+        initialPostingId={workshopPostingId}
         candidateId={recruitmentFixtureSeed.candidates[0].id}
       />,
     );

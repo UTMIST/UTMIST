@@ -6,7 +6,9 @@ server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
 The shared redesigned navbar uses a compact blue MISTMatch header in the
-recruitment preview. Apply keeps the site links. The reviewer workspace shows
+recruitment preview. Its wordmark uses the same size and alignment as the
+standard navbar. The shared hero?s animated fluted-glass background is cropped
+to the navbar. Apply keeps the site links. The reviewer workspace shows
 Applications and Positions, with the active tab identified by `aria-current`.
 
 ```tsx

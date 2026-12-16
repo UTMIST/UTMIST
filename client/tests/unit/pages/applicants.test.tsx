@@ -33,7 +33,8 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     await screen.findByRole("link", { name: "Alice Candidate" });
 
     const workspace = screen.getByRole("main");
-    expect(within(workspace).getByRole("heading", { level: 1, name: "Applicants" })).toBeInTheDocument();
+    expect(within(workspace).getByRole("heading", { level: 1, name: "Applications" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Applicants" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 

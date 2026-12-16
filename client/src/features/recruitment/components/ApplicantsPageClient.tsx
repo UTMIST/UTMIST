@@ -5,7 +5,7 @@ import "./reviewer/reviewer-workspace.css";
 import React, { useEffect, useMemo, useState } from "react";
 import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
 import Image from "next/image";
-import { Button, ContentContainer, Input, NativeSelect } from "@/shared/ui";
+import { Button, Input, NativeSelect } from "@/shared/ui";
 import {
   recruitmentTheme,
   reviewerNavOffset,
@@ -211,13 +211,8 @@ export default function ApplicantsPageClient({
     <main
       style={recruitmentTheme}
       data-ui-tone="light"
-      className={"reviewer-workspace mx-auto max-w-[1440px] font-eigen-body " + reviewerNavOffset}
+      className={"reviewer-workspace mx-auto max-w-[1440px] pt-8 font-eigen-body lg:pt-12 " + reviewerNavOffset}
     >
-      <ContentContainer asChild className="py-8 lg:py-12">
-        <header>
-          <h1 className="ui-section-heading">Applicants</h1>
-        </header>
-      </ContentContainer>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 px-5 lg:col-start-2 lg:px-9 xl:pb-16 xl:pl-[68px] xl:pr-[113px]">
           <section
@@ -493,7 +488,7 @@ export default function ApplicantsPageClient({
           className="min-w-0 scroll-mt-20 space-y-4 px-5 pb-14 lg:col-start-2 lg:px-9 lg:pt-10 xl:px-[68px]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="ui-section-heading">Applications</h2>
+            <h1 className="ui-section-heading">Applications</h1>
             <NativeSelect
               aria-label="Sort by submission date"
               value={oldestFirst ? "oldest" : "newest"}

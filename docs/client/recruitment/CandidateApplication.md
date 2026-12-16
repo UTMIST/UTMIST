@@ -13,19 +13,15 @@ Changes last for the lifetime of the in-memory adapter.
 
 The candidate can review all submitted roles and their current stages below the
 form, including closed postings. The Video Editor profile validates both name
-fields on save and keeps the phone field available across posting changes.
-Submission rechecks the questions for the current membership choice.
+fields on save. Submission rechecks questions for the current membership choice.
 
 ## Structure
 
 - `client/src/features/recruitment/pages/apply.tsx` — selects the legacy
   form or the fixture preview.
 - `client/src/features/recruitment/components/candidate/CandidateApplicationFlow.tsx` —
-  orchestrates loading, posting selection, profile saving, and application
+  loads the requested role and candidate profile, and handles application
   submission through `RecruitmentAdapter`.
-- `client/src/features/recruitment/components/candidate/PostingSelector.tsx` —
-  lists open postings (`listOpenPostings`) with department badges, close dates,
-  and an `Applied` indicator for postings already submitted by the candidate.
 - `client/src/features/recruitment/components/candidate/CandidateProfileSection.tsx` —
   minimal candidate profile editor (`name`, `phone`, `year`, `school`,
   `fieldOfStudy`, `graduationYear`) with read-only account email and year-of-study radios. Admin and department-membership fields are intentionally excluded.
@@ -35,10 +31,10 @@ Submission rechecks the questions for the current membership choice.
 ## Adapter composition and fixture preview
 
 `CandidateApplicationFlow` accepts optional `adapter`, `candidateId`, and
-`initialPostingId` props. When omitted, it creates an isolated in-memory
-`createFixtureRecruitmentAdapter` pinned to `2026-11-01T15:00:00.000Z` (inside
-the seeded posting window) and loads the first synthetic candidate
-(`candidate-alice`).
+`initialPostingId` props. The default preview reads the Video Editor posting
+from the recruitment catalog and uses an isolated in-memory candidate session.
+When the requested role is unavailable, the page links to Careers and shows
+application history.
 
 Because all reads and writes go through `RecruitmentAdapter`, live persistence,
 authenticated user resolution and résumé storage can be integrated separately.
@@ -66,10 +62,8 @@ earlier candidate layout with synthetic data.
 The application form follows [the Figma application form](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=355-102): lavender panel, Instrument Sans, numbered sections, white 56px fields, and a pill submit action. `components/recruitment-theme.ts` scopes the shared recruitment palette without changing the site theme. The form composes shared `Input`, `Textarea`, and `Button` primitives. Role details use the same Instrument Sans, section headings, and muted copy as the public site. Application history uses a smaller card heading. Form labels and choices use the base text size.
 
 The candidate preview starts with the [Video Editor sample](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=321-35).
-Back to Open Positions reveals the role selector and Apply now jumps to the
-form. `candidate/MistyDeck.tsx` flips through three cards on activation using the local
-artwork in `client/public/recruitment/`. Reduced-motion mode switches directly to the next face. Prior submissions mark the corresponding
-roles as Applied. The submission confirmation shows the candidate-safe stage.
+Careers lists the open positions. Apply now jumps to the form for this role. `candidate/MistyDeck.tsx` flips through three cards on activation using the local
+artwork in `client/public/recruitment/`. Reduced-motion mode switches directly to the next face. The submission confirmation and application history show the candidate-safe stage.
 
 ## Video Editor sample
 

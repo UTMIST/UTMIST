@@ -11,6 +11,7 @@ import { cn } from "@/shared/lib";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { ContentContainer } from "./content-container";
+import { FlutedGlassBackground } from "./fluted-glass-background";
 import "./redesigned-navbar.css";
 
 type NavigationItem = { label: string } & (
@@ -65,7 +66,10 @@ export default function RedesignedNavbar({ recruitmentEnabled = false }: { recru
   }
 
   return (
-    <header data-ui-tone="dark" data-navigation={recruitmentNavigation ? "recruitment" : "standard"} className="ui-surface redesigned-navbar relative z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
+    <header data-ui-tone="dark" data-navigation={recruitmentNavigation ? "recruitment" : "standard"} className="ui-surface redesigned-navbar relative isolate z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
+      {recruitmentNavigation && (
+        <FlutedGlassBackground geometryScale="viewport" className="recruitment-nav-backdrop" priority />
+      )}
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className={cn(
@@ -88,10 +92,14 @@ export default function RedesignedNavbar({ recruitmentEnabled = false }: { recru
               }
             }
           }}>
-          <Link href="/" onClick={closeMenus} className="flex min-h-11 shrink-0 items-center justify-self-start rounded" aria-label="UTMIST home">
-            <Image src="/home-redesign/utmist-wordmark.png" alt="UTMIST" width={255} height={78} priority
-              className={cn("h-auto", recruitmentNavigation ? "w-24 sm:w-28" : "w-32 md:w-36 lg:w-40")} />
-            {recruitmentNavigation && <span className="ml-3 text-base font-medium lg:text-xl">MISTMatch</span>}
+          <Link href="/" onClick={closeMenus} className="relative flex min-h-11 shrink-0 items-center justify-self-start rounded" aria-label="UTMIST home">
+            <Image src="/home-redesign/utmist-wordmark.png" alt="UTMIST" width={255} height={78} priority className="h-auto w-32 md:w-36 lg:w-40" />
+            {recruitmentNavigation && (
+              <span className={cn(
+                "ml-2 text-sm font-medium sm:ml-3 sm:text-base",
+                reviewerNavigation ? "lg:text-xl" : "lg:absolute lg:left-0 lg:top-full lg:ml-0 lg:mt-1 lg:text-xs lg:leading-none",
+              )}>MISTMatch</span>
+            )}
           </Link>
           <IconButton ref={toggle} tone="dark" aria-controls="redesigned-navigation-links" aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}

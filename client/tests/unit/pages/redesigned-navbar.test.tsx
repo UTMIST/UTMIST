@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
 let mockPathname = "/";
+const mockCreateFlutedGlassRenderer = jest.fn<null, unknown[]>().mockReturnValue(null);
 jest.mock("@/shared/lib/client", () => ({
   useUser: () => ({ user: mockSignedIn ? { id: "test-user" } : null }),
+  createFlutedGlassRenderer: (...args: unknown[]) => mockCreateFlutedGlassRenderer(...args),
 }));
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -12,7 +14,7 @@ jest.mock("next/navigation", () => ({
 
 import Navbar from "@/shared/ui/navbar";
 
-beforeEach(() => { mockSignedIn = false; mockPathname = "/"; });
+beforeEach(() => { mockSignedIn = false; mockPathname = "/"; mockCreateFlutedGlassRenderer.mockClear(); });
 
 it("uses the new navigation only when enabled", () => {
   const { rerender } = render(<Navbar />);
@@ -32,6 +34,22 @@ it("uses the shared navbar for the reviewer tabs and highlights Positions", asyn
   expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
   expect(screen.getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+});
+
+it("starts the shared glass renderer only on recruitment navigation", () => {
+  mockPathname = "/apply";
+  const { rerender } = render(<Navbar redesignEnabled />);
+  expect(mockCreateFlutedGlassRenderer).not.toHaveBeenCalled();
+
+  rerender(<Navbar redesignEnabled recruitmentEnabled />);
+
+  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledTimes(1);
+  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledWith(
+    expect.any(HTMLCanvasElement),
+    expect.any(HTMLElement),
+    expect.objectContaining({ geometryScale: "viewport" }),
+  );
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
 });
 
 it("opens and closes the mobile menu, restoring focus on Escape", async () => {
