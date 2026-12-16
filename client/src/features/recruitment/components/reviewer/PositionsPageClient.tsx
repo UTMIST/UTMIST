@@ -292,7 +292,7 @@ export function PositionsWorkspace({
             </div>
             <div className="mt-5 grid gap-4 border-t border-[var(--recruitment-rule)] pt-4 sm:grid-cols-2 sm:items-end sm:gap-x-5">
               <label className={positionLabel}>
-                Close date
+                Close date (UTC)
                 <Input name="closesAt" type="date" min={minimumDate} required className={positionInput} />
               </label>
               <PillButton compact type="submit" disabled={saving} className="h-11 w-full justify-between bg-white ps-4 pe-2 sm:w-auto sm:justify-self-end">
@@ -316,7 +316,7 @@ export function PositionsWorkspace({
                     <th scope="col">Position</th>
                     <th scope="col">Applicants</th>
                     <th scope="col">Applications open</th>
-                    <th scope="col">Close date</th>
+                    <th scope="col">Close date (UTC)</th>
                     <th scope="col">Posting</th>
                   </tr>
                 </thead>

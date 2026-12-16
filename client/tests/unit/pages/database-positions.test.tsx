@@ -73,7 +73,7 @@ it("sends only allowed creation fields and never resubmits a successful insert a
   expect(form.getAllByRole("option")).toHaveLength(1);
   const fields = {
     Title: "New role", Description: "Details", Summary: "Brief",
-    "Application URL": "https://example.org/apply", "Close date": "2027-02-01",
+    "Application URL": "https://example.org/apply", "Close date (UTC)": "2027-02-01",
   };
   for (const [label, value] of Object.entries(fields))
     fireEvent.change(form.getByLabelText(label), { target: { value } });
