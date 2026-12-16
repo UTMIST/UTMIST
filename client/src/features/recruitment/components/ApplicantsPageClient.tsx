@@ -21,6 +21,7 @@ import {
   type ReviewerProfile,
 } from "@/features/recruitment/types";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
+import { ReviewerWorkspaceNav } from "./reviewer/ReviewerWorkspaceNav";
 import {
   APPLICATION_STAGE_LABELS,
   DEFAULT_FIXTURE_REVIEWER_ID,
@@ -211,10 +212,11 @@ export default function ApplicantsPageClient({
     <main
       style={recruitmentTheme}
       data-ui-tone="light"
-      className={"reviewer-workspace mx-auto max-w-[1440px] pt-8 font-eigen-body lg:pt-12 " + reviewerNavOffset}
+      className={"reviewer-workspace mx-auto max-w-[1440px] font-eigen-body " + reviewerNavOffset}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 px-5 lg:col-start-2 lg:px-9 xl:pb-16 xl:pl-[68px] xl:pr-[113px]">
+        <div className="min-w-0 space-y-5 px-5 pt-4 lg:col-start-2 lg:row-start-1 lg:px-9 xl:pb-16 xl:pl-[68px] xl:pr-[113px]">
+          <ReviewerWorkspaceNav current="applications" />
           <section
             className="relative grid grid-cols-3 gap-1 min-[360px]:gap-2 sm:gap-4 xl:gap-8"
             aria-label="Application summary"

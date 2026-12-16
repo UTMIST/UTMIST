@@ -2,6 +2,8 @@
 
 import "./reviewer-workspace.css";
 
+import { ReviewerWorkspaceNav } from "./ReviewerWorkspaceNav";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -106,7 +108,8 @@ export default function PositionsPageClient() {
   return (
     <main style={recruitmentTheme} data-ui-tone="light"
       className={"reviewer-workspace mx-auto grid max-w-[1440px] gap-8 px-5 py-8 font-eigen-body sm:px-8 lg:grid-cols-[minmax(240px,24.375%)_minmax(0,1fr)] lg:items-start lg:px-10 lg:py-12 " + reviewerNavOffset}>
-      <form aria-labelledby="position-filters-title" className="space-y-4 rounded-2xl bg-[var(--recruitment-surface)] p-5 sm:p-6"
+      <ReviewerWorkspaceNav current="positions" className="justify-self-start lg:col-start-2 lg:row-start-1" />
+      <form aria-labelledby="position-filters-title" className="space-y-4 rounded-2xl bg-[var(--recruitment-surface)] p-5 sm:p-6 lg:col-start-1 lg:row-span-2 lg:row-start-1"
         onSubmit={(event) => { event.preventDefault(); setFilters(draft); }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="position-filters-title" className="reviewer-card-heading">Filter by</h2>
@@ -181,7 +184,7 @@ export default function PositionsPageClient() {
         </label>
       </form>
 
-      <div className="min-w-0 space-y-8">
+      <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
         <section aria-label="Position summary" className="relative grid grid-cols-3 gap-2 sm:gap-4 xl:pb-16">
           {[
             ["Total applicants", total],

@@ -4,6 +4,9 @@ import { getDefaultReviewerFixtureAdapter } from "@/features/recruitment/compone
 
 it("filters scoped positions and opens the corresponding reviewer queue", () => {
   render(<PositionsPage />);
+  const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
+  expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
+  expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
   const filters = screen.getByRole("form", { name: "Filter by" });
   fireEvent.click(within(filters).getByLabelText("Scheduled to close"));
   fireEvent.click(within(filters).getByRole("button", { name: "Apply filters" }));

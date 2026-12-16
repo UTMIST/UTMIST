@@ -5,11 +5,11 @@ navigation through its `redesignEnabled` prop. The frontend layout supplies the
 server-evaluated `Web-Redesign` decision. The EigenAI route family has its own
 navigation. Login links to `/auth`; signed-in visitors see Profile instead.
 
-The shared redesigned navbar uses a compact blue MISTMatch header in the
-recruitment preview. Its wordmark uses the same size and alignment as the
-standard navbar. The shared hero?s animated fluted-glass background is cropped
-to the navbar. Apply keeps the site links. The reviewer workspace shows
-Applications and Positions, with the active tab identified by `aria-current`.
+The recruitment preview uses the same compact MISTmatch navbar on Apply,
+Applications, and Positions. It keeps the site links, account action, and
+standard wordmark alignment. The animated fluted-glass background from the
+public hero is cropped to the navbar. The reviewer workspace renders its
+Applications and Positions links below the site navbar.
 
 ```tsx
 import { Navbar } from "@/shared/ui/client";

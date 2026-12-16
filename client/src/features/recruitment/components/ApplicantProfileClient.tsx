@@ -16,6 +16,7 @@ import {
   type ReviewerApplicationView,
   type ReviewerId,
 } from "@/features/recruitment/types";
+import { ReviewerWorkspaceNav } from "./reviewer/ReviewerWorkspaceNav";
 import { ReviewerDetailPanel } from "@/features/recruitment/components/reviewer/ReviewerDetailPanel";
 import {
   DEFAULT_FIXTURE_REVIEWER_ID,
@@ -143,6 +144,7 @@ export default function ApplicantProfileClient({
       data-ui-tone="light"
       className={`${recruitmentTypography} ${reviewerNavOffset} mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:py-14`}
     >
+      <ReviewerWorkspaceNav />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">

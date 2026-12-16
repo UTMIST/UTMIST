@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
@@ -23,17 +23,28 @@ it("uses the new navigation only when enabled", () => {
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
 });
 
-it("uses the shared navbar for the reviewer tabs and highlights Positions", async () => {
-  mockPathname = "/applicants/positions";
+it("uses the same MISTmatch site links on Apply and Applicants", async () => {
+  const user = userEvent.setup();
+  mockPathname = "/apply";
   mockSignedIn = true;
-  render(<Navbar redesignEnabled recruitmentEnabled />);
+  const { rerender } = render(<Navbar redesignEnabled recruitmentEnabled />);
+  const destinations = () => within(screen.getByRole("navigation", { name: "Main navigation" }))
+    .getAllByRole("link").map((link) => link.getAttribute("href"));
 
-  expect(screen.getAllByRole("navigation")).toHaveLength(1);
-  expect(screen.getByText("MISTMatch")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
-  expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
-  expect(screen.getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  const applyDestinations = destinations();
+  expect(applyDestinations).toContain("/careers");
+  expect(applyDestinations).toContain("/profile");
+
+  for (const pathname of ["/applicants", "/applicants/positions"]) {
+    mockPathname = pathname;
+    rerender(<Navbar redesignEnabled recruitmentEnabled />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+    expect(screen.getByText("MISTmatch")).toBeInTheDocument();
+    expect(destinations()).toEqual(applyDestinations);
+    expect(screen.queryByRole("link", { name: "Positions" })).not.toBeInTheDocument();
+  }
 });
 
 it("starts the shared glass renderer only on recruitment navigation", () => {

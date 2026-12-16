@@ -5,7 +5,7 @@ to `LegacyApplicationForm`. Its [submission handler](../../../client/src/feature
 validates fields and returns a response without saving the application.
 
 Enable [Web-Redesign](../flags.md#recruitment-preview) and open
-`/apply` with synthetic data. The preview uses a compact shared MISTMatch navbar above the posting title
+`/apply` with synthetic data. The preview uses a compact shared MISTmatch navbar above the posting title
 and application action. Its Video Editor posting and questions come from code fixtures.
 Changes last for the lifetime of the in-memory adapter.
 

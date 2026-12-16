@@ -28,14 +28,17 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
-  it("uses the frontend layout for navigation", async () => {
+  it("shows reviewer links in the workspace below the site navigation", async () => {
     render(<ApplicantsDashboard adapter={createTestAdapter()} />);
     await screen.findByRole("link", { name: "Alice Candidate" });
 
     const workspace = screen.getByRole("main");
     expect(within(workspace).getByRole("heading", { level: 1, name: "Applications" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Applicants" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    const nav = within(workspace).getByRole("navigation", { name: "Reviewer workspace" });
+    expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("href", "/applicants/positions");
+    expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
   });
 
   it("preserves the selected reviewer on detail links", async () => {
