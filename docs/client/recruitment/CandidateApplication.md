@@ -4,9 +4,11 @@
 to `LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
 validates fields and returns a response without saving the application.
 
-Enable [Web-Redesign](../flags.md#recruitment-preview) and open
-`/apply` with synthetic data. The preview uses a compact shared MISTmatch navbar above the posting title
-and application action. Its Video Editor posting and questions come from code fixtures.
+In local development or on a Preview deployment, enable
+[`Web-Redesign`](../flags.md#recruitment-preview) and open `/apply` with
+synthetic data. The preview uses a compact shared MISTmatch navbar above the
+posting title and application action. Its Video Editor posting and questions
+come from code fixtures.
 Changes last for the lifetime of the in-memory adapter.
 
 ## Application history
@@ -68,8 +70,9 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
 ## Video Editor sample
 
 - `candidate/video-editor-fixture.ts` adds the Content posting and questions
-  only to the candidate preview seed. `VideoEditorDescription.tsx` renders
-  the department introduction, responsibilities and qualifications.
+  to the catalog shared by the candidate and reviewer previews.
+  `VideoEditorDescription.tsx` renders the department introduction,
+  responsibilities, and qualifications.
 - `CandidateProfileSection.tsx` combines the sample's first and last names
   into the existing profile name. The account email remains read-only.
   Other roles keep the minimal profile editor and their own questions.

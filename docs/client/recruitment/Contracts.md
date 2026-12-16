@@ -16,11 +16,12 @@ import {
 import { createFixtureRecruitmentAdapter } from "@/features/recruitment/adapters";
 ```
 
-The fixture and eventual live implementation both implement
-`RecruitmentAdapter`. UI code chooses between implementations at composition
-time with `selectRecruitmentAdapter`; a feature flag is not an authorization
-boundary. Live handlers still need `requireAdmin("review")` / `getAdminUser("review")` and
-department scoping before they return applicant data.
+The candidate and reviewer previews use the in-memory `RecruitmentAdapter`.
+The [live adapter](#candidate-profiles-and-live-postings) implements only the
+candidate profile and posting methods. Feature flags never grant access to
+applicant data. Server components call `requireAdmin("review")` and route
+handlers call `getAdminUser("review")`. Both must limit applicant queries
+to the granted departments.
 
 ## Identifiers and ownership
 
@@ -85,12 +86,11 @@ time rather than trusting the earlier listing, because a candidate can leave
 the scheduler open until the slot they picked expires. A refused reschedule
 leaves the existing booking and both slot reservations untouched.
 
-Postings follow the same rule. `status` alone does not make a posting open:
-`listOpenPostings` also requires the clock to fall inside `opensAt`-`closesAt`,
-and `getPosting` enforces the same window. `submitApplication` re-checks it so a posting that closes while a
-candidate is still filling in the form cannot still take the submission.
-Opening is inclusive and closing is exclusive, so the closing instant itself
-already refuses. Both refusals carry `unavailable`.
+`listOpenPostings` includes a posting only when its status is `open` and
+`opensAt <= now < closesAt`. Opening is inclusive and closing is exclusive.
+Outside that window, `getPosting` rejects the lookup with `not_found`.
+`submitApplication` rechecks the window and rejects the submission with
+`unavailable` if the posting has yet to open or has already closed.
 
 Candidate UI receives `CandidateApplicationView`, which has no notes, stage
 actors, reviewer identities, or internal waitlist value. Reviewer UI receives
@@ -154,9 +154,14 @@ option instead of relying on the real one.
 
 The server-side `createCandidatePostingAdapter` implements the four candidate
 profile and posting methods of `RecruitmentAdapter`. It uses the Supabase
-client bound to the request. The candidate fixture preview remains available
-at `/apply?fixture=1` in non-production. Application persistence and the
-end-to-end UI switch are tracked in [#380](https://github.com/UTMIST/UTMIST/issues/380)
+client bound to the request.
+
+In local development and on Preview deployments, `/apply` shows the candidate
+fixture preview when [`Web-Redesign`](../flags.md#recruitment-preview) is on.
+With the flag off or in production, `/apply` shows the legacy form.
+
+Application persistence and the end-to-end UI switch are tracked in
+[#380](https://github.com/UTMIST/UTMIST/issues/380)
 and [#298](https://github.com/UTMIST/UTMIST/issues/298).
 
 | Route | Access and behavior |
