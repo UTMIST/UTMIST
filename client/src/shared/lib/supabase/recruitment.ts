@@ -6,6 +6,14 @@ type PostingDatabase = {
     Tables: Record<never, never>;
     Views: Record<never, never>;
     Functions: {
+      recruitment_positions: {
+        Args: { review_ids: string[]; management_ids: string[] };
+        Returns: Record<string, unknown>;
+      };
+      create_recruitment_posting: {
+        Args: { department_ids: string[]; posting: Record<string, unknown> };
+        Returns: { id: string }[];
+      };
       edit_recruitment_posting: {
         Args: {
           posting_id: string;
@@ -30,5 +38,21 @@ export async function editGrantedPosting(
       department_ids: departmentIds,
       patch,
     })
+    .maybeSingle();
+}
+
+export async function listGrantedPositions(reviewIds: string[], managementIds: string[]) {
+  return createMistyServerClient<PostingDatabase>().rpc("recruitment_positions", {
+    review_ids: reviewIds,
+    management_ids: managementIds,
+  });
+}
+
+export async function createGrantedPosting(
+  departmentIds: string[],
+  posting: Record<string, unknown>,
+) {
+  return createMistyServerClient<PostingDatabase>()
+    .rpc("create_recruitment_posting", { department_ids: departmentIds, posting })
     .maybeSingle();
 }

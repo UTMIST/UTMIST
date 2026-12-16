@@ -2,10 +2,10 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockReadCareersPage = jest.fn();
-const mockPartitionCareerListings = jest.fn();
+const mockReadCareerListings = jest.fn();
 const mockIsWebRedesignEnabled = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
-  partitionCareerListings: (...args: unknown[]) => mockPartitionCareerListings(...args),
+  readCareerListings: (...args: unknown[]) => mockReadCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
 }));
 jest.mock('@/features/careers/lib/careers-content', () => ({
@@ -29,7 +29,7 @@ describe('Careers Page', () => {
     mockReadCareersPage.mockClear();
     mockIsWebRedesignEnabled.mockClear();
     mockIsWebRedesignEnabled.mockResolvedValue(true);
-    mockPartitionCareerListings.mockImplementation((listings: unknown[]) => ({
+    mockReadCareerListings.mockImplementation((listings: unknown[]) => ({
       open: listings,
       closed: [],
     }));
@@ -51,6 +51,13 @@ describe('Careers Page', () => {
         },
       ],
     });
+  });
+
+  it('keeps unavailable listings separate from an empty catalog', async () => {
+    mockReadCareerListings.mockResolvedValueOnce(null);
+    const { getByRole, queryByRole } = render(await CareersPage());
+    expect(getByRole('alert')).toBeInTheDocument();
+    expect(queryByRole('link', { name: /Apply for/ })).not.toBeInTheDocument();
   });
 
   it('links each position to its application URL', async () => {
@@ -166,7 +173,7 @@ describe('Careers Page', () => {
   });
 
   it('keeps closed positions visible with their configured application link', async () => {
-    mockPartitionCareerListings.mockReturnValueOnce({
+    mockReadCareerListings.mockReturnValueOnce({
       open: [],
       closed: [
         {

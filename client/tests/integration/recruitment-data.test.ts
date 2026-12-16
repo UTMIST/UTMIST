@@ -9,7 +9,8 @@ import {
   GET as getProfile,
   PATCH as patchProfile,
 } from "@/app/(frontend)/api/recruitment/profile/route";
-import { GET as listPostings } from "@/app/(frontend)/api/recruitment/postings/route";
+import { GET as listPositions } from "@/app/(frontend)/api/recruitment/positions/route";
+import { GET as listPostings, POST as createPosting } from "@/app/(frontend)/api/recruitment/postings/route";
 import {
   GET as readPosting,
   PATCH as patchPosting,
@@ -20,6 +21,7 @@ jest.mock("@/shared/lib/server", () => ({
   createClient: jest.fn(),
   getAdminUser: jest.fn(),
   ...jest.requireActual("@/shared/lib/supabase/recruitment"),
+  ...jest.requireActual("@/shared/lib/auth/website-origin"),
 }));
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -28,7 +30,7 @@ const request = (method: string, body?: unknown) =>
   new Request("https://example.org", {
     method,
     body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", origin: "https://example.org", host: "example.org" },
   });
 const http = jest.fn();
 const originalFetch = global.fetch;
@@ -251,4 +253,53 @@ it("returns a conflict for a department or question change after applications ar
   jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
   http.mockResolvedValueOnce(Response.json({ code: "PT409", message: "conflict" }, { status: 409 }));
   expect((await patchPosting(request("PATCH", { questions: [] }), ctx)).status).toBe(409);
+});
+
+const other = "00000000-0000-4000-8000-000000000002";
+const creation = {
+  departmentId: id,
+  title: posting.title,
+  summary: posting.summary,
+  description: posting.description,
+  applicationUrl: posting.applicationUrl,
+  closesAt: posting.closesAt,
+};
+
+it("publishes only into a currently managed department", async () => {
+  expect((await createPosting(request("POST", creation))).status).toBe(403);
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [other] });
+  expect((await createPosting(request("POST", creation))).status).toBe(403);
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  const foreign = request("POST", creation);
+  foreign.headers.set("origin", "https://elsewhere.example.org");
+  expect((await createPosting(foreign)).status).toBe(403);
+  for (const change of [{ departmentIds: [other] }, { applicationUrl: "http://example.org" }, { title: "" }]) {
+    expect((await createPosting(request("POST", { ...creation, ...change }))).status).toBe(400);
+  }
+  expect(http).not.toHaveBeenCalled();
+  http.mockResolvedValueOnce(Response.json([{ id: other }]));
+  const result = await createPosting(request("POST", creation));
+  expect(result.status).toBe(201);
+  expect(await result.json()).toEqual({ id: other });
+  expect(new URL(http.mock.calls[0][0]).pathname).toBe("/rest/v1/rpc/create_recruitment_posting");
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ department_ids: [id], posting: creation });
+});
+
+it("sends independent current grants to the staff query and rejects revoked or mismatched access", async () => {
+  const access = jest.mocked(getAdminUser);
+  access.mockImplementation(async permission => ({
+    id, departmentIds: permission === "review" ? [id] : [other],
+  }));
+  http.mockResolvedValueOnce(Response.json({ departments: [], positions: [] }));
+  const response = await listPositions();
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(new URL(http.mock.calls[0][0]).pathname).toBe("/rest/v1/rpc/recruitment_positions");
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ review_ids: [id], management_ids: [other] });
+  access.mockResolvedValue(null);
+  expect((await listPositions()).status).toBe(403);
+  access.mockResolvedValueOnce({ id, departmentIds: [id] })
+    .mockResolvedValueOnce({ id: other, departmentIds: [other] });
+  expect((await listPositions()).status).toBe(403);
+  expect(http).toHaveBeenCalledTimes(1);
 });

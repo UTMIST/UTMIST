@@ -15,6 +15,14 @@ selects its content source as described below. The introduction uses the standar
 [PublicSiteHero](../components/PublicSiteHero.md) with the shared glass backdrop
 and an **Explore open positions** link to the listings.
 
+## Database preview
+
+When both `Web-Redesign` and `MISTMatch` are on in development or protected
+Preview, only the listings change source. Careers reads the open Supabase
+postings and links to `/apply?posting=<id>`. A failed read displays an error.
+CMS and bundled jobs stay out of that list. The introduction and FAQ still
+follow the source selection below.
+
 ## Source selection
 
 | Environment | `CMS-Access` Off | `CMS-Access` On |

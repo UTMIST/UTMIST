@@ -156,9 +156,10 @@ The server-side `createCandidatePostingAdapter` implements the four candidate
 profile and posting methods of `RecruitmentAdapter`. It uses the Supabase
 client bound to the request.
 
-In local development and on Preview deployments, `/apply` shows the candidate
-fixture preview when [`Web-Redesign`](../flags.md#recruitment-preview) is on.
-With the flag off or in production, `/apply` shows the legacy form.
+The [database preview](../flags.md#recruitment-preview) uses Supabase for
+`/careers` openings, `/apply` profiles and postings, and `/applicants/positions`.
+With only `Web-Redesign` enabled, `/apply` shows a sample. With the redesign
+disabled or in production, `/apply` shows the legacy form.
 
 Application persistence and the end-to-end UI switch are tracked in
 [#380](https://github.com/UTMIST/UTMIST/issues/380)
@@ -170,6 +171,8 @@ and [#298](https://github.com/UTMIST/UTMIST/issues/298).
 | `PATCH /api/recruitment/profile` | Accepts a nonempty subset of `name`, `phone`, `year`, `location`, and `education`. Omitting a field preserves its value. Unknown keys are rejected. |
 | `GET /api/recruitment/postings` | Lists public postings in closing-time order. The opening instant is inclusive and the closing instant exclusive. |
 | `GET /api/recruitment/postings/[id]` | Returns a public posting, or 404 if it is missing or outside the publication window. |
+| `GET /api/recruitment/positions` | Lists open, scheduled and closed roles in current review or management departments. Only departments with review grants include counts. |
+| `POST /api/recruitment/postings` | Same-origin managers publish in a granted department. Supply `departmentId`, `title`, `summary`, `description`, `closesAt` and `applicationUrl`. The database sets the opening time and returns the new ID. |
 | `PATCH /api/recruitment/postings/[id]` | Posting managers update an existing job in a granted department. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
 
 Use ISO timestamps with offsets, a configured HTTPS application URL, and an
@@ -186,7 +189,8 @@ the user's profile. Candidate writes use column grants and own-row policies.
 
 The migration removes the website admin column and its policies on profiles,
 jobs and applicants. Browser roles cannot edit jobs or read applicant rows
-directly. Only the server invokes `edit_recruitment_posting` with current
+directly. Only the server invokes the scoped staff functions. It calls
+`edit_recruitment_posting` with current
 Misty `manage_postings` grants. The function locks the job and checks ownership
 and any destination department together. An inaccessible source returns 404.
 Missing grants or a forbidden destination return 403. Once applications exist,

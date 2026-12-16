@@ -5,7 +5,7 @@ import PositionsPageClient from "@/features/recruitment/components/reviewer/Posi
 import { getAdminUser, isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
 import ApplicantsPage from "@/features/recruitment/pages/applicants";
 import ApplicantProfilePage from "@/features/recruitment/pages/applicant-profile";
-import PositionsPage from "@/features/recruitment/pages/positions";
+import PositionsRoute from "@/features/recruitment/pages/positions";
 import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
 
 jest.mock("@/shared/lib/server", () => ({
@@ -13,6 +13,10 @@ jest.mock("@/shared/lib/server", () => ({
   getAdminUser: jest.fn(),
   isRecruitmentPreviewEnabled: jest.fn(),
 }));
+
+// Reviewer switching is confined to the explicit fixture demo.
+const PositionsPage = (props?: { searchParams: Promise<{ reviewer: string[] }> }) =>
+  PositionsRoute({ searchParams: Promise.resolve(props?.searchParams).then((params) => ({ ...params, demo: "1" })) });
 
 const [engineering, academics] = recruitmentFixtureSeed.reviewers;
 const academicAccess = { id: "member", departmentIds: [...academics.departmentIds] };

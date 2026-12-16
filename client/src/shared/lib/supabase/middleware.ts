@@ -47,7 +47,7 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // These handlers own their access checks and return JSON to signed-out callers.
   const handlesApiAccess = pathname === "/api/auth/misty" ||
-    /^\/api\/recruitment\/(?:profile|postings(?:\/[^/]+)?)$/.test(pathname);
+    /^\/api\/recruitment\/(?:profile|positions|postings(?:\/[^/]+)?)$/.test(pathname);
   if (!user && !handlesApiAccess && USER_PATHS.some((path) => pathname.startsWith(path))) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();

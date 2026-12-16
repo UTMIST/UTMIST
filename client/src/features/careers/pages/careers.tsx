@@ -11,7 +11,7 @@ import {
 } from "@/features/careers/lib/careers-content";
 import {
   type CareerListing,
-  partitionCareerListings,
+  readCareerListings,
   readCareersPage,
 } from "@/features/careers/lib/careers-page";
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
@@ -57,7 +57,8 @@ export default async function CareersPage() {
   if (!(await isWebRedesignEnabled())) return <LegacyCareersPage />;
 
   const content = await readCareersPage();
-  const { open, closed } = partitionCareerListings(content.careerListings);
+  const listings = await readCareerListings(content.careerListings);
+  const { open, closed } = listings ?? { open: [], closed: [] };
   const { academics, other } = Object.groupBy(open, ({ department }) =>
     department === "Academics" ? "academics" : "other"
   );
@@ -163,7 +164,9 @@ export default async function CareersPage() {
 
       <Section id="open-positions" tabIndex={-1} aria-labelledby="open-positions-title" contentClassName="max-w-[66rem]">
         <h2 id="open-positions-title" className="ui-section-heading">Open Positions</h2>
-        {open.length > 0 ? (
+        {!listings ? (
+          <p role="alert" className="ui-section-copy mt-5">Open positions are temporarily unavailable. Please try again later.</p>
+        ) : open.length > 0 ? (
           <PositionList positions={other ?? open} />
         ) : (
           <p className="ui-section-copy mt-5">No positions are open right now. Please check back soon.</p>

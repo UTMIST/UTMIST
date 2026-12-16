@@ -5,11 +5,18 @@ import {
   careersPageSchema,
   partitionCareerListings,
   readCareersPage,
+  readCareerListings,
 } from "@/features/careers/lib/careers-page";
 
+const mockPreview = jest.fn();
+const mockMatch = jest.fn();
+const mockClient = jest.fn();
 const mockReadCmsContent = jest.fn();
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/lib/server", () => ({
+  isRecruitmentPreviewEnabled: () => mockPreview(),
+  evaluateFlag: (name: string) => mockMatch(name),
+  createClient: () => mockClient(),
   payloadCareersPageReader: { read: jest.fn() },
   readCmsContent: (...args: unknown[]) => mockReadCmsContent(...args),
 }));
@@ -81,4 +88,34 @@ describe("Careers content", () => {
       reader: expect.objectContaining({ read: expect.any(Function) }),
     });
   });
+});
+
+it("uses the posting window view only in a database preview and never substitutes sample listings", async () => {
+  const cms = [{ id: 1, title: "CMS role", department: "Labs", applicationUrl: "https://example.org" }];
+  mockPreview.mockResolvedValue(false);
+  expect((await readCareerListings(cms))?.open).toEqual(cms);
+  mockPreview.mockResolvedValue(true);
+  mockMatch.mockResolvedValue(false);
+  expect((await readCareerListings(cms))?.open).toEqual(cms);
+  expect(mockClient).not.toHaveBeenCalled();
+
+  mockMatch.mockResolvedValue(true);
+  const query = {
+    from: jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(),
+    order: jest.fn().mockReturnThis(), returns: jest.fn(),
+  };
+  mockClient.mockResolvedValue(query);
+  query.returns.mockResolvedValueOnce({ data: [{
+    id: "new", title: "Database role", department: { name: "Academics" }, summary: "Details",
+  }] });
+  expect(await readCareerListings(cms)).toEqual({ open: [{
+    id: "new", title: "Database role", description: "Details", department: "Academics",
+    applicationUrl: "/apply?posting=new",
+  }], closed: [] });
+  expect(mockMatch).toHaveBeenCalledWith("MISTMatch");
+  expect(query.from).toHaveBeenCalledWith("open_recruitment_postings");
+  query.returns.mockResolvedValueOnce({ data: [] });
+  expect(await readCareerListings(cms)).toEqual({ open: [], closed: [] });
+  query.returns.mockResolvedValueOnce({ error: { code: "unavailable" } });
+  expect(await readCareerListings(cms)).toBeNull();
 });

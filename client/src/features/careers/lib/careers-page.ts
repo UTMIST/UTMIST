@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import careers from "@/assets/careers.json";
-import { payloadCareersPageReader, readCmsContent } from "@/shared/lib/server";
+import { createClient, evaluateFlag, isRecruitmentPreviewEnabled, payloadCareersPageReader, readCmsContent } from "@/shared/lib/server";
 
 const text = z.string().trim().min(1);
 const applicationUrl = z.string().trim().url()
@@ -81,4 +81,31 @@ export function partitionCareerListings(
   }
 
   return { open, closed };
+}
+
+// Keep the CMS introduction and FAQ. Only the database decides which
+// recruitment postings are open, including time-of-day cutoffs.
+export async function readCareerListings(listings: CareerListing[]) {
+  if (!(await isRecruitmentPreviewEnabled()) || !(await evaluateFlag("MISTMatch"))) {
+    return partitionCareerListings(listings);
+  }
+
+  try {
+    const db = await createClient();
+    const { data, error } = await db.from("open_recruitment_postings")
+      .select("id,title,summary,department")
+      .order("closesAt").order("id")
+      .returns<{ id: string; title: string; summary: string; department: { name: string } }[]>();
+    if (error) return null;
+    const open: CareerListing[] = (data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      department: row.department.name,
+      description: row.summary,
+      applicationUrl: "/apply?posting=" + encodeURIComponent(row.id),
+    }));
+    return { open, closed: [] };
+  } catch {
+    return null;
+  }
 }

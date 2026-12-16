@@ -67,6 +67,15 @@ const applicationUrl = z
   )
   .transform((value) => new URL(value).href);
 
+export const newPosting = z.object({
+  title: text,
+  summary: text,
+  description: text,
+  departmentId: z.string().uuid(),
+  closesAt: instant,
+  applicationUrl,
+}).strict();
+
 export const postingPatch = z
   .object({
     title: text,

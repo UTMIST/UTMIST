@@ -13,7 +13,7 @@ jest.mock("@/shared/lib/server", () => ({
   getAdminUser: jest.fn(),
 }));
 
-const pages = [ApplicantsPage, ApplicantProfilePage, PositionsPage];
+const pages = [ApplicantsPage, ApplicantProfilePage];
 const reviewer = "reviewer-academics";
 
 beforeEach(() => {
@@ -44,7 +44,7 @@ it.each(pages)("hides the reviewer preview when the flag is off for %p", async (
 
 it("preserves the synthetic reviewer across list and detail when the flag is on", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
-  const props = { searchParams: Promise.resolve({ reviewer, posting: "workshop-developer" }) };
+  const props = { searchParams: Promise.resolve({ demo: "1", reviewer, posting: "workshop-developer" }) };
 
   expect((await ApplicantsPage(props)).props).toMatchObject({
     initialReviewerId: reviewer,
@@ -53,4 +53,24 @@ it("preserves the synthetic reviewer across list and detail when the flag is on"
   });
   expect((await ApplicantProfilePage(props)).props).toMatchObject({ reviewerId: reviewer });
   expect((await PositionsPage(props)).props).toMatchObject({ initialReviewerId: reviewer });
+});
+
+it("allows a posting-only manager into Positions but still checks the preview gate", async () => {
+  jest.mocked(getAdminUser).mockResolvedValue({ id: "manager", departmentIds: ["one"] });
+  await expect(PositionsPage()).rejects.toThrow("not found");
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
+  const view = await PositionsPage();
+  expect(view.key).toBe("manager");
+  expect(getAdminUser).toHaveBeenCalledWith("managePostings");
+  expect(requireAdmin).not.toHaveBeenCalled();
+});
+
+it("requires review access when there is no posting grant and ignores a reviewer parameter in database mode", async () => {
+  jest.mocked(requireAdmin).mockRejectedValueOnce(new Error("not admin"));
+  await expect(PositionsPage()).rejects.toThrow("not admin");
+  expect(isRecruitmentPreviewEnabled).not.toHaveBeenCalled();
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
+  const view = await PositionsPage({ searchParams: Promise.resolve({ reviewer }) });
+  expect(view.props).not.toHaveProperty("reviewers");
+  expect(requireAdmin).toHaveBeenCalledWith("review");
 });

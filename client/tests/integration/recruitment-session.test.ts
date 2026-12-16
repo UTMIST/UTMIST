@@ -11,6 +11,7 @@ jest.mock("@supabase/ssr", () => ({
 it.each([
   "/api/recruitment/postings",
   "/api/recruitment/postings/00000000-0000-4000-8000-000000000001",
+  "/api/recruitment/positions",
   "/api/recruitment/profile",
 ])("lets the route handle signed-out access to %s", async (path) => {
   const response = await updateSession(

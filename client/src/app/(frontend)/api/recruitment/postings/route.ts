@@ -1,1 +1,1 @@
-export { listPostings as GET } from "@/features/recruitment/api/postings";
+export { listPostings as GET, createPosting as POST } from "@/features/recruitment/api/postings";

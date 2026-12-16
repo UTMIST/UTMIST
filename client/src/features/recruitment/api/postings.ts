@@ -1,7 +1,10 @@
 import {
   createClient,
   getAdminUser,
+  createGrantedPosting,
   editGrantedPosting,
+  listGrantedPositions,
+  isWebsiteOrigin,
 } from "@/shared/lib/server";
 import { recruitmentId } from "@/features/recruitment/types";
 import {
@@ -9,6 +12,7 @@ import {
   checkDatabaseError,
 } from "@/features/recruitment/adapters/candidate-posting-data";
 import {
+  newPosting,
   postingPatch,
   postingIdSchema,
 } from "@/features/recruitment/adapters/data-schema";
@@ -82,6 +86,46 @@ export async function editPosting(request: Request, context: Context) {
     });
     checkDatabaseError(error);
     if (!data) return recruitmentJson({ error: "Posting not found." }, 404);
+    return recruitmentJson(data);
+  } catch (error) {
+    return recruitmentFailure(error);
+  }
+}
+
+export async function createPosting(request: Request) {
+  if (!isWebsiteOrigin(request)) return recruitmentJson({ error: "Forbidden" }, 403);
+  try {
+    const access = await getAdminUser("managePostings");
+    if (!access) return recruitmentJson({ error: "Posting management access required." }, 403);
+    const result = newPosting.safeParse(await readRecruitmentJson(request));
+    if (!result.success) return recruitmentJson({ error: "Invalid posting fields." }, 400);
+    if (!access.departmentIds.includes(result.data.departmentId.toLowerCase()))
+      return recruitmentJson({ error: "Forbidden" }, 403);
+
+    const { data, error } = await createGrantedPosting(access.departmentIds, result.data);
+    checkDatabaseError(error);
+    if (!data) return recruitmentJson({ error: "Forbidden" }, 403);
+    return recruitmentJson(data, 201);
+  } catch (error) {
+    return recruitmentFailure(error);
+  }
+}
+
+export async function listPositions() {
+  try {
+    const [review, management] = await Promise.all([
+      getAdminUser("review"),
+      getAdminUser("managePostings"),
+    ]);
+    if ((!review && !management) || (review && management && review.id !== management.id))
+      return recruitmentJson({ error: "Department access required." }, 403);
+
+    const { data, error } = await listGrantedPositions(
+      review?.departmentIds ?? [],
+      management?.departmentIds ?? [],
+    );
+    checkDatabaseError(error);
+    if (!data) return recruitmentJson({ error: "Positions unavailable." }, 503);
     return recruitmentJson(data);
   } catch (error) {
     return recruitmentFailure(error);

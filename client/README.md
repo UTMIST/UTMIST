@@ -42,7 +42,7 @@ where the data is read.
 | --- | --- | --- |
 | Website profile | `requireUser()` | `getCurrentUser()` |
 | Applicant review | `requireAdmin("review")` | `getAdminUser("review")` |
-| Posting edits | Positions preview checks `getAdminUser("managePostings")` in addition to review access | `getAdminUser("managePostings")` |
+| Posting edits | Positions checks `getAdminUser("managePostings")` separately from review access | `getAdminUser("managePostings")` |
 | Analytics | `requireAdmin("analytics")` | `getAdminUser("analytics")` |
 
 The `require` guards redirect to `/auth` on failure. The `get` helpers
@@ -62,6 +62,7 @@ The [frontend API](src/app/(frontend)/api/) runs in the same Next.js process.
 | `POST /api/auth/set-cookie`, `POST /api/auth/signout` | [Establish](src/features/members/api/set-cookie.ts) or [clear](src/features/members/api/signout.ts) a session |
 | `GET`, `POST /api/auth/misty` | [Check membership, link or unlink a Misty account](../docs/client/auth/Misty.md) |
 | `POST /api/apply` | [Validate application fields](src/features/recruitment/api/apply.ts). A successful response does not persist the submission. |
+| `/api/recruitment/profile`, `/api/recruitment/postings`, `/api/recruitment/positions` | [Candidate profiles, public jobs and department-scoped staff operations](../docs/client/recruitment/Contracts.md#candidate-profiles-and-live-postings) |
 | `GET /api/applications` | [Filter and paginate sample records](src/features/recruitment/api/applications.ts) for reviewers within their departments |
 | `POST /api/drive_upload` | [Upload a signed-in user's résumé to Google Drive](src/features/recruitment/api/drive-upload.ts) |
 | `GET /api/umami/overview` | [Analytics for the admin dashboard](../docs/client/pages/Admin.md) |

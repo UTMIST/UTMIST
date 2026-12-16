@@ -169,8 +169,52 @@ create policy recruitment_open_postings on public."Jobs"
   for select to anon, authenticated
   using (status = 'open' and opens_at <= now() and now() < closes_at);
 
--- Staff use the same public listing as candidates. Its date window is
--- evaluated by Postgres independently of the caller's admin privileges.
+-- The staff workspace must include closed positions and departments that
+-- have no jobs yet. Management alone never reveals applicant counts.
+grant select on public.recruitment_departments to service_role;
+grant insert on public."Jobs" to service_role;
+
+create function public.recruitment_positions(review_ids uuid[], management_ids uuid[])
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  with departments as (
+    select d.id, d.name, d.id = any(review_ids) as "canReview",
+           d.id = any(management_ids) as "canEdit"
+    from public.recruitment_departments d
+    where d.id = any(review_ids) or d.id = any(management_ids)
+  ), positions as (
+    select jsonb_build_object(
+      'id', j.id, 'title', j.job_title, 'department', jsonb_build_object('id', d.id, 'name', d.name),
+      'opensAt', j.opens_at, 'closesAt', j.closes_at, 'status', j.status
+    ) as posting,
+    case when d."canReview" then
+      (select count(*) from public."Applicants" a where a."jobID" = j.id)
+    end as "applicantCount"
+    from public."Jobs" j join departments d on d.id = j.department_id
+    where j.status in ('open', 'closed')
+  )
+  select jsonb_build_object(
+    'departments', coalesce((select jsonb_agg(d order by d.name, d.id) from departments d), '[]'),
+    'positions', coalesce((select jsonb_agg(p order by p.posting->>'id') from positions p), '[]'),
+    'now', now()
+  )
+$$;
+revoke all on function public.recruitment_positions(uuid[], uuid[]) from public, anon, authenticated;
+grant execute on function public.recruitment_positions(uuid[], uuid[]) to service_role;
+
+create function public.create_recruitment_posting(department_ids uuid[], posting jsonb)
+returns table (id uuid) language sql security invoker set search_path = '' as $$
+  insert into public."Jobs" as j
+    (department_id, job_title, summary, description, status, opens_at, closes_at, application_url, questions)
+  select (posting->>'departmentId')::uuid, posting->>'title', posting->>'summary',
+    posting->>'description', 'open', now(), (posting->>'closesAt')::timestamptz,
+    posting->>'applicationUrl', '[]'::jsonb
+  where (posting->>'departmentId')::uuid = any(department_ids)
+  returning j.id
+$$;
+revoke all on function public.create_recruitment_posting(uuid[], jsonb) from public, anon, authenticated;
+grant execute on function public.create_recruitment_posting(uuid[], jsonb) to service_role;
+
+-- The public catalog always observes the posting window.
 create view public.open_recruitment_postings with (security_invoker = true) as
 select j.id, j.job_title as title, j.description, j.summary, j.status,
        j.opens_at as "opensAt", j.closes_at as "closesAt",

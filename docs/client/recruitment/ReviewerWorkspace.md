@@ -6,7 +6,7 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-The queue, applicant detail and Positions pages call `requireAdmin("review")`
+The queue, applicant detail and sample Positions pages call `requireAdmin("review")`
 on the server before checking [the recruitment preview flag](../flags.md#recruitment-preview).
 The guard requires `MISTMatch` and a current Misty review grant. If either
 is missing, it redirects to `/auth`. The preview requires `Web-Redesign` in
@@ -36,7 +36,7 @@ The fixture adapter enforces its reviewer limits through
 `transitionApplication`, `addReviewerNote`). Feature flags never grant data
 access.
 
-All three routes use in-memory data. Detail links and return links preserve
+The queue and detail use in-memory data. Detail links and return links preserve
 the selected synthetic reviewer. Year filters accept
 stored member values and fixture labels.
 
@@ -65,8 +65,9 @@ stored member values and fixture labels.
 
 ## Positions
 
-`/applicants/positions` uses the same reviewer scope and in-memory adapter as
-the applicant queue. The Applications and Positions links share a layout so
+`/applicants/positions` opens `DatabasePositions`. A current Misty grant to
+review applications or manage postings is required. The Applications and
+Positions links share a layout so
 the active pill can slide between them during navigation. Applicant detail uses
 the Back to applicants link. Both list views share the sidebar, summary cards,
 and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar
@@ -75,14 +76,14 @@ final summary card on desktop and is hidden in the mobile layout.
 
 `ReviewerTableGroup` aligns group headings, row spacing, and review links.
 The Positions table filters by department, position, status, applicant
-presence, and close date. Its View links open the queue filtered to that
-position and reviewer. Long titles wrap, and on narrow screens each table
-scrolls horizontally to keep dates and actions accessible.
+presence, and close date. View opens the candidate page for an open posting.
+Long titles wrap, and each table scrolls horizontally on narrow screens.
 
-The server checks `getAdminUser("managePostings")` separately for the same
-user. Creating positions, changing status and editing deadlines require
-both review and management grants for that department. Other reviewed
-departments remain read-only.
+The server checks review and posting grants independently on each request.
+Only authorized departments appear, including those with no postings.
+Reviewers see applicant counts. Managers can create positions and update
+deadlines and status. A dash indicates unavailable counts. Applicant filters
+exclude positions without review access. Drafts are excluded.
 
 Open postings closing within 30 days are grouped under Scheduled to close.
 The status switch slides as its posting moves to the matching group and
@@ -91,10 +92,11 @@ enabled the switch and group update immediately.
 
 The New position form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider
-screens. The form, status switches, and close date inputs update the browser's
-in-memory reviewer workspace. The candidate form reads the current
-posting catalog when it opens. Dates are interpreted in UTC. Changes reset
-when the browser reloads.
+screens. Enter a summary, description, closing date and HTTPS application
+destination. Creation publishes the position immediately. Deadlines use
+the end of the selected UTC day. Extend an expired deadline before reopening.
+After a write the client fetches saved values and current permissions. If
+the refresh fails, reload the list without resubmitting the form.
 
 ## Contract decisions
 
@@ -108,7 +110,7 @@ when the browser reloads.
 
 ## Fixture preview and live integration
 
-By default, the queue, detail and Positions views share a lazily initialized
+The queue, detail and explicit `/applicants/positions?demo=1` views share a lazily initialized
 `createFixtureRecruitmentAdapter` pinned to `2026-11-01T15:00:00.000Z` so
 stage changes and notes made in the detail view stay visible when returning to
 `/applicants`. Unit tests inject isolated fixture adapters via props.
@@ -119,7 +121,7 @@ Switching reviewers updates the department description and clears all filters.
 With a single permitted reviewer the queue hides the selector.
 
 The queue and detail views use `RecruitmentAdapter` for applicant operations.
-Positions uses additional fixture methods for posting edits and counts.
+The sample Positions view uses additional fixture methods for posting edits and counts.
 Live integration under [#274](https://github.com/UTMIST/UTMIST/issues/274)
 must check grants and scope each query on the server, including counts,
 notes, stage changes and résumé links. The browser's fixture selection

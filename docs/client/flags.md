@@ -40,14 +40,16 @@ pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 
 ## Recruitment preview
 
-On protected Preview deployments and in local development, enabling
-`Web-Redesign` also makes the synthetic recruitment flows available. `/apply`
-shows the candidate preview. The [reviewer workspace](recruitment/ReviewerWorkspace.md)
-checks `requireAdmin("review")` before the preview flag on the queue, detail
-and Positions routes. This requires `MISTMatch` and a current Misty review
-grant for the department. With `Web-Redesign` off or in production, `/apply`
-uses the existing form and authorized reviewers receive a 404. Both previews
-use fixture data independently of `CMS-Access`.
+On protected Preview deployments and in local development enable `Web-Redesign`
+to see the sample candidate form. Also enable `MISTMatch` to load open roles
+on Careers and Apply from Supabase and edit your own candidate profile. Use
+a migrated test database and synthetic identities. No CMS access is required.
+
+The [reviewer workspace](recruitment/ReviewerWorkspace.md) requires current
+Misty grants. Positions uses the database by default. The queue, applicant
+detail and the explicit Positions demo use synthetic data. Production and
+environments with `Web-Redesign` disabled retain the legacy application form
+and hide the staff preview.
 
 ## MISTMatch availability
 
