@@ -3,6 +3,10 @@
   --nav-ink: var(--brand-ink);
   --nav-edge: var(--gray1);
 }
+.redesigned-navbar[data-navigation="recruitment"] {
+  --nav-ink: #051a86;
+  --nav-edge: var(--brand-cyan);
+}
 @media (prefers-reduced-motion: reduce) {
   .redesigned-navbar * { transition: none !important; }
 }

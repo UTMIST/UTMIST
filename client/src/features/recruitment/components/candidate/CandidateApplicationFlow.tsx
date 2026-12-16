@@ -7,15 +7,14 @@ import { FacultyQuestion, VideoEditorQuestions } from "./VideoEditorQuestions";
 import {
   activeVideoAnswers,
   missingVideoAnswer,
-  candidatePreviewSeed,
   videoEditor,
 } from "./video-editor-fixture";
+import { DEFAULT_REVIEWER_PREVIEW_NOW, getDefaultReviewerFixtureAdapter } from "../reviewer/reviewer-utils";
 import { MistyDeck } from "./MistyDeck";
-import { Button, PillLink, PublicSiteHero, SectionIntro, Textarea } from "@/shared/ui";
+import { Button, PillLink, SectionIntro, Textarea } from "@/shared/ui";
 import { recruitmentTheme } from "@/features/recruitment/components/recruitment-theme";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  createFixtureRecruitmentAdapter,
   recruitmentFixtureSeed,
 } from "@/features/recruitment/adapters";
 import type {
@@ -44,7 +43,7 @@ import {
  * Seeded fixture postings close on 2027-01-15; pin the preview clock inside
  * that window so local previews stay interactive regardless of wall-clock date.
  */
-export const DEFAULT_FIXTURE_PREVIEW_NOW = "2026-11-01T15:00:00.000Z";
+export const DEFAULT_FIXTURE_PREVIEW_NOW = DEFAULT_REVIEWER_PREVIEW_NOW;
 export const DEFAULT_FIXTURE_CANDIDATE_ID: CandidateId =
   recruitmentFixtureSeed.candidates[0].id;
 
@@ -59,15 +58,10 @@ export function CandidateApplicationFlow({
   candidateId = DEFAULT_FIXTURE_CANDIDATE_ID,
   initialPostingId,
 }: CandidateApplicationFlowProps) {
-  const defaultAdapter = useMemo(
-    () =>
-      createFixtureRecruitmentAdapter({
-        seed: candidatePreviewSeed,
-        now: () => new Date(DEFAULT_FIXTURE_PREVIEW_NOW),
-      }),
-    [],
+  const resolvedAdapter = useMemo(
+    () => adapter ?? getDefaultReviewerFixtureAdapter().createCandidateSession(),
+    [adapter],
   );
-  const resolvedAdapter = adapter ?? defaultAdapter;
 
   const [choosingPosting, setChoosingPosting] = useState(false);
   const [loadNonce, setLoadNonce] = useState(0);
@@ -405,48 +399,45 @@ export function CandidateApplicationFlow({
 
   return (
     <main>
-      <PublicSiteHero
-        headingId="candidate-role-title"
-        eyebrow="Recruitment preview. Use sample data."
-        title={selectedPosting?.title ?? "Apply to UTMIST"}
-        description={
-          selectedPosting
-            ? selectedPosting.department.name + " department · " + postingDetail
-            : "Explore open positions and choose a role."
-        }
-        actions={(
-          <PillLink
-            href={selectedPosting ? "#candidate-application" : "#open-positions"}
-            tone="dark"
-            direction="down"
-          >
-            {selectedPosting ? "Apply now" : "See roles"}
-          </PillLink>
-        )}
-      />
       <div
         style={recruitmentTheme}
         data-ui-tone="light"
         className="candidate-application mx-auto max-w-6xl space-y-10 px-4 py-8 font-eigen-body sm:px-10"
       >
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_306px]">
-          <div>
-            {!adapter && selectedPosting && (
-              <Button
-                type="button"
-                variant="outline"
-                aria-expanded={choosingPosting}
-                aria-controls="open-positions"
-                onClick={() => setChoosingPosting(!choosingPosting)}
+        {!adapter && selectedPosting && (
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={choosingPosting}
+            aria-controls="open-positions"
+            onClick={() => setChoosingPosting(!choosingPosting)}
+          >
+            {choosingPosting ? "Close open positions" : "Back to Open Positions"}
+          </Button>
+        )}
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_306px]">
+          <div className="min-w-0 space-y-6">
+            <header className="space-y-4 rounded-2xl bg-[var(--recruitment-surface)] p-6 sm:p-8">
+              <h1 className="candidate-role-heading ui-hero-heading text-balance">
+                {selectedPosting?.title ?? "Apply to UTMIST"}
+              </h1>
+              <p className="ui-section-copy">
+                {selectedPosting
+                  ? selectedPosting.department.name + " department · " + postingDetail
+                  : "Explore open positions and choose a role."}
+              </p>
+              <PillLink
+                href={selectedPosting ? "#candidate-application" : "#open-positions"}
+                direction="down"
               >
-                {choosingPosting ? "Close open positions" : "Back to Open Positions"}
-              </Button>
-            )}
+                {selectedPosting ? "Apply now" : "See roles"}
+              </PillLink>
+            </header>
             <div
               id="open-positions"
               tabIndex={-1}
               hidden={!adapter && !!selectedPosting && !choosingPosting}
-              className="scroll-mt-28 py-6"
+              className="scroll-mt-28"
             >
               <PostingSelector
                 postings={postings}
@@ -457,7 +448,7 @@ export function CandidateApplicationFlow({
               />
             </div>
             {selectedPosting && (
-              <section aria-label="Selected posting" className="ui-section-copy mt-4 space-y-3">
+              <section aria-label="Selected posting" className="ui-section-copy space-y-3">
                 {!isVideoEditor && <p>{selectedPosting.summary}</p>}
                 <p>{selectedPosting.description}</p>
               </section>
@@ -606,7 +597,7 @@ export function CandidateApplicationFlow({
                   <p className="text-sm text-muted-foreground">
                     {candidate.resumeUploadedAt
                       ? "Updated " + formatDisplayDate(candidate.resumeUploadedAt)
-                      : "File uploads are unavailable in this preview."}
+                      : "No file is attached to your profile."}
                   </p>
                 </div>
               </section>

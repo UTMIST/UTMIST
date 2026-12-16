@@ -146,7 +146,7 @@ export default function ApplicantProfileClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
-            Reviewer detail · Fixture data
+            Reviewer detail
           </span>
           <h1 className="ui-section-heading mt-1 text-[var(--recruitment-blue)]">
             Applicant Review

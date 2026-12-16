@@ -6,12 +6,13 @@ and `/applicants/[profile]` to the typed recruitment contract defined in
 
 ## Access control
 
-Both route pages use `requireAdmin()` at the server-component boundary. The
+The queue, applicant detail, and Positions pages use `requireAdmin()` at the server-component boundary. The
 current gate reads the `admin` boolean on the signed-in user?s `public.user`
 profile.
 
 - `client/src/features/recruitment/pages/applicants.tsx`
 - `client/src/features/recruitment/pages/applicant-profile.tsx`
+- `client/src/features/recruitment/pages/positions.tsx`
 
 Department restrictions are enforced in addition to the admin guard through
 `RecruitmentAdapter` (`listReviewerApplications`, `getReviewerApplication`,
@@ -19,7 +20,7 @@ Department restrictions are enforced in addition to the admin guard through
 access.
 
 With [Web-Redesign](../flags.md#recruitment-preview) enabled, both
-routes use synthetic records and label changes as temporary. Detail links and
+routes use in-memory data. Detail links and
 return links preserve the selected synthetic reviewer. Year filters accept
 stored member values and fixture labels.
 
@@ -45,6 +46,20 @@ stored member values and fixture labels.
 - `client/src/features/recruitment/components/reviewer/StageBadge.tsx` and
   `reviewer-utils.ts` — stage labels/styles, allowed reviewer transitions,
   error formatting, and the default in-memory fixture adapter.
+
+## Positions
+
+`/applicants/positions` uses the same reviewer scope and in-memory adapter as
+the applicant queue. The Applications and Positions tabs are part of the
+shared navbar. The Positions table filters by department, position, status,
+applicant presence, and close date. Its View links open the queue filtered
+to that position and reviewer.
+
+Open postings closing within 30 days are grouped under Scheduled to close.
+The New position form, status switches, and close date inputs update the
+browser's in-memory reviewer workspace. The candidate form reads the current
+posting catalog when it opens. Dates are interpreted in UTC. Changes reset
+when the browser reloads.
 
 ## Contract decisions
 

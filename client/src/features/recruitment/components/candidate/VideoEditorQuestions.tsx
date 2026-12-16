@@ -243,8 +243,7 @@ function ResumePicker() {
         Please upload your resume or CV here. *
       </label>
       <p id="resume-help" className={hint}>
-        PDF, DOC or DOCX, up to 10 MB. This preview keeps the file on your
-        device.
+        PDF, DOC or DOCX, up to 10 MB. The file stays on your device.
       </p>
       <div className="flex flex-col items-center gap-3 rounded-lg border border-[var(--recruitment-border)] bg-white p-6">
         <label className="relative cursor-pointer rounded-full bg-[var(--recruitment-surface)] px-6 py-3 text-base font-medium focus-within:ring-2 focus-within:ring-[var(--secondary)]">

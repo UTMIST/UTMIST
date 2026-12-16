@@ -21,6 +21,19 @@ it("uses the new navigation only when enabled", () => {
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
 });
 
+it("uses the shared navbar for the reviewer tabs and highlights Positions", async () => {
+  mockPathname = "/applicants/positions";
+  mockSignedIn = true;
+  render(<Navbar redesignEnabled recruitmentEnabled />);
+
+  expect(screen.getAllByRole("navigation")).toHaveLength(1);
+  expect(screen.getByText("MISTMatch")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
+  expect(screen.getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+});
+
 it("opens and closes the mobile menu, restoring focus on Escape", async () => {
   const user = userEvent.setup();
   render(<Navbar redesignEnabled />);

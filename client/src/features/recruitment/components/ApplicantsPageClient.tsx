@@ -10,7 +10,6 @@ import {
   recruitmentTheme,
   reviewerNavOffset,
 } from "@/features/recruitment/components/recruitment-theme";
-import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
@@ -28,6 +27,7 @@ import {
   describeReviewerError,
   getDefaultReviewerFixtureAdapter,
   getReviewerDepartmentNames,
+  recruitmentReviewers,
 } from "@/features/recruitment/components/reviewer/reviewer-utils";
 
 const emptyFilters = {
@@ -49,6 +49,7 @@ export interface ApplicantsPageClientProps {
   adapter?: RecruitmentAdapter;
   reviewerId?: ReviewerId;
   initialReviewerId?: ReviewerId;
+  initialPostingId?: PostingId;
   showReviewerSwitcher?: boolean;
   reviewers?: readonly ReviewerProfile[];
 }
@@ -57,8 +58,9 @@ export default function ApplicantsPageClient({
   adapter,
   reviewerId,
   initialReviewerId,
+  initialPostingId,
   showReviewerSwitcher = false,
-  reviewers = recruitmentFixtureSeed.reviewers,
+  reviewers = recruitmentReviewers,
 }: ApplicantsPageClientProps) {
   const resolvedAdapter = useMemo(
     () => adapter ?? getDefaultReviewerFixtureAdapter(),
@@ -71,8 +73,11 @@ export default function ApplicantsPageClient({
       reviewers[0]?.id ??
       DEFAULT_FIXTURE_REVIEWER_ID,
   );
-  const [draft, setDraft] = useState(emptyFilters);
-  const [filters, setFilters] = useState(emptyFilters);
+  const [draft, setDraft] = useState<typeof emptyFilters>(() => ({
+    ...emptyFilters,
+    posting: initialPostingId ?? "all",
+  }));
+  const [filters, setFilters] = useState(draft);
   const [oldestFirst, setOldestFirst] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -111,10 +116,11 @@ export default function ApplicantsPageClient({
         if (!active) {
           return;
         }
+        const scopedPostings = adapter ? [] : getDefaultReviewerFixtureAdapter().listReviewerPostings(activeReviewerId);
         setResults(results);
         setKnownPostings((prev) => {
           const byId = new Map(prev.map((posting) => [posting.id, posting]));
-          for (const { posting } of results) {
+          for (const { posting } of [...scopedPostings, ...results]) {
             byId.set(posting.id, {
               id: posting.id,
               title: posting.title,
@@ -142,7 +148,7 @@ export default function ApplicantsPageClient({
     return () => {
       active = false;
     };
-  }, [resolvedAdapter, activeReviewerId, filters, reloadNonce]);
+  }, [adapter, resolvedAdapter, activeReviewerId, filters, reloadNonce]);
 
   const hasActiveFilters = Boolean(
     filters.search.trim() ||
@@ -210,15 +216,10 @@ export default function ApplicantsPageClient({
       <ContentContainer asChild className="py-8 lg:py-12">
         <header>
           <h1 className="ui-section-heading">Applicants</h1>
-          {!adapter && (
-            <p className="ui-section-copy mt-3">
-              Fixture data · Status changes are temporary and reset on reload.
-            </p>
-          )}
         </header>
       </ContentContainer>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(270px,24.375%)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 px-5 lg:col-start-2 lg:px-9 xl:pl-[68px] xl:pr-[113px]">
+        <div className="min-w-0 px-5 lg:col-start-2 lg:px-9 xl:pb-16 xl:pl-[68px] xl:pr-[113px]">
           <section
             className="relative grid grid-cols-3 gap-1 min-[360px]:gap-2 sm:gap-4 xl:gap-8"
             aria-label="Application summary"
@@ -268,7 +269,7 @@ export default function ApplicantsPageClient({
             ))}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-[58px] -right-[58px] hidden h-[157px] w-[149px] rotate-20 overflow-hidden rounded-full xl:block"
+              className="pointer-events-none absolute -bottom-12 right-0 hidden h-[157px] w-[149px] rotate-20 overflow-hidden rounded-full xl:block"
             >
               <Image
                 src="/recruitment/misty-moon.png"
@@ -460,7 +461,7 @@ export default function ApplicantsPageClient({
           </div>
           {showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (
             <div className={group + " text-sm font-medium"}>
-              <label htmlFor="preview-reviewer">Preview reviewer scope</label>
+              <label htmlFor="preview-reviewer">Reviewer scope</label>
               <NativeSelect
                 id="preview-reviewer"
                 containerClassName="mt-1 block"

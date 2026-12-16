@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 
 import { useUser } from "@/shared/lib/client";
+import { cn } from "@/shared/lib";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { ContentContainer } from "./content-container";
@@ -31,9 +32,17 @@ const links: NavigationItem[] = [
   { href: "/careers", label: "Careers" },
 ];
 
-export default function RedesignedNavbar() {
+const reviewerLinks = [
+  { href: "/applicants", label: "Applications" },
+  { href: "/applicants/positions", label: "Positions" },
+] as const;
+
+export default function RedesignedNavbar({ recruitmentEnabled = false }: { recruitmentEnabled?: boolean }) {
   const { user } = useUser();
   const pathname = usePathname();
+  const reviewerNavigation = recruitmentEnabled &&
+    (pathname === "/applicants" || pathname?.startsWith("/applicants/"));
+  const recruitmentNavigation = reviewerNavigation || (recruitmentEnabled && pathname === "/apply");
   const signedIn = Boolean(user);
   const [menuPathname, setMenuPathname] = useState(pathname);
   const [open, setOpen] = useState(false);
@@ -56,10 +65,13 @@ export default function RedesignedNavbar() {
   }
 
   return (
-    <header data-ui-tone="dark" data-navigation="standard" className="ui-surface redesigned-navbar relative z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
+    <header data-ui-tone="dark" data-navigation={recruitmentNavigation ? "recruitment" : "standard"} className="ui-surface redesigned-navbar relative z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
-        <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"
+        <nav ref={navigation} aria-label="Main navigation" className={cn(
+          "relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid xl:py-7",
+          reviewerNavigation ? "lg:grid-cols-[minmax(0,1fr)_auto_auto]" : "lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        )}
           onBlur={(event) => {
             // Collapsing a sibling submenu during pointer focus moves the next
             // mobile tap target before click. Close after activation or leaving nav.
@@ -77,7 +89,9 @@ export default function RedesignedNavbar() {
             }
           }}>
           <Link href="/" onClick={closeMenus} className="flex min-h-11 shrink-0 items-center justify-self-start rounded" aria-label="UTMIST home">
-            <Image src="/home-redesign/utmist-wordmark.png" alt="UTMIST" width={255} height={78} priority className="h-auto w-32 md:w-36 lg:w-40" />
+            <Image src="/home-redesign/utmist-wordmark.png" alt="UTMIST" width={255} height={78} priority
+              className={cn("h-auto", recruitmentNavigation ? "w-24 sm:w-28" : "w-32 md:w-36 lg:w-40")} />
+            {recruitmentNavigation && <span className="ml-3 text-base font-medium lg:text-xl">MISTMatch</span>}
           </Link>
           <IconButton ref={toggle} tone="dark" aria-controls="redesigned-navigation-links" aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}
@@ -86,8 +100,23 @@ export default function RedesignedNavbar() {
           </IconButton>
           <div id="redesigned-navigation-links"
             className={`${open ? "flex" : "hidden"} absolute inset-x-5 top-full max-h-[calc(100svh-7rem)] flex-col gap-4 overflow-y-auto rounded-3xl border border-[var(--nav-edge)] bg-[var(--nav-ink)] p-5 shadow-xl lg:contents`}>
-            <div className="redesigned-navbar-links flex flex-col gap-1 lg:min-h-11 lg:w-[min(56vw,620px)] lg:flex-row lg:items-center lg:justify-between lg:gap-0 lg:rounded-full lg:border lg:border-[var(--nav-edge)] lg:bg-white/20 lg:px-4 lg:backdrop-blur-xl xl:px-6">
-              {links.map(({ href, label, children }) => children ? (
+            <div className={cn(
+              "redesigned-navbar-links flex flex-col gap-1 lg:min-h-11 lg:flex-row lg:items-center lg:justify-between lg:rounded-full lg:border lg:border-[var(--nav-edge)] lg:bg-white/20 lg:px-4 lg:backdrop-blur-xl",
+              reviewerNavigation ? "lg:gap-2" : "lg:w-[min(56vw,620px)] lg:gap-0 xl:px-6",
+            )}>
+              {reviewerNavigation ? reviewerLinks.map(({ href, label }) => {
+                const current = href === "/applicants/positions"
+                  ? pathname === href
+                  : pathname !== "/applicants/positions";
+                return (
+                  <Link key={href} href={href} onClick={closeMenus}
+                    aria-current={current ? "page" : undefined}
+                    className={cn("flex min-h-11 items-center rounded-full px-4 text-base leading-tight hover:bg-white/15 lg:min-h-8",
+                      current && "bg-white/20")}>
+                    {label}
+                  </Link>
+                );
+              }) : links.map(({ href, label, children }) => children ? (
                 <div key={label} className="relative flex flex-wrap items-center lg:flex-nowrap"
                   onPointerEnter={(event) => { if (event.pointerType !== "touch") setDropdown(label); }}
                   onPointerLeave={(event) => {
@@ -130,9 +159,16 @@ export default function RedesignedNavbar() {
                   className="flex min-h-11 items-center rounded-full px-3 py-2.5 text-base tracking-tight lg:py-2 hover:bg-white/15 lg:px-2 lg:text-sm xl:px-3 xl:text-base">{label}</Link>
               ))}
             </div>
-            <Button asChild variant="outline" size="lg" className="h-11 min-w-24 rounded-full border-[var(--nav-edge)] bg-white/20 px-6 text-base font-normal tracking-tight text-white backdrop-blur-xl hover:scale-100 hover:border-white hover:bg-white/30 lg:h-[calc(--spacing(11)+2px)] lg:justify-self-end lg:text-sm xl:text-base">
-              <Link href={signedIn ? "/profile" : "/auth"} onClick={closeMenus}>{signedIn ? "Profile" : "Login"}</Link>
-            </Button>
+            {reviewerNavigation ? (
+              <Link href={signedIn ? "/profile" : "/auth"} onClick={closeMenus}
+                aria-label={signedIn ? "Profile" : "Login"} className="grid size-11 place-items-center rounded-full">
+                <Image src="/recruitment/reviewer-account.png" alt="" width={57} height={57} className="size-10" />
+              </Link>
+            ) : (
+              <Button asChild variant="outline" size="lg" className="h-11 min-w-24 rounded-full border-[var(--nav-edge)] bg-white/20 px-6 text-base font-normal tracking-tight text-white backdrop-blur-xl hover:scale-100 hover:border-white hover:bg-white/30 lg:h-[calc(--spacing(11)+2px)] lg:justify-self-end lg:text-sm xl:text-base">
+                <Link href={signedIn ? "/profile" : "/auth"} onClick={closeMenus}>{signedIn ? "Profile" : "Login"}</Link>
+              </Button>
+            )}
           </div>
         </nav>
       </ContentContainer>

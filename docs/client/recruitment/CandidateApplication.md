@@ -5,8 +5,8 @@ to `LegacyApplicationForm`. Its [submission handler](../../../client/src/feature
 validates fields and returns a response without saving the application.
 
 Enable [Web-Redesign](../flags.md#recruitment-preview) and open
-`/apply` with synthetic data. The preview uses the shared public hero and
-site navbar. Its Video Editor posting and questions come from code fixtures.
+`/apply` with synthetic data. The preview uses a compact shared MISTMatch navbar above the posting title
+and application action. Its Video Editor posting and questions come from code fixtures.
 Changes last for the lifetime of the in-memory adapter.
 
 ## Application history
@@ -67,8 +67,8 @@ The application form follows [the Figma application form](https://www.figma.com/
 
 The candidate preview starts with the [Video Editor sample](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=321-35).
 Back to Open Positions reveals the role selector and Apply now jumps to the
-form. `candidate/MistyDeck.tsx` cycles through three cards using the local
-artwork in `client/public/recruitment/`. Prior submissions mark the corresponding
+form. `candidate/MistyDeck.tsx` flips through three cards on activation using the local
+artwork in `client/public/recruitment/`. Reduced-motion mode switches directly to the next face. Prior submissions mark the corresponding
 roles as Applied. The submission confirmation shows the candidate-safe stage.
 
 ## Video Editor sample

@@ -1,4 +1,5 @@
 import ApplicantProfilePage from "@/features/recruitment/pages/applicant-profile";
+import PositionsPage from "@/features/recruitment/pages/positions";
 import ApplicantsPage from "@/features/recruitment/pages/applicants";
 import { isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
 
@@ -10,7 +11,7 @@ jest.mock("@/shared/lib/server", () => ({
   requireAdmin: jest.fn(),
 }));
 
-const pages = [ApplicantsPage, ApplicantProfilePage];
+const pages = [ApplicantsPage, ApplicantProfilePage, () => PositionsPage()];
 const reviewer = "reviewer-academics";
 
 beforeEach(() => {
@@ -32,10 +33,11 @@ it.each(pages)("hides the reviewer preview when the flag is off for %p", async (
 
 it("preserves the synthetic reviewer across list and detail when the flag is on", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
-  const props = { searchParams: Promise.resolve({ reviewer }) };
+  const props = { searchParams: Promise.resolve({ reviewer, posting: "workshop-developer" }) };
 
   expect((await ApplicantsPage(props)).props).toMatchObject({
     initialReviewerId: reviewer,
+    initialPostingId: "workshop-developer",
     showReviewerSwitcher: true,
   });
   expect((await ApplicantProfilePage(props)).props).toMatchObject({ reviewerId: reviewer });

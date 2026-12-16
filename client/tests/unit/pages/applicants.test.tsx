@@ -37,11 +37,10 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
-  it("identifies temporary rows and preserves the selected reviewer on detail links", async () => {
+  it("preserves the selected reviewer on detail links", async () => {
     render(<ApplicantsDashboard showReviewerSwitcher />);
     const link = await screen.findByRole("link", { name: "Alice Candidate" });
     expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering");
-    expect(screen.getByText(/fixture data/i)).toHaveTextContent(/temporary/i);
   });
 
   it.each([["3", "Third Year"], ["masters", "Master’s"], ["phd", "PhD"]])(
@@ -77,7 +76,7 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(screen.queryByText("Bob Candidate")).not.toBeInTheDocument();
 
     expect(
-      screen.queryByLabelText(/preview reviewer scope/i),
+      screen.queryByLabelText(/reviewer scope/i),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Alice Candidate" }),
@@ -113,7 +112,7 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
 
     await screen.findByText("Alice Candidate");
 
-    const scope = screen.getByRole("combobox", { name: /preview reviewer scope/i });
+    const scope = screen.getByRole("combobox", { name: /reviewer scope/i });
     expect(scope).toHaveAccessibleDescription("Engineering");
     fireEvent.change(scope, {
       target: { value: recruitmentFixtureSeed.reviewers[1].id },
@@ -235,7 +234,7 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
     expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/preview reviewer scope/i), {
+    fireEvent.change(screen.getByLabelText(/reviewer scope/i), {
       target: { value: recruitmentFixtureSeed.reviewers[1].id },
     });
     expect(await screen.findByText("Bob Candidate")).toBeInTheDocument();

@@ -25,6 +25,8 @@ import {
   type CandidateProfileUpdate,
   type InterviewBooking,
   type IsoDateTime,
+  type DepartmentId,
+  type DepartmentSummary,
   type Posting,
   type PostingId,
   type PublishAvailabilityInput,
@@ -54,9 +56,23 @@ export interface FixtureRecruitmentAdapterOptions {
   now?: () => Date;
 }
 
+export interface ReviewerPosting {
+  posting: Posting;
+  applicantCount: number;
+}
+
+export interface NewReviewerPosting {
+  departmentId: DepartmentId;
+  title: string;
+  description: string;
+  closesAt: IsoDateTime;
+}
+
 export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
+  private readonly seed: RecruitmentFixtureSeed;
   private readonly candidates: CandidateProfile[];
   private readonly postings: Posting[];
+  private readonly departments: readonly DepartmentSummary[];
   private readonly reviewers: ReviewerProfile[];
   private readonly applications: ApplicationRecord[];
   private readonly notes: ReviewerNote[];
@@ -68,8 +84,10 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
   constructor(options: FixtureRecruitmentAdapterOptions = {}) {
     const seed = options.seed ?? recruitmentFixtureSeed;
+    this.seed = seed;
     this.candidates = seed.candidates.map(clone);
     this.postings = seed.postings.map(clone);
+    this.departments = seed.departments.map(clone);
     this.reviewers = seed.reviewers.map(clone);
     this.applications = seed.applications.map(clone);
     this.notes = seed.notes.map(clone);
@@ -105,6 +123,13 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     return clone(candidate);
   }
 
+  createCandidateSession(): FixtureRecruitmentAdapter {
+    return new FixtureRecruitmentAdapter({
+      seed: { ...this.seed, postings: this.postings },
+      now: this.now,
+    });
+  }
+
   async listOpenPostings(): Promise<readonly Posting[]> {
     return clone(
       this.postings.filter(
@@ -115,6 +140,60 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
   async getPosting(postingId: PostingId): Promise<Posting> {
     return clone(this.requirePosting(postingId));
+  }
+
+  listReviewerPostings(reviewerId: ReviewerId): ReviewerPosting[] {
+    const reviewer = this.requireReviewer(reviewerId);
+    const counts = new Map<PostingId, number>();
+    for (const { postingId } of this.applications) {
+      counts.set(postingId, (counts.get(postingId) ?? 0) + 1);
+    }
+    return this.postings
+      .filter(({ department }) => reviewer.departmentIds.includes(department.id))
+      .map((posting) => ({ posting: clone(posting), applicantCount: counts.get(posting.id) ?? 0 }));
+  }
+
+  createReviewerPosting(reviewerId: ReviewerId, input: NewReviewerPosting): void {
+    const { departmentId, title, description, closesAt } = input;
+    const reviewer = this.requireReviewer(reviewerId);
+    const department = this.departments.find(({ id }) => id === departmentId);
+    if (!department || !reviewer.departmentIds.includes(departmentId)) throw this.forbidden();
+    if (!title.trim() || !description.trim()) {
+      throw new RecruitmentAdapterError(RecruitmentErrorCode.Validation, "Enter a title and description.");
+    }
+    this.validateFutureCloseDate(closesAt);
+
+    this.postings.push({
+      id: recruitmentId("posting", this.nextId("posting")),
+      department,
+      title: title.trim(),
+      summary: description.trim(),
+      description: description.trim(),
+      opensAt: this.timestamp(),
+      closesAt,
+      status: PostingStatus.Open,
+      questions: [],
+    });
+  }
+
+  updateReviewerPosting(
+    reviewerId: ReviewerId,
+    postingId: PostingId,
+    update: { status?: PostingStatus.Open | PostingStatus.Closed; closesAt?: IsoDateTime },
+  ): void {
+    const reviewer = this.requireReviewer(reviewerId);
+    const posting = this.requirePosting(postingId);
+    if (!reviewer.departmentIds.includes(posting.department.id)) throw this.forbidden();
+    if (update.closesAt !== undefined || update.status === PostingStatus.Open) {
+      this.validateFutureCloseDate(update.closesAt ?? posting.closesAt);
+    }
+    Object.assign(posting, update);
+  }
+
+  private validateFutureCloseDate(closesAt: IsoDateTime): void {
+    if (!(Date.parse(closesAt) > this.now().getTime())) {
+      throw new RecruitmentAdapterError(RecruitmentErrorCode.Validation, "Choose a closing date in the future.");
+    }
   }
 
   async submitApplication(
@@ -717,6 +796,6 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
 export function createFixtureRecruitmentAdapter(
   options?: FixtureRecruitmentAdapterOptions,
-): RecruitmentAdapter {
+): FixtureRecruitmentAdapter {
   return new FixtureRecruitmentAdapter(options);
 }
