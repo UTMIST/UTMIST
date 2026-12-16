@@ -4,7 +4,7 @@ import {
   AuthSessionMissingError,
   createClient as makeSupabaseClient,
 } from "@supabase/supabase-js";
-import { createClient, getAdminUser } from "@/shared/lib/server";
+import { createClient, getAdminUser, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
 import {
   GET as getProfile,
   PATCH as patchProfile,
@@ -19,6 +19,7 @@ import {
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/lib/server", () => ({
   createClient: jest.fn(),
+  isRecruitmentPreviewEnabled: jest.fn(),
   getAdminUser: jest.fn(),
   ...jest.requireActual("@/shared/lib/supabase/recruitment"),
   ...jest.requireActual("@/shared/lib/auth/website-origin"),
@@ -74,6 +75,7 @@ const posting = {
 };
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
   jest.mocked(createClient).mockResolvedValue(db);
   jest.mocked(getAdminUser).mockResolvedValue(null);
   process.env = {
@@ -291,15 +293,38 @@ it("sends independent current grants to the staff query and rejects revoked or m
     id, departmentIds: permission === "review" ? [id] : [other],
   }));
   http.mockResolvedValueOnce(Response.json({ departments: [], positions: [] }));
-  const response = await listPositions();
+  const response = await listPositions(request("GET"));
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(new URL(http.mock.calls[0][0]).pathname).toBe("/rest/v1/rpc/recruitment_positions");
   expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ review_ids: [id], management_ids: [other] });
   access.mockResolvedValue(null);
-  expect((await listPositions()).status).toBe(403);
+  expect((await listPositions(request("GET"))).status).toBe(403);
   access.mockResolvedValueOnce({ id, departmentIds: [id] })
     .mockResolvedValueOnce({ id: other, departmentIds: [other] });
-  expect((await listPositions()).status).toBe(403);
+  expect((await listPositions(request("GET"))).status).toBe(403);
   expect(http).toHaveBeenCalledTimes(1);
+});
+
+it("keeps staff reads and writes behind the preview gate even with active grants", async () => {
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(false);
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  expect((await listPositions(request("GET"))).status).toBe(404);
+  expect((await createPosting(request("POST", creation))).status).toBe(404);
+  expect((await patchPosting(request("PATCH", { status: "closed" }), ctx)).status).toBe(404);
+  expect(getAdminUser).not.toHaveBeenCalled();
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("denies staff requests from a previous account even if both can manage the same department", async () => {
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
+  const stale = (method: string, body?: unknown) => {
+    const req = request(method, body);
+    req.headers.set("X-Expected-User-Id", other);
+    return req;
+  };
+  expect((await listPositions(stale("GET"))).status).toBe(403);
+  expect((await createPosting(stale("POST", creation))).status).toBe(403);
+  expect((await patchPosting(stale("PATCH", { status: "closed" }), ctx)).status).toBe(403);
+  expect(http).not.toHaveBeenCalled();
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DepartmentSummary } from "@/features/recruitment/types";
+import { useUser } from "@/shared/lib/client";
 import { PillButton } from "@/shared/ui";
 import { PositionsWorkspace, type PositionRow } from "./PositionsPageClient";
 
@@ -11,31 +12,42 @@ interface Snapshot {
   positions: PositionRow[];
 }
 
-async function readPositions(): Promise<Snapshot> {
-  const response = await fetch("/api/recruitment/positions", { cache: "no-store" });
+async function readPositions(userId: string): Promise<Snapshot> {
+  const response = await fetch("/api/recruitment/positions", {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+  });
   if (!response.ok) throw new Error("Unable to load positions.");
   return response.json();
 }
 
 export function DatabasePositions() {
+  const { user, loading } = useUser();
+  if (loading) return <p role="status" className="col-span-full p-6">Checking access…</p>;
+  if (!user) return <p role="alert" className="col-span-full p-6">Sign in to see positions.</p>;
+  // Drop all rows and pending edits as soon as the browser account changes.
+  return <StaffPositions key={user.id} userId={user.id} />;
+}
+
+function StaffPositions({ userId }: { userId: string }) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [failure, setFailure] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
-    readPositions().then(
+    readPositions(userId).then(
       (data) => { if (current) setSnapshot(data); },
       () => { if (current) setFailure("Unable to load positions. Check your department access and try again."); },
     );
     return () => { current = false; };
-  }, [attempt]);
+  }, [attempt, userId]);
 
   async function save(fields: object, id?: string) {
     const path = "/api/recruitment/postings" + (id ? "/" + id : "");
     const result = await fetch(path, {
       method: id ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Expected-User-Id": userId },
       body: JSON.stringify(fields),
     }).catch(() => null);
 
@@ -52,7 +64,7 @@ export function DatabasePositions() {
 
     // Re-read stored values and current grants. Never retry a successful insert.
     try {
-      setSnapshot(await readPositions());
+      setSnapshot(await readPositions(userId));
     } catch {
       setSnapshot(undefined);
       setFailure("Position saved. Reload to see the updated list.");

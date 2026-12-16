@@ -5,6 +5,7 @@ import {
   editGrantedPosting,
   listGrantedPositions,
   isWebsiteOrigin,
+  isRecruitmentPreviewEnabled,
 } from "@/shared/lib/server";
 import { recruitmentId } from "@/features/recruitment/types";
 import {
@@ -47,10 +48,16 @@ export async function readPosting(_request: Request, context: Context) {
   }
 }
 
+function accountChanged(request: Request, userId: string) {
+  const expected = request.headers.get("X-Expected-User-Id");
+  return expected !== null && expected !== userId;
+}
+
 export async function editPosting(request: Request, context: Context) {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
     const access = await getAdminUser("managePostings");
-    if (!access)
+    if (!access || accountChanged(request, access.id))
       return recruitmentJson(
         { error: "Posting management access required." },
         403,
@@ -93,10 +100,12 @@ export async function editPosting(request: Request, context: Context) {
 }
 
 export async function createPosting(request: Request) {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   if (!isWebsiteOrigin(request)) return recruitmentJson({ error: "Forbidden" }, 403);
   try {
     const access = await getAdminUser("managePostings");
-    if (!access) return recruitmentJson({ error: "Posting management access required." }, 403);
+    if (!access || accountChanged(request, access.id))
+      return recruitmentJson({ error: "Posting management access required." }, 403);
     const result = newPosting.safeParse(await readRecruitmentJson(request));
     if (!result.success) return recruitmentJson({ error: "Invalid posting fields." }, 400);
     if (!access.departmentIds.includes(result.data.departmentId.toLowerCase()))
@@ -111,13 +120,15 @@ export async function createPosting(request: Request) {
   }
 }
 
-export async function listPositions() {
+export async function listPositions(request: Request) {
+  if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
     const [review, management] = await Promise.all([
       getAdminUser("review"),
       getAdminUser("managePostings"),
     ]);
-    if ((!review && !management) || (review && management && review.id !== management.id))
+    const actor = review ?? management;
+    if (!actor || accountChanged(request, actor.id) || (review && management && review.id !== management.id))
       return recruitmentJson({ error: "Department access required." }, 403);
 
     const { data, error } = await listGrantedPositions(

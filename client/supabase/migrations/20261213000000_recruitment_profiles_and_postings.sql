@@ -155,7 +155,11 @@ begin
     summary = coalesce(patch->>'summary', j.summary),
     description = coalesce(patch->>'description', j.description),
     questions = coalesce(patch->'questions', j.questions),
-    status = coalesce(patch->>'status', j.status),
+    -- A manager can leave this tab open past the deadline. Require an
+    -- explicit reopening rather than publishing on a deadline-only edit.
+    status = case when patch ? 'closes_at' and not (patch ? 'status')
+                       and j.status = 'open' and j.closes_at <= clock_timestamp()
+                  then 'closed' else coalesce(patch->>'status', j.status) end,
     opens_at = coalesce((patch->>'opens_at')::timestamptz, j.opens_at),
     closes_at = coalesce((patch->>'closes_at')::timestamptz, j.closes_at),
     application_url = coalesce(patch->>'application_url', j.application_url)

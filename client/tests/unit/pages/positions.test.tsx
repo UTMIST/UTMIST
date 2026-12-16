@@ -11,7 +11,10 @@ const scope = {
   editableDepartmentIds: engineering.departmentIds,
 };
 
+const mockParams = jest.fn(() => new URLSearchParams());
+
 jest.mock("next/navigation", () => ({
+  useSearchParams: () => mockParams(),
   usePathname: () => "/applicants/positions",
 }));
 
@@ -52,7 +55,7 @@ it("filters scoped positions and opens the corresponding reviewer queue", () => 
   expect(within(summary).getByText("Scheduled to close").parentElement?.parentElement)
     .toHaveTextContent(/Scheduled to close\s*1/);
   expect(screen.getByRole("link", { name: "View applicants for Infrastructure Developer" }))
-    .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering&posting=infrastructure-developer");
+    .toHaveAttribute("href", "/applicants?reviewer=reviewer-engineering&posting=infrastructure-developer&demo=1");
   expect(screen.queryByRole("link", { name: "View applicants for Platform Developer" })).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "New position" }));
@@ -87,4 +90,12 @@ it("creates a position, changes its deadline, and closes applications", async ()
   expect(screen.getByRole("switch", { name: "Applications open for Docs Maintainer", checked: false })).toHaveFocus();
   const remaining = await getDefaultReviewerFixtureAdapter().createCandidateSession().listOpenPostings();
   expect(remaining.some(({ title }) => title === "Docs Maintainer")).toBe(false);
+});
+
+it("keeps the workspace tabs in sample mode when the user opens the demo", () => {
+  mockParams.mockReturnValueOnce(new URLSearchParams("demo=1"));
+  render(<ApplicantsLayout><PositionsPage {...scope} /></ApplicantsLayout>);
+  const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
+  expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants?demo=1");
+  expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("href", "/applicants/positions?demo=1");
 });

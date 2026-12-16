@@ -165,6 +165,10 @@ Application persistence and the end-to-end UI switch are tracked in
 [#380](https://github.com/UTMIST/UTMIST/issues/380)
 and [#298](https://github.com/UTMIST/UTMIST/issues/298).
 
+The staff Positions list, creation and edits require the recruitment preview
+in addition to Misty grants. The browser sends `X-Expected-User-Id` with
+these operations. A mismatch with the current session aborts the request.
+
 | Route | Access and behavior |
 | --- | --- |
 | `GET /api/recruitment/profile` | Returns the signed-in member's own candidate fields. The server derives the ID from the verified session. |

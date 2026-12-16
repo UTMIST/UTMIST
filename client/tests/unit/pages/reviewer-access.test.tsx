@@ -95,7 +95,7 @@ it("limits counts and edits to the reviewed department even with wider managemen
   expect(scope).toHaveValue(academics.id);
   expect(screen.getByRole("button", { name: "New position" })).toBeEnabled();
   expect(screen.getByRole("link", { name: "View applicants for Workshop Developer" }))
-    .toHaveAttribute("href", "/applicants?reviewer=reviewer-academics&posting=workshop-developer");
+    .toHaveAttribute("href", "/applicants?reviewer=reviewer-academics&posting=workshop-developer&demo=1");
   expect(screen.queryByText("Platform Developer")).not.toBeInTheDocument();
   const summary = screen.getByRole("region", { name: "Position summary" });
   expect(within(summary).getByText("Total applicants").parentElement?.parentElement)
@@ -121,6 +121,6 @@ it("keeps the Content preview available to its own synthetic department", async 
   });
   render(await PositionsPage());
   expect(screen.getByRole("link", { name: "View applicants for Video Editor" }))
-    .toHaveAttribute("href", "/applicants?reviewer=reviewer-content&posting=video-editor");
+    .toHaveAttribute("href", "/applicants?reviewer=reviewer-content&posting=video-editor&demo=1");
   expect(screen.queryByText("Workshop Developer")).not.toBeInTheDocument();
 });

@@ -445,7 +445,7 @@ export function PositionsWorkspace({
                         <td>
                           {demo ? (
                             <ReviewerTableLink
-                              href={"/applicants?" + new URLSearchParams({ reviewer: demo.reviewerId, posting: posting.id })}
+                              href={"/applicants?" + new URLSearchParams({ reviewer: demo.reviewerId, posting: posting.id, demo: "1" })}
                               label={"View applicants for " + posting.title}
                             />
                           ) : open ? (

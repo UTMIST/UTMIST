@@ -195,6 +195,11 @@ begin
   perform pg_temp.expect(exists(select from public."Jobs" where id = created and questions = '[]'
     and status = 'open' and opens_at <= now() and closes_at > now()), 'new job opens immediately');
   perform public.edit_recruitment_posting(created, engineering, '{"status":"closed"}');
+  perform public.edit_recruitment_posting(
+    (select id from public."Jobs" where job_title = 'ended'), academics,
+    jsonb_build_object('closes_at', now() + interval '2 days'));
+  perform pg_temp.expect((select status = 'closed' from public."Jobs" where job_title = 'ended'),
+    'extending an expired posting cannot silently republish it');
   workspace := public.recruitment_positions('{}', academics);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 1
     and not exists(select from jsonb_array_elements(workspace->'positions') row

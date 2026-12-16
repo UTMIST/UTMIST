@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DatabasePositions } from "@/features/recruitment/components/reviewer/DatabasePositions";
 
+const mockSession = jest.fn();
+jest.mock("@/shared/lib/client", () => ({ useUser: () => mockSession() }));
+
 const engineering = { id: "dept-1", name: "Engineering", canEdit: true, canReview: false };
 const academics = { id: "dept-2", name: "Academics", canEdit: false, canReview: true };
 const posting = {
@@ -21,6 +24,7 @@ const http = jest.fn();
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
 beforeEach(() => {
+  mockSession.mockReturnValue({ user: { id: "one" } });
   global.fetch = http;
   http.mockReset().mockResolvedValueOnce(response(workspace));
 });
@@ -45,7 +49,7 @@ it("shows database positions, keeps read-only grants independent and restores fo
   expect(http).toHaveBeenNthCalledWith(2, "/api/recruitment/postings/database-id", expect.objectContaining({
     method: "PATCH", body: JSON.stringify({ status: "closed" }),
   }));
-  expect(http).toHaveBeenNthCalledWith(3, "/api/recruitment/positions", { cache: "no-store" });
+  expect(http).toHaveBeenNthCalledWith(3, "/api/recruitment/positions", { cache: "no-store", headers: { "X-Expected-User-Id": "one" } });
 });
 
 it("removes stale positions on revocation and reloads only the remaining permitted roles", async () => {
@@ -100,4 +104,20 @@ it("keeps a lapsed posting closed when its deadline is extended", async () => {
   fireEvent.change(date, { target: { value: "2027-04-11" } });
   expect(JSON.parse(http.mock.calls[1][1].body)).toEqual({ closesAt: "2027-04-11T23:59:59.999Z", status: "closed" });
   expect(await screen.findByRole("switch", { name: "Applications open for Database role", checked: false, busy: false })).toBeEnabled();
+});
+
+it("discards rows and drafts immediately on account changes and sign-out", async () => {
+  const { rerender } = render(<DatabasePositions />);
+  fireEvent.click(await screen.findByRole("button", { name: "New position" }));
+  mockSession.mockReturnValue({ user: { id: "two" } });
+  http.mockResolvedValueOnce(response({ ...workspace, positions: [], departments: [academics] }));
+  rerender(<DatabasePositions />);
+  expect(screen.queryByText("Database role")).not.toBeInTheDocument();
+  expect(screen.queryByRole("form", { name: "New position" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "New position" })).toBeDisabled();
+  expect(http.mock.calls[1][1].headers["X-Expected-User-Id"]).toBe("two");
+  mockSession.mockReturnValue({ user: null });
+  rerender(<DatabasePositions />);
+  expect(screen.queryByRole("button", { name: "New position" })).not.toBeInTheDocument();
+  expect(http).toHaveBeenCalledTimes(2);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const pages = [
   { href: "/applicants", label: "Applications" },
@@ -10,6 +10,7 @@ const pages = [
 
 export function ReviewerWorkspaceNav() {
   const pathname = usePathname();
+  const demo = useSearchParams().get("demo") === "1";
   const current = pages.find(({ href }) => href === pathname);
   if (!current) return null;
 
@@ -28,7 +29,7 @@ export function ReviewerWorkspaceNav() {
         return (
           <Link
             key={href}
-            href={href}
+            href={demo ? href + "?demo=1" : href}
             aria-current={selected ? "page" : undefined}
             className={"ui-focus relative flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium motion-safe:transition-colors sm:text-base " +
               (selected ? "text-white" : "text-secondary")}

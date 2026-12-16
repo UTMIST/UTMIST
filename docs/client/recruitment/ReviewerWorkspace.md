@@ -95,7 +95,8 @@ stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, closing date and HTTPS application
 destination. Creation publishes the position immediately. Deadlines use
 the end of the selected UTC day. Extend an expired deadline before reopening.
-After a write the client fetches saved values and current permissions. If
+Switching accounts clears rows and unsaved changes. After a write the client
+fetches saved values and current permissions. If
 the refresh fails, reload the list without resubmitting the form.
 
 ## Contract decisions
