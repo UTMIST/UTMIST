@@ -215,6 +215,21 @@ it("validates edits, clears the saved phone, and sends only profile fields with 
   });
 });
 
+it("saves PEY/ASIP as its own year and restores the selection from the saved profile", async () => {
+  render(await page());
+  const coOp = await screen.findByRole("radio", { name: /PEY\/ASIP/i });
+  fireEvent.click(coOp);
+  patch.mockResolvedValueOnce(response({ ...candidate, year: "PEY" }));
+  save();
+
+  expect(await screen.findByRole("status")).toHaveTextContent(/saved/i);
+  expect(JSON.parse(patch.mock.calls[0][0].body)).toMatchObject({
+    year: "PEY",
+    education: candidate.education,
+  });
+  expect(coOp).toBeChecked();
+});
+
 it("preserves the draft on a save outage and clears it on an account conflict", async () => {
   patch
     .mockResolvedValueOnce(response({}, 503))

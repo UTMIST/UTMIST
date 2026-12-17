@@ -36,7 +36,9 @@ and expected graduation year. Email is read-only. Saving requires a name, year,
 school and field of study. An optional phone number must contain ten digits.
 Clearing it sends an empty string. The editor writes member year values
 (`1` through `4`, `PEY`, `masters`, `phd`) and preserves the education level
-and graduation month.
+and graduation month. Apply the [study year migration](../../../client/supabase/migrations/20261217000000_allow_pey_study_year.sql)
+after the recruitment schema so PEY/ASIP saves as `PEY`. Existing `5+` records
+remain valid.
 
 The editor sends the loaded profile ID in `X-Expected-User-Id` on
 `PATCH /api/recruitment/profile`. The [handler](../../../client/src/features/recruitment/api/profile.ts)

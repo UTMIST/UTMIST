@@ -17,7 +17,9 @@ grant usage on schema auth to anon, authenticated;
 -- Reproduce the relevant pre-migration schema and grants, including the
 -- Applicants foreign key and the existing admin-only Jobs policy.
 create table public."user" (
-  id uuid primary key, email text, name text, year text, admin boolean not null default false,
+  id uuid primary key, email text, name text,
+  year text check (lower(year) in ('1', '2', '3', '4', '5+', 'masters', 'phd')),
+  admin boolean not null default false,
   created_at timestamptz default now(), updated_at timestamp, resume_upload timestamptz,
   bio text, title text, linkedin text, github text, twitter text, discord text,
   organization text, avatar text, calendly text
@@ -53,6 +55,7 @@ insert into public."Jobs" (id, job_title, description, questions) values
 insert into public."Applicants" values ('00000000-0000-4000-8000-000000000004');
 
 \ir ../../supabase/migrations/20261213000000_recruitment_profiles_and_postings.sql
+\ir ../../supabase/migrations/20261217000000_allow_pey_study_year.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -72,7 +75,23 @@ select pg_temp.expect(not public.valid_recruitment_destination('https://999.999.
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-update public."user" set name = 'New name', phone = '555-0100';
+update public."user" set name = 'New name', phone = '555-0100', year = 'PEY',
+  education = '{"school":"Example University","fieldOfStudy":"Math","educationLevel":"","graduationMonth":"","graduationYear":"2028"}';
+select pg_temp.expect((select year = 'PEY' and education->>'fieldOfStudy' = 'Math' from public."user"),
+  'a candidate can save a full co-op profile');
+do $$
+declare
+  study_year text;
+begin
+  foreach study_year in array array['1','2','3','4','5+','masters','phd'] loop
+    update public."user" set year = study_year;
+  end loop;
+  begin
+    update public."user" set year = 'unsupported';
+    raise exception 'unexpected year accepted';
+  exception when check_violation then null;
+  end;
+end $$;
 select pg_temp.expect((select count(*) = 1 and min(name) = 'New name' from public."user"),
   'candidate reads and updates own row only');
 select pg_temp.expect(not exists (select from information_schema.columns where table_schema = 'public' and table_name = 'user' and column_name = 'admin')
