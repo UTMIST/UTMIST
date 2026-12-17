@@ -53,11 +53,20 @@ stored member values and fixture labels.
 the applicant queue. The Applications and Positions links share a layout so
 the active pill can slide between them during navigation. Applicant detail uses
 the Back to applicants link. Both list views share the
-sidebar, summary cards, and heading spacing through `ReviewerWorkspace`. On
-desktop the filter sidebar starts directly below the site navbar. Misty
+sidebar, summary cards, and heading spacing through `ReviewerWorkspace`.
+On Applications, search, department, position, and stage
+stay visible. More filters contains year, program, and résumé options and
+shows how many of those filters are active. On
+desktop the filter sidebar starts directly below the site navbar. Both list
+views can hide or show the sidebar without resetting filters. Misty
 overlaps the bottom corner of the final summary card on desktop and is
 hidden in the mobile layout.
 `ReviewerTableGroup` aligns group headings, row spacing, and review links.
+On narrow screens, both lists display rows as cards with a footer for the
+review link and controls. Application cards show the submission time and
+résumé status above the footer, with the stage control beside the review link.
+Position cards group the open switch and close date in the footer. The switch
+and date stack on the narrowest screens.
 The Positions table filters by
 department, position, status,
 applicant presence, and close date. Its View links open the queue filtered
@@ -75,7 +84,7 @@ when the browser reloads.
 
 ## Contract decisions
 
-- **Stage controls (`ALLOWED_STAGE_TRANSITIONS`):** buttons are derived from
+- **Stage controls (`ALLOWED_STAGE_TRANSITIONS`):** the Change stage picker lists choices from
   the contract transition table, excluding `interview_scheduled` because that
   stage is owned by `bookInterview`. Terminal stages (`accepted`, `rejected`)
   expose no further transitions.

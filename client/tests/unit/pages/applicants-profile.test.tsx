@@ -100,16 +100,14 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
       />,
     );
 
-    await screen.findByText("Alice Candidate");
+    const stagePicker = await screen.findByRole("combobox", { name: "Change stage" });
+    fireEvent.keyDown(stagePicker, { key: "w" });
+    expect(transitionSpy).not.toHaveBeenCalled();
 
-    // interview_scheduled is owned by bookInterview, never exposed as a reviewer button
-    expect(
-      screen.queryByRole("button", { name: /interview scheduled/i }),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /move to waitlisted/i }),
-    );
+    fireEvent.keyDown(stagePicker, { key: "Enter" });
+    expect(screen.queryByRole("option", { name: "Interview scheduled" })).not.toBeInTheDocument();
+    expect(transitionSpy).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("option", { name: "Waitlisted" }), { key: "Enter" });
 
     await waitFor(() => {
       expect(screen.getByText(/stage updated to waitlisted/i)).toBeInTheDocument();
@@ -120,7 +118,8 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
       stage: ApplicationStage.Waitlisted,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /move to accepted/i }));
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Change stage" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("option", { name: "Accepted" }), { key: "Enter" });
 
     await waitFor(() => {
       expect(screen.getByText(/stage updated to accepted/i)).toBeInTheDocument();
@@ -128,6 +127,7 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
     expect(
       screen.getByText(/terminal stage \(accepted\)/i),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Change stage" })).not.toBeInTheDocument();
   });
 
   it("validates empty notes and saves attributed free-text reviewer notes", async () => {
@@ -241,15 +241,15 @@ describe("Applicant Profile Page (reviewer detail interactions)", () => {
       />,
     );
 
-    await screen.findByText("Alice Candidate");
-    fireEvent.click(
-      screen.getByRole("button", { name: /move to waitlisted/i }),
-    );
+    const stagePicker = await screen.findByRole("combobox", { name: "Change stage" });
+    fireEvent.keyDown(stagePicker, { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("option", { name: "Waitlisted" }), { key: "Enter" });
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /stage was updated by another reviewer/i,
       );
     });
+    expect(screen.getByRole("combobox", { name: "Change stage" })).toBeEnabled();
   });
 });

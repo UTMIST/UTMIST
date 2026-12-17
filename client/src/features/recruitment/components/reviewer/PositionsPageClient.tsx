@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
@@ -13,6 +12,7 @@ import {
   ReviewerWorkspace,
   reviewerFilterGroup as borderedGroup,
   reviewerFilterSelect as control,
+  reviewerOutlineControl,
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
@@ -222,14 +222,16 @@ export default function PositionsPageClient() {
             compact
             type="button"
             icon={showCreate ? null : <Plus />}
-            className={showCreate ? "h-10 px-5 py-0" : "h-10 gap-3 py-0 ps-5 pe-3"}
+            className={showCreate
+              ? "h-10 py-0 ps-4 pe-4"
+              : "h-10 py-0 [&>span]:size-8"}
             aria-expanded={showCreate}
             aria-controls="new-position"
             onClick={() => { setError(""); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
           <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
-            className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
+            className={`${reviewerOutlineControl} ps-5`}
             onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
             <option value="soonest">Closing soonest</option>
             <option value="latest">Closing latest</option>
@@ -284,21 +286,19 @@ export default function PositionsPageClient() {
 
           return (
             <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-              <ReviewerTableGroup title={group} count={rows.length} itemName="positions" className="min-w-[40rem]">
+              <ReviewerTableGroup title={group} count={rows.length} itemName="positions">
                 <thead>
                   <tr>
                     <th scope="col">Position</th>
                     <th scope="col">Applicants</th>
                     <th scope="col">Applications open</th>
                     <th scope="col">Close date</th>
-                    <th scope="col">Review</th>
+                    <th scope="col" className="w-px text-center">Review</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map(({ posting, applicantCount }) => {
                     const open = group !== "Closed";
-                    const icon = group === "Closed" ? "position-calendar-closed" :
-                      group === "Scheduled to close" ? "position-calendar-scheduled" : "position-calendar";
                     const justMoved = lastToggle?.id === posting.id && lastToggle.wasOpen !== open;
                     return (
                       <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
@@ -308,15 +308,20 @@ export default function PositionsPageClient() {
                           <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
                           <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                         </td>
-                        <td className="leading-5 text-secondary tabular-nums">{applicantCount}</td>
-                        <td>
+                        <td className="reviewer-row-details-end leading-5 text-secondary tabular-nums">
+                          {applicantCount}
+                          <span className="text-sm text-muted-foreground min-[1180px]:hidden">
+                            {applicantCount === 1 ? " applicant" : " applicants"}
+                          </span>
+                        </td>
+                        <td className="reviewer-position-switch">
                           <button type="button" role="switch" aria-checked={open} aria-label={"Applications open for " + posting.title}
                             ref={(element) => {
                               if (element) switches.current.set(posting.id, element);
                               else switches.current.delete(posting.id);
                             }}
                             onClick={(event) => togglePosting(posting.id, open, event.currentTarget)}
-                            className="ui-focus group flex min-h-9 cursor-pointer items-center gap-2 rounded-full text-sm">
+                            className="ui-focus group inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full align-middle text-sm">
                             <motion.span
                               aria-hidden="true"
                               initial={justMoved && !reduceMotion ? { backgroundColor: open ? "var(--recruitment-rule)" : "var(--secondary)" } : false}
@@ -335,18 +340,15 @@ export default function PositionsPageClient() {
                           </button>
                         </td>
                         <td>
-                          <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--accent)] px-3 align-middle">
-                            <Image src={"/recruitment/" + icon + ".svg"} width={16} height={16} alt="" />
-                            <input type="date" aria-label={"Close date for " + posting.title}
-                              value={posting.closesAt.slice(0, 10)} min={minimumDate}
-                              onChange={(event) => {
-                                const closesAt = closeTimestamp(event.target.value);
-                                updatePositions(() => adapter.updateReviewerPosting(reviewerId, posting.id, { closesAt }));
-                              }}
-                              className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
-                          </div>
+                          <input type="date" aria-label={"Close date for " + posting.title}
+                            value={posting.closesAt.slice(0, 10)} min={minimumDate}
+                            onChange={(event) => {
+                              const closesAt = closeTimestamp(event.target.value);
+                              updatePositions(() => adapter.updateReviewerPosting(reviewerId, posting.id, { closesAt }));
+                            }}
+                            className={`ui-focus h-9 max-w-full min-w-0 rounded-full border ps-3 pe-2 align-middle ${reviewerOutlineControl}`} />
                         </td>
-                        <td>
+                        <td className="reviewer-row-review text-center">
                           <ReviewerTableLink
                             href={"/applicants?" + new URLSearchParams({
                               reviewer: reviewerId,
