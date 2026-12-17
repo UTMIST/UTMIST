@@ -68,6 +68,7 @@ beforeEach(() => {
   patch.mockResolvedValue(response(candidate));
   global.fetch = jest.fn((path, init) => {
     if (path === "/api/recruitment/postings") return postings();
+    if (String(path).startsWith("/api/recruitment/applications?")) return Promise.resolve(response(null));
     if (path === "/api/recruitment/profile")
       return init?.method === "PATCH" ? patch(init) : profile();
     throw new Error("Unexpected request");
@@ -310,4 +311,24 @@ it("submits saved fields and answers once, preserving the draft through a failed
   expect(body.answers).toEqual([{questionId: "why", answer: "My answer"}]);
   expect(body.posting).toEqual(native);
   expect(init.body.has("resume")).toBe(false);
+});
+
+it("recovers a saved receipt for a closed posting without showing a submission form", async () => {
+  postings.mockResolvedValue(response([]));
+  const existing = global.fetch;
+  const receipt = jest.fn().mockResolvedValue(response({
+    id: "closed-role-receipt",
+    submittedAt: "2026-12-17T10:00:00Z",
+  }));
+  global.fetch = jest.fn((path, init) => {
+    if (String(path).startsWith("/api/recruitment/applications?")) return receipt(path, init);
+    return existing(path, init);
+  });
+  render(await page(role.id));
+  expect(await screen.findByText("Application received")).toBeInTheDocument();
+  expect(screen.getByText("Confirmation closed-role-receipt")).toBeInTheDocument();
+  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${role.id}`,
+    expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
+  expect(screen.queryByRole("button", { name: "Submit application" })).not.toBeInTheDocument();
+  expect(profile).not.toHaveBeenCalled();
 });

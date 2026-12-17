@@ -4,11 +4,12 @@ import "./candidate-application.css";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { postingPatch } from "@/features/recruitment/adapters/data-schema";
+import { postingIdSchema, postingPatch } from "@/features/recruitment/adapters/data-schema";
 import { recruitmentTheme } from "@/features/recruitment/components/recruitment-theme";
 import { PostingStatus, type Posting } from "@/features/recruitment/types";
 import { useUser } from "@/shared/lib/client";
 import { PillButton, PillLink, SectionIntro } from "@/shared/ui";
+import { ClosedApplicationReceipt } from "./ApplicationReceipt";
 import { CandidateProfileEditor } from "./CandidateProfileEditor";
 import { MistyDeck } from "./MistyDeck";
 
@@ -208,6 +209,10 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
           <MistyDeck />
         </div>
       </div>
+      {user && !selected && Array.isArray(catalog.roles) && postingId !== undefined &&
+        postingIdSchema.safeParse(postingId).success && (
+          <ClosedApplicationReceipt key={`${user.id}/${postingId}`} postingId={postingId} userId={user.id} />
+        )}
       {(postingId === undefined || native) && (
         <section
           aria-labelledby="profile-title"

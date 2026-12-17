@@ -1,10 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { PillButton, PillLink, Textarea } from "@/shared/ui";
+import { useState, type FormEvent } from "react";
+import { PillButton, Textarea } from "@/shared/ui";
 import type { CandidateProfile, Posting } from "@/features/recruitment/types";
 
-const endpoint = "/api/recruitment/applications";
-type Receipt = { id: string; submittedAt: string };
-type Result = Receipt | "loading" | "unavailable" | null;
+import { applicationEndpoint, ApplicationReceipt, useApplicationReceipt } from "./ApplicationReceipt";
 
 export function SubmissionForm({
   posting,
@@ -15,33 +13,9 @@ export function SubmissionForm({
   profile: CandidateProfile;
   ready: boolean;
 }) {
-  const [receipt, setReceipt] = useState<Result>("loading");
-  const [attempt, setAttempt] = useState(0);
+  const { receipt, setReceipt, retry } = useApplicationReceipt(posting.id, profile.id);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(
-          endpoint + "?posting=" + encodeURIComponent(posting.id),
-          {
-            headers: { "X-Expected-User-Id": profile.id },
-            cache: "no-store",
-            signal: controller.signal,
-          },
-        );
-        if (!response.ok) throw new Error();
-        const result: Receipt | null = await response.json();
-        if (!controller.signal.aborted) setReceipt(result);
-      } catch {
-        if (!controller.signal.aborted) setReceipt("unavailable");
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [attempt, posting.id, profile.id]);
 
   if (receipt === "loading") return <p role="status">Checking application…</p>;
   if (receipt === "unavailable")
@@ -50,35 +24,13 @@ export function SubmissionForm({
         <p role="alert">We couldn’t check your application.</p>
         <PillButton
           type="button"
-          onClick={() => {
-            setReceipt("loading");
-            setAttempt(attempt + 1);
-          }}
+          onClick={retry}
         >
           Check again
         </PillButton>
       </div>
     );
-  if (receipt)
-    return (
-      <section
-        role="status"
-        className="space-y-3 rounded-2xl bg-white p-6 wrap-anywhere"
-      >
-        <h2 className="ui-section-heading">Application received</h2>
-        <p>
-          Submitted for {posting.title} on{" "}
-          {new Date(receipt.submittedAt).toLocaleDateString("en-CA")}. Later
-          profile changes won’t affect this submission.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Confirmation {receipt.id}
-        </p>
-        <PillLink compact href="/apply">
-          All open roles
-        </PillLink>
-      </section>
-    );
+  if (receipt) return <ApplicationReceipt receipt={receipt} title={posting.title} />;
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,7 +82,7 @@ export function SubmissionForm({
     setPending(true);
     setError("");
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch(applicationEndpoint, {
         method: "POST",
         headers: { "X-Expected-User-Id": id },
         body,
