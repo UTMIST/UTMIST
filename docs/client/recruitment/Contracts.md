@@ -239,7 +239,8 @@ Legacy rows without a snapshot stay untouched and out of the live review queue.
 
 The separate account résumé upload uses Drive and can replace a file.
 An application instead stores its own PDF in `Applicants.resume_pdf`.
-The route validates size, extension, MIME type, PDF header and end marker.
+The route checks size, extension, MIME type and parses the PDF before
+accepting an unencrypted document with at least one page.
 These checks do not scan for malware. Each PDF stays with the application
 until the row is deleted. Deleting the row removes the attachment in the
 same transaction. No separate object, sharing link or public bucket exists.

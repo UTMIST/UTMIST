@@ -1,4 +1,5 @@
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { PDFDocument } from "pdf-lib";
 import {
   applicationReceipt,
   createClient,
@@ -76,7 +77,15 @@ async function resumePdf(file: FormDataEntryValue) {
     !/%%EOF\s*$/.test(bytes.subarray(-1024).toString("latin1"))
   )
     return null;
-  return bytes.toString("base64");
+  try {
+    const document = await PDFDocument.load(bytes, {
+      throwOnInvalidObject: true,
+      updateMetadata: false,
+    });
+    return document.getPageCount() > 0 ? bytes.toString("base64") : null;
+  } catch {
+    return null;
+  }
 }
 
 export function submit(request: Request) {
@@ -118,7 +127,7 @@ export function submit(request: Request) {
     const file = form.get("resume");
     const pdf = file === null ? null : await resumePdf(file);
     if (file !== null && !pdf)
-      return recruitmentJson({ error: "Choose a PDF résumé up to 2 MB." }, 400);
+      return recruitmentJson({ error: "Choose a readable, unencrypted PDF résumé up to 2 MB." }, 400);
     const result = await submitApplication(
       {
         candidateId: recruitmentId("user", id),

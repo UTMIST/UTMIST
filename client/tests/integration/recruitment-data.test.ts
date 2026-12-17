@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { PDFDocument } from "pdf-lib";
 import {
   AuthRetryableFetchError,
   AuthSessionMissingError,
@@ -379,6 +380,7 @@ it("rejects invalid answers, extra privileges and mislabeled or oversized attach
   ]) expect((await submit(formRequest(fields))).status).toBe(400);
   for(const file of [
     new File(["not a PDF"],"cv.pdf",{type:"application/pdf"}),
+    new File(["%PDF-1.7\n%%EOF"],"cv.pdf",{type:"application/pdf"}),
     new File(["%PDF-1.7\n%%EOF"],"cv.pdf",{type:"text/plain"}),
     new File(["%PDF-1.7",new Uint8Array(2*1024*1024),"%%EOF"],"cv.pdf",{type:"application/pdf"}),
   ]) expect((await submit(formRequest({},file))).status).toBe(400);
@@ -390,7 +392,9 @@ it("returns no ID or private response on failure, then one stable receipt on ret
   const failed=await submit(formRequest());
   expect(failed.status).toBe(503);
   expect(await failed.text()).not.toMatch(/private response|"id"/);
-  const pdf="%PDF-1.7\n%%EOF";
+  const document=await PDFDocument.create();
+  document.addPage();
+  const pdf=Buffer.from(await document.save());
   for(const created of [true,false]){
     http.mockResolvedValueOnce(Response.json({...saved,created}));
     const result=await submit(formRequest({},new File([pdf],"cv.pdf",{type:"application/pdf"})));
