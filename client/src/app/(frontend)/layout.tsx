@@ -2,14 +2,8 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { VercelToolbar } from "@vercel/toolbar/next";
 import "../globals.css";
-import { isWebRedesignEnabled } from "@/shared/lib/server";
-import {
-  Navbar,
-  SiteFooter,
-  ScrollToTop,
-  HideOnEigenAI,
-  WebRedesignProvider,
-} from "@/shared/ui/client";
+import { isWebRedesignEnabled, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
+import { SiteFrame } from "./SiteFrame";
 import { Toaster } from "react-hot-toast";
 
 // Default metadata for frontend routes; individual pages can override it.
@@ -28,6 +22,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const redesignEnabled = await isWebRedesignEnabled();
+  const recruitment = !redesignEnabled && await isRecruitmentPreviewEnabled();
   // Vercel injects its own toolbar on Preview deployments.
   const showLocalToolbar =
     process.env.NODE_ENV === "development" &&
@@ -42,14 +37,9 @@ export default async function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <HideOnEigenAI>
-          <Navbar redesignEnabled={redesignEnabled} />
-        </HideOnEigenAI>
-        <WebRedesignProvider enabled={redesignEnabled}>{children}</WebRedesignProvider>
-        <HideOnEigenAI>
-          <SiteFooter redesignEnabled={redesignEnabled} />
-        </HideOnEigenAI>
-        {!redesignEnabled && <ScrollToTop />}
+        <SiteFrame redesign={redesignEnabled} recruitment={recruitment}>
+          {children}
+        </SiteFrame>
         <Toaster />
         {showLocalToolbar && <VercelToolbar />}
       </body>

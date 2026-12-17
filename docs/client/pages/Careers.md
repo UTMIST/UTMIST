@@ -8,12 +8,20 @@ the existing recruitment system.
 
 ## Layout rollout
 
-`Web-Redesign` controls the page layout independently of `CMS-Access`. With
+Outside the database preview, `Web-Redesign` controls the layout. With
 `Web-Redesign` off, `/careers` keeps the legacy static Careers page and does not
 read Payload. With it on, the redesigned page is rendered and `CMS-Access`
 selects its content source as described below. The introduction uses the standard
 [PublicSiteHero](../components/PublicSiteHero.md) with the shared glass backdrop
 and an **Explore open positions** link to the listings.
+
+## Database preview
+
+In development and protected Preview, `MISTMatch` enables the redesigned
+Careers layout independently of `Web-Redesign`. Careers reads the open Supabase
+postings and links to `/apply/<id>`. A failed read displays an error.
+CMS and bundled jobs stay out of that list. The introduction and FAQ still
+follow the source selection below.
 
 ## Source selection
 

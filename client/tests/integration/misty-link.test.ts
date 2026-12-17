@@ -1,8 +1,9 @@
 /** @jest-environment node */
 
 import { createServerClient } from "@supabase/ssr";
+import { getAdminUser, requireAdmin } from "@/shared/lib/auth/guards";
 import { PayloadUsers } from "@/cms/collections/PayloadUsers";
-import { getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
+import { getMistyRecruitmentAccess, getMistyRecruitmentStatus, getMistyCmsAccess } from "@/shared/lib/auth/misty-membership";
 import { GET, POST } from "@/app/(frontend)/api/auth/misty/route";
 import { POST as signOutWebsite } from "@/app/(frontend)/api/auth/signout/route";
 import { evaluateFlag } from "@/shared/lib/flags/server";
@@ -311,6 +312,52 @@ it("keeps CMS authentication disabled when only MISTMatch is on", async () => {
   expect(gateway).not.toHaveBeenCalled();
 });
 
+it("allows analytics with both flags off and rechecks the production grant on every request", async () => {
+  const productionIssuer = "misty:production";
+  process.env.VERCEL_ENV = "production";
+  process.env.MISTY_EXPECTED_ISSUER = productionIssuer;
+  jest.mocked(evaluateFlag).mockResolvedValue(false);
+  const profile = { id: userId, calendly: "https://calendly.com/example" };
+  const single = jest.fn().mockResolvedValue({ data: profile, error: null });
+  jest.mocked(createClient).mockResolvedValue({
+    auth,
+    from: () => ({ select: () => ({ eq: () => ({ single }) }) }),
+  } as unknown as Awaited<ReturnType<typeof createClient>>);
+  const link = { user_id: userId, person_id: personId, issuer: productionIssuer };
+  const grant = { issuer: productionIssuer, active: true, roles: ["analytics"] };
+  gateway.mockImplementation(async (request) => {
+    expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/cms-access`);
+    expect(request.cache).toBe("no-store");
+    return Response.json(grant);
+  });
+
+  await expect(getAdminUser("analytics")).resolves.toBeNull();
+  rows.set(userId, { ...link, issuer });
+  await expect(getAdminUser("analytics")).resolves.toBeNull();
+  rows.set(userId, link);
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+  await expect(getAdminUser("recruitment")).resolves.toBeNull();
+  expect(gateway).not.toHaveBeenCalled();
+
+  const access = { ...profile, departmentIds: [] };
+  await expect(getAdminUser("analytics")).resolves.toEqual(access);
+  gateway.mockResolvedValueOnce(Response.json({ ...grant, roles: ["analytics", "engineering-page"] }));
+  await expect(requireAdmin("analytics")).resolves.toEqual(access);
+  await expect(getMistyCmsAccess()).resolves.toBeNull();
+  for (const denied of [
+    { ...grant, roles: ["engineering-page"] },
+    { ...grant, roles: [] },
+    { ...grant, issuer },
+    { ...grant, active: false, roles: [] },
+  ]) {
+    gateway.mockResolvedValueOnce(Response.json(denied));
+    await expect(getAdminUser("analytics")).resolves.toBeNull();
+  }
+  gateway.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(getAdminUser("analytics")).resolves.toBeNull();
+  expect(gateway).toHaveBeenCalledTimes(7);
+});
+
 it("reads fresh CMS roles for the linked website account and denies stale or unavailable grants", async () => {
   jest.mocked(evaluateFlag).mockImplementation(async (flag) => flag === "CMS-Access");
   rows.set(userId, { user_id: userId, person_id: personId, issuer });
@@ -337,6 +384,7 @@ it("reads fresh CMS roles for the linked website account and denies stale or una
 it.each([
   { active: true, roles: ["engineering-page"], enabled: true, mistMatch: true, canEdit: true },
   { active: true, roles: ["engineering-page"], enabled: true, canEdit: true },
+  { active: true, roles: ["analytics"], enabled: true, canEdit: false },
   { active: true, roles: ["unknown-role"], enabled: true, canEdit: false },
   { active: true, roles: ["proofs"], enabled: true, canEdit: false },
   { active: true, roles: [], enabled: true, canEdit: false },
@@ -425,4 +473,67 @@ it("requires a new website sign-in when the editor reopens the CMS after logout"
   await expect(authenticate(args)).resolves.toEqual({ user: null });
   expect(gateway).not.toHaveBeenCalled();
   expect(payload.find).toHaveBeenCalledTimes(1);
+});
+
+it("binds fresh recruitment grants to the linked person and fails closed on revocation", async () => {
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  const grants = { issuer, active: true, department_ids: [otherUserId, challengeId] };
+  gateway.mockImplementationOnce(async (request) => {
+    expect(new URL(request.url).pathname).toBe(`/v1/auth/people/${personId}/recruitment-access`);
+    expect(request.cache).toBe("no-store");
+    return Response.json(grants);
+  });
+  await expect(getMistyRecruitmentAccess()).resolves.toEqual({
+    userId, departmentIds: [otherUserId, challengeId],
+  });
+  for (const response of [
+    { ...grants, issuer: "misty:production" }, { ...grants, active: false },
+    { ...grants, department_ids: ["*"] }, { ...grants, department_ids: ["invalid"] },
+    { issuer, active: true, review: [otherUserId], manage_postings: [challengeId] },
+    { ...grants, admin: true }, { ...grants, department_ids: [] },
+  ]) {
+    gateway.mockResolvedValueOnce(Response.json(response));
+    await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  }
+  gateway.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+  rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
+  await expect(getMistyRecruitmentAccess()).resolves.toBeNull();
+});
+
+it("waits for a delayed Misty response before deciding recruitment access", async () => {
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  const started = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<Response>();
+  gateway.mockImplementationOnce(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  const result = getMistyRecruitmentAccess();
+  await started.promise;
+  const settled = jest.fn();
+  void result.then(settled);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(settled).not.toHaveBeenCalled();
+  pending.resolve(Response.json({ issuer, active: true, department_ids: [challengeId] }));
+  await expect(result).resolves.toEqual({ userId, departmentIds: [challengeId] });
+});
+
+it("distinguishes missing recruitment setup from a signed-out session or absent permission", async () => {
+  signIn(null);
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "signed-out" });
+  signIn();
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unlinked" });
+  rows.set(userId, { user_id: userId, person_id: personId, issuer });
+  for (const status of [403, 404, 503]) {
+    gateway.mockResolvedValueOnce(new Response(null, { status }));
+    await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });
+  }
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: false, department_ids: [] }));
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "inactive" });
+  gateway.mockResolvedValueOnce(Response.json({ issuer, active: true, department_ids: [] }));
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "denied" });
+  rows.set(userId, { user_id: userId, person_id: personId, issuer: "misty:production" });
+  await expect(getMistyRecruitmentStatus()).resolves.toEqual({ status: "unavailable" });
 });

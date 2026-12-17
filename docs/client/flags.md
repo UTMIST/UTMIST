@@ -40,12 +40,19 @@ pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 
 ## Recruitment preview
 
-On protected Preview deployments and in local development, enabling
-`Web-Redesign` also makes the synthetic recruitment flows available. `/apply`
-shows the candidate preview, and `/applicants` and its detail pages show the
-reviewer preview after the admin check. With the flag off or in production,
-`/apply` uses the existing form and the reviewer preview routes return 404.
-Both previews use fixture data independently of `CMS-Access`.
+On a protected Preview, enable **MISTMatch** in the Vercel Toolbar and
+refresh. In local development use the fixture described below. This single
+flag selects the recruitment layout and Supabase data on `/careers`,
+`/apply`, `/apply/<id>` and `/applicants/positions`. No URL parameters,
+CMS access or site-wide redesign override are needed.
+
+Use a migrated test database and synthetic identities. Candidates edit
+their own profiles. Staff need current Misty grants for the
+[reviewer workspace](recruitment/ReviewerWorkspace.md). Positions reads
+the database while the queue and applicant detail use synthetic data.
+
+With only `Web-Redesign` enabled, `/apply` shows the sample candidate form.
+Production keeps the legacy application form and hides the staff preview.
 
 ## MISTMatch availability
 
@@ -268,7 +275,7 @@ const ctx = contextFromProfile(profile); // profile: UserProfile | null
 Unknown / signed-out users resolve to `public` and never qualify for member-only
 targeting. Real cohort resolution (exec/internal) lands with
 [#289](https://github.com/UTMIST/UTMIST/issues/289); until then a signed-in user
-is `member` and an admin is `internal`.
+is always `member`. Client profile fields cannot assign staff cohorts.
 
 ### Beta preferences
 

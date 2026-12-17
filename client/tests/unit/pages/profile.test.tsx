@@ -10,7 +10,11 @@ jest.mock('next/server', () => ({ connection: jest.fn() }));
 jest.mock('@/shared/lib/flags/server', () => ({
   evaluateFlag: (key: string) => mockEvaluateFlag(key),
 }));
-jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/flags/misty'));
+const mockGetAdminUser = jest.fn();
+jest.mock('@/shared/lib/server', () => ({
+  ...jest.requireActual('@/shared/lib/flags/misty'),
+  getAdminUser: (permission: string) => mockGetAdminUser(permission),
+}));
 
 jest.mock('@/features/members/components/profile/MistyAccountCard', () => ({
   __esModule: true,
@@ -64,6 +68,7 @@ import ProfilePage from '@/app/(frontend)/profile/page';
 describe('Profile Page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetAdminUser.mockResolvedValue(null);
     mockEvaluateFlag.mockResolvedValue(false);
   });
 
@@ -78,7 +83,7 @@ describe('Profile Page', () => {
     mockGetCurrentUserProfile.mockResolvedValue({
       id: '1',
       name: 'Jane',
-      admin: false,
+      admin: true,
       linkedin: 'jd',
       github: 'jd',
       twitter: 'jd',
@@ -94,9 +99,10 @@ describe('Profile Page', () => {
     expect(screen.queryByRole('region', { name: 'Misty account' })).not.toBeInTheDocument();
   });
 
-  it('renders the AdminCard when the profile has admin privileges', async () => {
+  it('renders the AdminCard for the current Misty analytics grantee', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: '1' });
-    mockGetCurrentUserProfile.mockResolvedValue({ id: '1', name: 'Admin', admin: true });
+    mockGetAdminUser.mockImplementation(async (permission) => permission === 'analytics' ? { id: '1' } : null);
+    mockGetCurrentUserProfile.mockResolvedValue({ id: '1', name: 'Editor' });
     render(await ProfilePage());
     expect(await screen.findByTestId('admin-card')).toBeInTheDocument();
   });

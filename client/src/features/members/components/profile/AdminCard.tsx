@@ -12,7 +12,7 @@ export default function AdminCard({
 }: AdminCardProps) {
   return (
     <div className="bg-white rounded-lg shadow-lg p-8 mb-8">
-      <h2 className="text-2xl font-semibold text-gray-900 mb-6">Admin</h2>
+      <h2 className="text-2xl font-semibold text-gray-900 mb-6">Website analytics</h2>
       <div className="flex justify-center">
         <Link
           href="/admin"

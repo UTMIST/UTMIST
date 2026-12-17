@@ -5,9 +5,9 @@ import { getAdminUser } from '@/shared/lib/server';
 
 export async function GET(req: NextRequest) {
   // Applicant records are PII. Middleware only checks that *someone* is signed
-  // in, so the admin check has to happen here.
-  const admin = await getAdminUser();
-  if (!admin) {
+  // in, so the review grant check has to happen here.
+  const access = await getAdminUser("recruitment");
+  if (!access) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -19,7 +19,11 @@ export async function GET(req: NextRequest) {
   const page = parseInt(searchParams.get('page') || '1', 10);
   const limit = parseInt(searchParams.get('limit') || '20', 10);
 
-  let filteredApplicants: Applicant[] = applicantData;
+  // Unclassified legacy samples cannot be exposed to any department.
+  let filteredApplicants: Applicant[] = applicantData.filter(
+    (applicant) => "departmentId" in applicant && typeof applicant.departmentId === "string"
+      && access.departmentIds.includes(applicant.departmentId),
+  );
 
   // Filtering logic
   if (name) {
@@ -50,5 +54,5 @@ export async function GET(req: NextRequest) {
     total,
     page,
     totalPages,
-  }, { status: 200 });
+  }, { status: 200, headers: { "Cache-Control": "private, no-store" } });
 }

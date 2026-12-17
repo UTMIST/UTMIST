@@ -60,6 +60,7 @@ const reviewerPostings = [
   {
     ...engineeringPosting,
     id: recruitmentId("posting", "infrastructure-developer"),
+    applicationUrl: "https://example.org/apply/infrastructure-developer",
     title: "Infrastructure Developer",
     summary: "Support UTMIST infrastructure and developer tooling.",
     description: "Maintain the tooling and compute infrastructure that UTMIST teams use.",
@@ -69,6 +70,7 @@ const reviewerPostings = [
   {
     ...engineeringPosting,
     id: recruitmentId("posting", "web-developer"),
+    applicationUrl: "https://example.org/apply/web-developer",
     title: "Web Developer",
     summary: "Build features for the UTMIST website.",
     description: "Improve the public website and its content workflows.",

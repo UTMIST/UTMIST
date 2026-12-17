@@ -6,6 +6,15 @@ jest.mock('next/navigation', () => ({
   redirect: (path: string) => mockRedirect(path),
 }));
 
+const mockRecruitment = jest.fn();
+const mockAnalytics = jest.fn();
+const mockRecruitmentStatus = jest.fn();
+jest.mock('@/shared/lib/auth/misty-membership', () => ({
+  getMistyRecruitmentAccess: () => mockRecruitment(),
+  getMistyRecruitmentStatus: () => mockRecruitmentStatus(),
+  getMistyAnalyticsAccess: () => mockAnalytics(),
+}));
+
 const mockGetUser = jest.fn();
 const mockSingle = jest.fn();
 const mockEq = jest.fn(() => ({ single: mockSingle }));
@@ -28,6 +37,7 @@ jest.mock('@/shared/lib/server', () => jest.requireActual('@/shared/lib/auth/gua
 import {
   getAdminUser,
   getCurrentUser,
+  getPositionsAccess,
   requireAdmin,
   requireUser,
 } from '@/shared/lib/server';
@@ -44,31 +54,43 @@ describe('auth guards', () => {
     jest.clearAllMocks();
   });
 
-  describe('getAdminUser', () => {
-    it('returns null when nobody is signed in', async () => {
-      signedOut();
-      await expect(getAdminUser()).resolves.toBeNull();
-    });
+  it('denies a legacy admin without Misty grants, including the page guard', async () => {
+    signedInAs({ id: 'u1', admin: true });
+    mockRecruitment.mockResolvedValue(null);
+    mockAnalytics.mockResolvedValue(null);
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
+    await expect(getAdminUser('analytics')).resolves.toBeNull();
+    await expect(requireAdmin('recruitment')).rejects.toThrow('__REDIRECT__:/auth');
+  });
 
-    it('returns null for a signed-in non-admin', async () => {
-      signedInAs({ id: 'u1', admin: false });
-      await expect(getAdminUser()).resolves.toBeNull();
-    });
+  it('keeps department roles independent of analytics', async () => {
+    signedInAs({ id: 'u1' });
+    mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: ['a'] });
+    mockAnalytics.mockResolvedValue(null);
+    await expect(requireAdmin('recruitment')).resolves.toMatchObject({ id: 'u1', departmentIds: ['a'] });
+    await expect(getAdminUser('analytics')).resolves.toBeNull();
+    mockAnalytics.mockResolvedValue({ userId: 'u1' });
+    await expect(requireAdmin('analytics')).resolves.toMatchObject({ id: 'u1' });
+    mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: [] });
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
+  });
 
-    it('returns null when the admin flag is absent entirely', async () => {
-      signedInAs({ id: 'u1' });
-      await expect(getAdminUser()).resolves.toBeNull();
-    });
+  it('refuses grants from a different session', async () => {
+    signedInAs({ id: 'u1' });
+    mockRecruitment.mockResolvedValue({ userId: 'u2', departmentIds: ['a'] });
+    mockAnalytics.mockResolvedValue({ userId: 'u2' });
+    await expect(getAdminUser('recruitment')).resolves.toBeNull();
+    await expect(getAdminUser('analytics')).resolves.toBeNull();
+  });
 
-    it('returns null when the profile lookup errors', async () => {
-      signedInAs(null, { message: 'boom' });
-      await expect(getAdminUser()).resolves.toBeNull();
-    });
-
-    it('returns the profile for an admin', async () => {
-      signedInAs({ id: 'u1', admin: true });
-      await expect(getAdminUser()).resolves.toEqual({ id: 'u1', admin: true });
-    });
+  it('accepts a Recruitment role for Positions only for the verified profile', async () => {
+    const grants = { userId: 'u1', departmentIds: ['d'] };
+    mockRecruitmentStatus.mockResolvedValue({ status: 'granted', grants });
+    signedInAs({ id: 'u1' });
+    await expect(getPositionsAccess()).resolves.toEqual({ status: 'granted', userId: 'u1' });
+    expect(mockRecruitmentStatus).toHaveBeenCalledTimes(1);
+    mockRecruitmentStatus.mockResolvedValue({ status: 'granted', grants: { ...grants, userId: 'u2' } });
+    await expect(getPositionsAccess()).resolves.toEqual({ status: 'profile' });
   });
 
   describe('getCurrentUser', () => {
@@ -78,31 +100,8 @@ describe('auth guards', () => {
     });
 
     it('returns the profile of a signed-in non-admin', async () => {
-      signedInAs({ id: 'u1', admin: false });
-      await expect(getCurrentUser()).resolves.toEqual({ id: 'u1', admin: false });
-    });
-  });
-
-  describe('requireAdmin', () => {
-    it('redirects to /auth when nobody is signed in', async () => {
-      signedOut();
-      await expect(requireAdmin()).rejects.toThrow('__REDIRECT__:/auth');
-      expect(mockRedirect).toHaveBeenCalledWith('/auth');
-    });
-
-    it('redirects to /auth for a signed-in non-admin', async () => {
-      signedInAs({ id: 'u1', admin: false });
-      await expect(requireAdmin()).rejects.toThrow('__REDIRECT__:/auth');
-    });
-
-    it('redirects to /auth when the profile lookup errors', async () => {
-      signedInAs(null, { message: 'boom' });
-      await expect(requireAdmin()).rejects.toThrow('__REDIRECT__:/auth');
-    });
-
-    it('returns the profile for an admin', async () => {
-      signedInAs({ id: 'u1', admin: true });
-      await expect(requireAdmin()).resolves.toEqual({ id: 'u1', admin: true });
+      signedInAs({ id: 'u1' });
+      await expect(getCurrentUser()).resolves.toEqual({ id: 'u1' });
     });
   });
 
@@ -113,8 +112,8 @@ describe('auth guards', () => {
     });
 
     it('allows a signed-in non-admin through', async () => {
-      signedInAs({ id: 'u1', admin: false });
-      await expect(requireUser()).resolves.toEqual({ id: 'u1', admin: false });
+      signedInAs({ id: 'u1' });
+      await expect(requireUser()).resolves.toEqual({ id: 'u1' });
     });
   });
 });

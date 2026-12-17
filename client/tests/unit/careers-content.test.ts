@@ -5,11 +5,14 @@ import {
   careersPageSchema,
   partitionCareerListings,
   readCareersPage,
+  readCareerListings,
 } from "@/features/careers/lib/careers-page";
 
+const mockClient = jest.fn();
 const mockReadCmsContent = jest.fn();
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/lib/server", () => ({
+  createClient: () => mockClient(),
   payloadCareersPageReader: { read: jest.fn() },
   readCmsContent: (...args: unknown[]) => mockReadCmsContent(...args),
 }));
@@ -81,4 +84,27 @@ describe("Careers content", () => {
       reader: expect.objectContaining({ read: expect.any(Function) }),
     });
   });
+});
+
+it("uses the posting window view only in a database preview and never substitutes sample listings", async () => {
+  const cms = [{ id: 1, title: "CMS role", department: "Labs", applicationUrl: "https://example.org" }];
+  expect((await readCareerListings(cms, false))?.open).toEqual(cms);
+  expect(mockClient).not.toHaveBeenCalled();
+  const query = {
+    from: jest.fn().mockReturnThis(), select: jest.fn().mockReturnThis(),
+    order: jest.fn().mockReturnThis(), returns: jest.fn(),
+  };
+  mockClient.mockResolvedValue(query);
+  query.returns.mockResolvedValueOnce({ data: [{
+    id: "new", title: "Database role", department: { name: "Academics" }, summary: "Details",
+  }] });
+  expect(await readCareerListings(cms, true)).toEqual({ open: [{
+    id: "new", title: "Database role", description: "Details", department: "Academics",
+    applicationUrl: "/apply/new",
+  }], closed: [] });
+  expect(query.from).toHaveBeenCalledWith("open_recruitment_postings");
+  query.returns.mockResolvedValueOnce({ data: [] });
+  expect(await readCareerListings(cms, true)).toEqual({ open: [], closed: [] });
+  query.returns.mockResolvedValueOnce({ error: { code: "unavailable" } });
+  expect(await readCareerListings(cms, true)).toBeNull();
 });

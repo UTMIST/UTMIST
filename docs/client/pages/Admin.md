@@ -2,7 +2,7 @@
 
 The [`/admin` route](../../../client/src/app/(frontend)/admin/page.tsx)
 re-exports the [recruitment admin page](../../../client/src/features/recruitment/pages/admin.tsx).
-It calls `requireAdmin()` before rendering the Calendly settings and
+It calls `requireAdmin("analytics")` before rendering the Calendly settings and
 [analytics dashboard](../../../client/src/features/recruitment/components/AdminPageClient.tsx).
 See the [access rules](../auth/Architecture.md) and
 [admin page tests](../../../client/tests/unit/pages/admin.test.tsx).
@@ -19,7 +19,7 @@ key server-side.
 
 The dashboard requests `GET /api/umami/overview?range=30d` on load and fetches
 again when the range changes. The [handler](../../../client/src/features/public-site/api/umami-overview.ts)
-checks the Supabase user and admin field, selects the first site returned by
+checks the current [Misty analytics grant](../auth/Misty.md#staff-permissions), selects the first site returned by
 Umami and requests its stats, pageviews and breakdowns.
 
 - `range` accepts `24h`, `7d`, `30d`, `90d`, `180d`, `365d` or `all`.

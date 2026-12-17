@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createMistyServerClient } from "../supabase/misty";
 import { z } from "zod";
 import { createClient } from "../supabase/server";
 import { getMistyClientIp, getMistyGateway, invalidMistyChallenge, MistyLinkError, mistyUnavailable } from "./misty-gateway";
@@ -72,14 +72,7 @@ async function getChallengeSession() {
 }
 
 function getLinkTable() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_MISTY_SECRET_KEY;
-  if (!url || !key) throw mistyUnavailable();
-
-  return createSupabaseClient<MistyDatabase>(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(5000) }) },
-  }).from("website_misty_links");
+  return createMistyServerClient<MistyDatabase>().from("website_misty_links");
 }
 
 async function readLink(table: ReturnType<typeof getLinkTable>, userId: string) {
@@ -118,20 +111,63 @@ export async function getMistyMembership(): Promise<MistyMembership> {
   }
 }
 
-/** Resolve current CMS grants from the verified website session and stored link. */
-export async function getMistyCmsAccess() {
+async function verifiedLink() {
+  const { userId } = await getWebsiteSession();
+  const link = await readLink(getLinkTable(), userId);
+  if (!link?.person_id) return null;
+  const gateway = getMistyGateway();
+  if (link.issuer !== gateway.issuer) throw mistyUnavailable();
+  return { userId, personId: link.person_id, gateway };
+}
+
+// Misty stores analytics and collection roles together. Only the CMS
+// entry point returns the full role list to its callers.
+async function readActiveMistyRoles() {
   try {
-    if (!(await evaluateFlag("CMS-Access"))) return null;
-    const { userId } = await getWebsiteSession();
-    const link = await readLink(getLinkTable(), userId);
-    if (!link?.person_id) return null;
-    const gateway = getMistyGateway();
-    if (link.issuer !== gateway.issuer) return null;
-    const { active, roles } = await gateway.cmsAccess(link.person_id);
-    return active ? { userId, roles } : null;
+    const link = await verifiedLink();
+    if (!link) return null;
+    const { active, roles } = await link.gateway.cmsAccess(link.personId);
+    return active ? { userId: link.userId, roles } : null;
   } catch {
     return null;
   }
+}
+
+/** Only an enabled Payload deployment may use the collection grants. */
+export async function getMistyCmsAccess() {
+  if (!(await evaluateFlag("CMS-Access"))) return null;
+  return readActiveMistyRoles();
+}
+
+/** Analytics is available independently of the Payload rollout. */
+export async function getMistyAnalyticsAccess() {
+  const access = await readActiveMistyRoles();
+  return access?.roles.includes("analytics") ? { userId: access.userId } : null;
+}
+
+/** Keep failed verification distinct from a verified member with no department grants. */
+export async function getMistyRecruitmentStatus() {
+  try {
+    if (!(await evaluateFlag("MISTMatch"))) return { status: "disabled" } as const;
+    const link = await verifiedLink();
+    if (!link) return { status: "unlinked" } as const;
+    const { active, department_ids: departmentIds } = await link.gateway.recruitmentAccess(link.personId);
+    if (!active) return { status: "inactive" } as const;
+    if (!departmentIds.length) return { status: "denied" } as const;
+    return {
+      status: "granted" as const,
+      grants: { userId: link.userId, departmentIds },
+    };
+  } catch (error) {
+    if (error instanceof MistyLinkError && error.status === 401)
+      return { status: "signed-out" } as const;
+    return { status: "unavailable" } as const;
+  }
+}
+
+export async function getMistyRecruitmentAccess() {
+  const result = await getMistyRecruitmentStatus();
+  return result.status === "granted" ? result.grants : null;
 }
 
 export async function startMistyLink(email: string, request: Request) {

@@ -23,44 +23,35 @@ email and password authentication with cookie-backed sessions.
 
    `/api/auth/misty` checks its own session. It returns JSON 404 when linking
    is disabled and 401 for unauthenticated membership checks when enabled.
+   Recruitment profile handlers also check their own sessions. Posting reads
+   are public. Edits require the server guard and database policy.
 
-   Middleware only knows signed-in vs. signed-out. It cannot tell an admin
-   from an ordinary member — the file says so in its own comment.
+   Middleware cannot verify Misty permissions.
 
-2. **Server-side guards** — [`shared/lib/auth/guards.ts`](../../../client/src/shared/lib/auth/guards.ts),
-   exposed through the `@/shared/lib/server` barrel:
-
-   | Guard | Return | Use in | Behavior |
-   | --- | --- | --- | --- |
-   | `requireUser()` | `UserProfile` | Server components | Redirects to `/auth` if signed out |
-   | `requireAdmin()` | `UserProfile` | Server components | Redirects to `/auth` unless `admin` |
-   | `getCurrentUser()` | `UserProfile \| null` | Route handlers | Returns the profile or `null` |
-   | `getAdminUser()` | `UserProfile \| null` | Route handlers | Returns the profile, or `null` unless `admin` |
-
-   All four share one internal `loadProfile()`: get the auth user, then
-   `select * from public.user where id = <auth user id>`. The `admin` boolean
-   on that row is the only thing distinguishing an admin from a member.
+2. **Server guards.** Import the [guards](../../../client/src/shared/lib/auth/guards.ts)
+   from `@/shared/lib/server`. `requireUser()` and `getCurrentUser()` load the
+   signed-in profile. Staff guards require an explicit permission and check a
+   fresh Misty response against the same user ID and pinned issuer. `requireAdmin()`
+   redirects to `/auth` on denial. `getAdminUser()` returns `null`. Positions
+   displays access guidance to signed-in members without returning staff data.
 
 ## Adopted per-surface protection standard
 
-> Any surface exposing applicant data (names, emails, phone numbers,
-> addresses, resumes, essay answers) must sit behind `requireAdmin()` in a
-> server component, or `getAdminUser()` in a route handler. Adding the path
-> to `USER_PATHS` is not enough on its own.
-> — [AGENTS.md](../../../AGENTS.md#access-control), restated in
-> `client/README.md` and as a code comment in `guards.ts` and
-> `supabase/middleware.ts`.
-
-The [auth audit](Audit.md) records an earlier review. The current routes use
-the following checks.
+Misty is the sole authority for staff access. The website stores a verified
+link. A linked identity, feature flag, global Misty level or unrelated content
+role grants no access on its own. See [Misty setup](Misty.md) and
+[the applicant data rule](../../../AGENTS.md#access-control).
 
 | Surface | Kind | Guard used |
 | --- | --- | --- |
-| `/admin` | server component | `requireAdmin()` |
-| `/applicants` | server component | `requireAdmin()` |
-| `/applicants/[profile]` | server component | `requireAdmin()` |
-| `GET /api/applications` | route handler | `getAdminUser()` (403 if absent) |
-| `GET /api/umami/overview` | route handler | Checks the Supabase user and the profile's `admin` field before querying Umami. |
+| `/admin` | server component | `requireAdmin("analytics")` |
+| `GET /api/umami/overview` | route handler | `getAdminUser("analytics")` |
+| `/applicants` and `/applicants/[profile]` | server components | `requireAdmin("recruitment")` and a reviewer limited to granted departments |
+| `/applicants/positions` | server component | `getPositionsAccess()` checks the current account and requires a current Recruitment role. |
+| `GET /api/recruitment/positions` | route handler | `getAdminUser("recruitment")` for positions and counts in granted departments |
+| `POST /api/recruitment/postings` | route handler | Same origin and `getAdminUser("recruitment")` for the destination |
+| `GET /api/applications` | route handler | `getAdminUser("recruitment")`, filter by department before counts or pagination |
+| `PATCH /api/recruitment/postings/[id]` | route handler | `getAdminUser("recruitment")` and a [server-only database operation](../recruitment/Contracts.md#candidate-profiles-and-live-postings) |
 | `POST /api/apply` | route handler | Signed-in middleware gate. The handler validates submitted fields without persisting them. |
 | `POST /api/drive_upload` | route handler | bare `supabase.auth.getUser()`, not the shared guard — see [`Audit.md`](Audit.md) |
 | `/api/auth/misty` | route handler | Either `MISTMatch` or `CMS-Access` enabled. Supabase Auth user, plus a verified session ID for code requests and confirmations. |

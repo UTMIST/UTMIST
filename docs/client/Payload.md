@@ -27,7 +27,7 @@ sees the entries covered by their [Misty grants](#editor-permissions).
 | `/cms-api/cms-graphql` | Payload GraphQL endpoint |
 | `/cms-graphql-playground` | Payload GraphQL playground |
 
-The recruitment dashboard stays at `/admin`. Website editors sign in with
+The [analytics dashboard](pages/Admin.md) at `/admin` requires its own Misty role. Website editors sign in with
 their existing website account and choose **Edit website** on `/profile` to
 open `/cms`. The link appears after they [link Misty on their profile](auth/Misty.md)
 and Misty confirms a recognized CMS role.

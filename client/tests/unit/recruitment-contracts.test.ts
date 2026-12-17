@@ -388,12 +388,26 @@ describe("fixture recruitment adapter", () => {
     },
   );
 
+  it.each(["2026-08-01T12:00:00Z", "2027-01-15T04:59:59Z"])(
+    "hides out-of-window posting details at %s",
+    async (instant) => {
+      const adapter = createFixtureRecruitmentAdapter({ now: () => new Date(instant) });
+      await expect(adapter.getPosting(academicsPostingId)).rejects.toMatchObject({
+        code: RecruitmentErrorCode.NotFound,
+      });
+    },
+  );
+
   it("rechecks the window when a posting closes between listing and submission", async () => {
     let clock = new Date("2026-09-16T12:00:00.000Z");
     const adapter = createFixtureRecruitmentAdapter({ now: () => clock });
 
     const listed = await adapter.listOpenPostings();
     expect(listed.map((posting) => posting.id)).toContain(academicsPostingId);
+    for (const posting of listed) {
+      expect(new URL(posting.applicationUrl).protocol).toBe("https:");
+      await expect(adapter.getPosting(posting.id)).resolves.toEqual(posting);
+    }
 
     clock = new Date("2027-02-01T12:00:00.000Z");
     await expect(

@@ -27,8 +27,9 @@ export interface RecruitmentFixtureSeed {
   bookings: readonly InterviewBooking[];
 }
 
-const engineeringId = recruitmentId("department", "engineering");
-const academicsId = recruitmentId("department", "academics");
+// Synthetic department UUIDs allow the same grant checks as live postings.
+const engineeringId = recruitmentId("department", "00000000-0000-4000-8000-000000000101");
+const academicsId = recruitmentId("department", "00000000-0000-4000-8000-000000000102");
 const candidateAliceId = recruitmentId("user", "candidate-alice");
 const candidateBobId = recruitmentId("user", "candidate-bob");
 const candidateCaseyId = recruitmentId("user", "candidate-casey");
@@ -81,6 +82,7 @@ export const recruitmentFixtureSeed: RecruitmentFixtureSeed = {
       id: engineeringPostingId,
       department: { id: engineeringId, name: "Engineering" },
       title: "Platform Developer",
+      applicationUrl: "https://example.org/apply/platform",
       summary: "Build reliable internal tools for UTMIST.",
       description: "Work on the website platform and recruitment tooling.",
       status: PostingStatus.Open,
@@ -98,6 +100,7 @@ export const recruitmentFixtureSeed: RecruitmentFixtureSeed = {
       id: academicsPostingId,
       department: { id: academicsId, name: "Academics" },
       title: "Workshop Developer",
+      applicationUrl: "https://example.org/apply/workshops",
       summary: "Create practical machine-learning workshops.",
       description: "Design and deliver workshops for the UTMIST community.",
       status: PostingStatus.Open,

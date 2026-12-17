@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/shared/lib/server";
+import { getAdminUser } from "@/shared/lib/server";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const range = searchParams.get("range") ?? "30d";
@@ -12,23 +12,10 @@ export async function GET(request: Request) {
     "365d": 365 * 24 * 60 * 60 * 1000,
     all: Date.now(), // effectively from epoch
   };
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.redirect(new URL("/auth"));
-  }
-
-  const { data: userRow, error } = await supabase
-    .from("user")
-    .select("admin")
-    .eq("id", user.id)
-    .single();
-
-  if (error || !userRow?.admin) {
-    return NextResponse.redirect(new URL("/auth"));
+  if (!(await getAdminUser("analytics"))) {
+    return NextResponse.json({ error: "Forbidden" }, {
+      status: 403, headers: { "Cache-Control": "private, no-store" },
+    });
   }
   const UMAMI_API_ENDPOINT = process.env.UMAMI_API_ENDPOINT!; // e.g. "https://api.umami.is/v1"
   const UMAMI_API_KEY = process.env.UMAMI_API_KEY!;

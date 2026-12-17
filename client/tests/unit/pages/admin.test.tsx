@@ -8,6 +8,11 @@ jest.mock('next/navigation', () => ({
   redirect: (path: string) => mockRedirect(path),
 }));
 
+const mockAnalytics = jest.fn();
+jest.mock('@/shared/lib/auth/misty-membership', () => ({
+  getMistyAnalyticsAccess: () => mockAnalytics(),
+}));
+
 const mockGetUser = jest.fn();
 const mockSingle = jest.fn();
 const mockEq = jest.fn(() => ({ single: mockSingle }));
@@ -44,6 +49,7 @@ import AdminPage from '@/app/(frontend)/admin/page';
 describe('Admin Page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAnalytics.mockResolvedValue(null);
   });
 
   it('redirects to /auth when there is no logged-in user', async () => {
@@ -52,9 +58,9 @@ describe('Admin Page', () => {
     expect(mockRedirect).toHaveBeenCalledWith('/auth');
   });
 
-  it('redirects to /auth when the user is not an admin', async () => {
+  it('redirects to /auth when the user lacks the analytics grant', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
-    mockSingle.mockResolvedValue({ data: { id: 'u1', admin: false }, error: null });
+    mockSingle.mockResolvedValue({ data: { id: 'u1', admin: true }, error: null });
     await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
   });
 
@@ -64,13 +70,14 @@ describe('Admin Page', () => {
     await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
   });
 
-  it('renders the admin client and calendly form for admin users', async () => {
+  it('renders the admin client and Calendly form for analytics grantees', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
     mockSingle.mockResolvedValue({
-      data: { id: 'u1', admin: true, calendly: 'https://calendly.com/me' },
+      data: { id: 'u1', calendly: 'https://calendly.com/me' },
       error: null,
     });
 
+    mockAnalytics.mockResolvedValue({ userId: (await mockGetUser()).data.user.id });
     const node = await AdminPage();
     render(node);
 
@@ -85,10 +92,11 @@ describe('Admin Page', () => {
   it('passes an empty calendly string when one is not present in the user row', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u2' } } });
     mockSingle.mockResolvedValue({
-      data: { id: 'u2', admin: true, calendly: null },
+      data: { id: 'u2', calendly: null },
       error: null,
     });
 
+    mockAnalytics.mockResolvedValue({ userId: (await mockGetUser()).data.user.id });
     const node = await AdminPage();
     render(node);
 

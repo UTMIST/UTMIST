@@ -50,13 +50,12 @@ describe('createFixtureBetaStore', () => {
     });
   });
 
-  it('lets an admin edit another user\'s preference', async () => {
+  it('has no privileged fixture identity', async () => {
     const store = createFixtureBetaStore();
     await expect(store.set('user-admin', 'user-z', false)).resolves.toEqual({
-      ok: true,
-      optedIn: false,
+      ok: false, reason: 'denied',
     });
-    await expect(store.get('user-z')).resolves.toBe(false);
+    await expect(store.get('user-z')).resolves.toBeNull();
   });
 
   it('isolates state between instances', async () => {

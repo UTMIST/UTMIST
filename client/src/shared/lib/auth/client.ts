@@ -1,4 +1,4 @@
-import type { UserProfile, AuthUser } from '@/shared/lib/auth/types';
+import { PROFILE_COLUMNS, type UserProfile, type AuthUser } from "@/shared/lib/auth/types";
 import { supabase } from "@/shared/lib/supabase/client";
 // Constants for error handling
 const AUTH_ERRORS = {
@@ -59,7 +59,7 @@ export const getUserProfile = async (): Promise<UserProfile | null> => {
     // Try to get profile from public.user table first
     const { data: profileData, error: profileError } = await supabase
       .from('user')
-      .select('*')
+      .select(PROFILE_COLUMNS)
       .eq('id', user.id)
       .single();
 

@@ -177,9 +177,10 @@ export default function ApplicantsPageClient({
       );
   }, [results, filters, oldestFirst]);
 
-  const handleReviewerChange = (nextReviewerId: ReviewerId) => {
-    if (nextReviewerId === activeReviewerId) return;
-    setActiveReviewerId(nextReviewerId);
+  const handleReviewerChange = (nextReviewerId: string) => {
+    const nextReviewer = reviewers.find(({ id }) => id === nextReviewerId);
+    if (!nextReviewer || nextReviewer.id === activeReviewerId) return;
+    setActiveReviewerId(nextReviewer.id);
     setKnownPostings([]);
     setResults([]);
     setDraft(emptyFilters);
@@ -241,9 +242,7 @@ export default function ApplicantsPageClient({
                 className={filterSelect}
                 aria-describedby="reviewer-departments"
                 value={activeReviewerId}
-                onChange={(e) =>
-                  handleReviewerChange(e.target.value as ReviewerId)
-                }
+                onChange={(e) => handleReviewerChange(e.target.value)}
               >
                 {reviewers.map((reviewer) => (
                   <option key={reviewer.id} value={reviewer.id}>
