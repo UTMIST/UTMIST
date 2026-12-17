@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback } from "react";
+import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/types/review-queue";
 import { useUser } from "@/shared/lib/client";
 import {
   recruitmentId,
@@ -30,11 +32,8 @@ async function read(userId: string, path: string) {
 
 const reader: Pick<
   RecruitmentAdapter,
-  "listReviewerApplications" | "getReviewerApplication"
+  "getReviewerApplication"
 > = {
-  async listReviewerApplications({ reviewerId }) {
-    return read(reviewerId, "");
-  },
   async getReviewerApplication({ reviewerId, applicationId }) {
     return read(reviewerId, "/" + encodeURIComponent(applicationId));
   },
@@ -50,6 +49,17 @@ export function DatabaseReviews({
   initialPostingId?: PostingId;
 }) {
   const { user, loading } = useUser();
+  const loadPage = useCallback(async (query: ReviewQueueQuery): Promise<ReviewQueuePage> => {
+    const params = new URLSearchParams({ page: String(query.page), sort: query.sort });
+    if (query.departmentId) params.set("department", query.departmentId);
+    if (query.postingId) params.set("posting", query.postingId);
+    if (query.stage) params.set("stage", query.stage);
+    if (query.search) params.set("search", query.search);
+    if (query.program) params.set("program", query.program);
+    if (query.hasResume) params.set("hasResume", "true");
+    for (const year of query.years) params.append("year", year);
+    return read(userId, "?" + params.toString());
+  }, [userId]);
   if (loading) return <p role="status">Checking access…</p>;
   if (user?.id !== userId)
     return <p role="alert">Account changed. Reload to check access.</p>;
@@ -58,7 +68,7 @@ export function DatabaseReviews({
     <ApplicantProfileClient adapter={reader} reviewerId={reviewerId} />
   ) : (
     <ApplicantsPageClient
-      adapter={reader}
+      loadPage={loadPage}
       reviewerId={reviewerId}
       reviewers={[]}
       initialPostingId={initialPostingId}

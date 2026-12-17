@@ -11,8 +11,10 @@ import {
 } from "@/features/recruitment/types";
 import {
   readGrantedApplications,
+  readGrantedReviewPage,
   submitRecruitmentApplication,
 } from "@/shared/lib/server";
+import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/types/review-queue";
 import { checkDatabaseError } from "./candidate-posting-data";
 import { question } from "./data-schema";
 
@@ -176,4 +178,39 @@ export async function grantedApplications(
   const { data, error } = await readGrantedApplications(departmentIds, filter);
   checkDatabaseError(error);
   return z.array(rowSchema).parse(data).map(reviewerView);
+}
+
+const queuePage = z.object({
+  rows: z.array(rowSchema),
+  postings: z.array(z.object({ id: z.string().uuid(), title: z.string(),
+    department: z.object({ id: z.string().uuid(), name: z.string() }),
+  })),
+  total: z.number().int().nonnegative(),
+  interview: z.number().int().nonnegative(),
+  accepted: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pages: z.number().int().positive(),
+});
+
+export async function grantedReviewPage(
+  departmentIds: string[],
+  { page, sort, ...filters }: ReviewQueueQuery,
+): Promise<ReviewQueuePage> {
+  const { data, error } = await readGrantedReviewPage({
+    department_ids: departmentIds,
+    filters,
+    page_number: page,
+    oldest_first: sort === "oldest",
+  });
+  checkDatabaseError(error);
+  const { rows, postings, ...counts } = queuePage.parse(data);
+  return {
+    ...counts,
+    rows: rows.map(reviewerView),
+    postings: postings.map(({ id, title, department }) => ({
+      id: recruitmentId("posting", id),
+      title,
+      department: { ...department, id: recruitmentId("department", department.id) },
+    })),
+  };
 }

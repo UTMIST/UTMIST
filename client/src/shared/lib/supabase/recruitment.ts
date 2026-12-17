@@ -29,6 +29,10 @@ type PostingDatabase = {
         };
         Returns: unknown;
       };
+      recruitment_review_page: {
+        Args: { department_ids: string[]; filters: object; page_number: number; oldest_first: boolean };
+        Returns: unknown;
+      };
       recruitment_resume: {
         Args: { department_ids: string[]; application_id: string };
         Returns: string | null;
@@ -131,4 +135,8 @@ export async function readGrantedResume(
     department_ids: departmentIds,
     application_id: applicationId,
   });
+}
+
+export async function readGrantedReviewPage(input: PostingDatabase["public"]["Functions"]["recruitment_review_page"]["Args"]) {
+  return createMistyServerClient<PostingDatabase>().rpc("recruitment_review_page", input);
 }

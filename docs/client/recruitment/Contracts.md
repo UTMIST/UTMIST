@@ -216,7 +216,9 @@ psql -X -d recruitment_test -f client/tests/postgres/recruitment_profiles_and_po
 ## Applications and attachments
 
 Apply the [application migration](../../../client/supabase/migrations/20261217010000_recruitment_applications.sql)
-after the profile, posting and co-op year migrations. Use synthetic data in
+after the profile, posting and co-op year migrations, then apply the
+[review queue migration](../../../client/supabase/migrations/20261217020000_recruitment_review_queue.sql).
+Use synthetic data in
 a protected Preview. All routes below require MISTMatch and private,
 uncached responses.
 
@@ -224,10 +226,10 @@ uncached responses.
 | --- | --- |
 | `POST /applications` | Same-origin multipart form with JSON `application` and optional PDF `resume`. The server verifies the candidate, requires `X-Expected-User-Id` to match and validates the answers. |
 | `GET /applications?posting=<id>` | Returns only the signed-in candidate’s receipt or null. The same account header is required. |
-| `GET /reviews` | Department-scoped list with résumé presence and no answers, phone, notes or file contents. |
+| `GET /reviews` | Department-scoped queue, filtered and sorted on the server in pages of up to 25. Responses include matching counts and omit answers, phone, notes and file contents. |
 | `GET /reviews/[id]` | Department-scoped snapshot with answers and existing internal note. |
 | `GET /reviews/[id]/resume` | Same department check, attachment only. A missing or inaccessible file returns 404. |
-| `POST /reviews/export` | Same-origin array of application IDs. Requeries the authorized list with the selected IDs, quotes CSV fields and neutralizes spreadsheet formulas. |
+| `POST /reviews/export` | Same-origin array of up to 25 visible application IDs. Requeries the selected IDs within current grants, quotes CSV fields and neutralizes spreadsheet formulas. |
 
 The submission RPC locks the position against edits, checks the publication
 window and compares the displayed profile and role with stored values.

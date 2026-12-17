@@ -422,13 +422,18 @@ it("rejects ordinary members on every reviewer surface including direct download
 it("scopes detail, download, list and CSV to fresh grants and neutralizes spreadsheet formulas",async()=>{
   const read = request("GET");
   jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[id]});
-  http.mockResolvedValueOnce(Response.json([{...row,answers:[],note:null}]))
+  http.mockResolvedValueOnce(Response.json({
+    rows:[{...row,answers:[],note:null}], postings:[], total:26, interview:0, accepted:0, page:2, pages:2,
+  }))
     .mockResolvedValueOnce(Response.json([row]))
     .mockResolvedValueOnce(Response.json(Buffer.from("pdf").toString("base64")))
     .mockResolvedValueOnce(Response.json([row]));
-  const list=await listReviews(read);
+  const queue = new Request("https://example.org?search=Jordan&year=pey&hasResume=true&page=2&sort=newest");
+  const list=await listReviews(queue);
   expect(list.headers.get("Cache-Control")).toContain("no-store");
-  expect(await list.text()).not.toMatch(/private response|SUM/);
+  const page = await list.json();
+  expect(page).toMatchObject({ total:26, page:2, pages:2, rows:[{application:{answers:[]}}] });
+  expect(JSON.stringify(page)).not.toMatch(/private response|SUM/);
   expect(await (await readReview(read,ctx)).json()).toMatchObject({application:{answers},internalNote:row.note});
   const file=await readResume(read,ctx);
   expect(file.headers.get("Content-Disposition")).toMatch(/attachment/);
@@ -440,10 +445,11 @@ it("scopes detail, download, list and CSV to fresh grants and neutralizes spread
   expect(text).not.toContain("private response");
   expect(text.trim().split("\r\n")).toHaveLength(2);
   expect(http.mock.calls.map(([,init])=>JSON.parse(init.body))).toEqual([
-    {department_ids:[id]}, {department_ids:[id],application_id:id},
+    {department_ids:[id],filters:{search:"Jordan",program:"",years:["pey"],hasResume:true},page_number:2,oldest_first:false},
+    {department_ids:[id],application_id:id},
     {department_ids:[id],application_id:id}, {department_ids:[id],export_ids:[other,id]},
   ]);
-  expect(http.mock.calls[0][0]).toEqual(http.mock.calls[3][0]);
+  expect(String(http.mock.calls[0][0])).toContain("/rpc/recruitment_review_page");
   jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[other]});
   http.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json(null));
   expect((await readReview(read,ctx)).status).toBe(404);

@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { YEAR_OPTIONS, YEAR_LABELS, normalizedYear } from "./candidate/candidate-form-utils";
-import { Input, NativeSelect } from "@/shared/ui";
+import { YEAR_OPTIONS, YEAR_LABELS, memberYear, normalizedYear } from "./candidate/candidate-form-utils";
+import { Input, NativeSelect, PillButton } from "@/shared/ui";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
@@ -13,6 +13,7 @@ import {
   type ReviewerId,
   type ReviewerProfile,
 } from "@/features/recruitment/types";
+import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/types/review-queue";
 import { ExportApplications } from "./reviewer/ExportApplications";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
 import {
@@ -45,6 +46,7 @@ const control =
 
 export interface ApplicantsPageClientProps {
   adapter?: Pick<RecruitmentAdapter, "listReviewerApplications"> & Partial<Pick<RecruitmentAdapter, "transitionApplication">>;
+  loadPage?: (query: ReviewQueueQuery) => Promise<ReviewQueuePage>;
   reviewerId?: ReviewerId;
   initialReviewerId?: ReviewerId;
   initialPostingId?: PostingId;
@@ -54,6 +56,7 @@ export interface ApplicantsPageClientProps {
 
 export default function ApplicantsPageClient({
   adapter,
+  loadPage,
   reviewerId,
   initialReviewerId,
   initialPostingId,
@@ -61,12 +64,11 @@ export default function ApplicantsPageClient({
   reviewers = recruitmentReviewers,
 }: ApplicantsPageClientProps) {
   const resolvedAdapter = useMemo(
-    () => adapter ?? getDefaultReviewerFixtureAdapter(),
-    [adapter],
+    () => loadPage ? null : adapter ?? getDefaultReviewerFixtureAdapter(),
+    [adapter, loadPage],
   );
 
-  // The live adapter currently exposes only the two read methods.
-  const live = !resolvedAdapter.transitionApplication;
+  const live = Boolean(loadPage);
   const [activeReviewerId, setActiveReviewerId] = useState<ReviewerId>(
     reviewerId ??
       initialReviewerId ??
@@ -79,7 +81,10 @@ export default function ApplicantsPageClient({
   }));
   const [filters, setFilters] = useState(draft);
   const [oldestFirst, setOldestFirst] = useState(true);
+  const serverSort = live && !oldestFirst ? "newest" : "oldest";
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageInfo, setPageInfo] = useState<Omit<ReviewQueuePage, "rows" | "postings"> | null>(null);
 
   const [results, setResults] = useState<readonly ReviewerApplicationView[]>(
     [],
@@ -105,30 +110,42 @@ export default function ApplicantsPageClient({
 
     async function loadApplications() {
       try {
-        const all = await resolvedAdapter.listReviewerApplications(live ? { reviewerId: activeReviewerId } : {
+        if (loadPage) {
+          const years = filters.years.map((year) => memberYear(year).toLowerCase());
+          if (years.includes("4")) years.push("5+");
+          const result = await loadPage({
+            departmentId: filters.department === "all" ? undefined : filters.department,
+            postingId: filters.posting === "all" ? undefined : filters.posting,
+            stage: filters.stage === "all" ? undefined : filters.stage,
+            search: filters.search.trim(),
+            program: filters.program.trim(),
+            years,
+            hasResume: filters.hasResume,
+            page,
+            sort: serverSort,
+          });
+          if (!active) return;
+          const { rows, postings, ...info } = result;
+          setResults(rows);
+          setPageInfo(info);
+          setLiveDepartments(new Map(postings.map(({department}) => [department.id, department.name])));
+          setKnownPostings(postings.map(({ id, title, department }) => ({ id, title, departmentId: department.id })));
+          setLoadError(null);
+          return;
+        }
+        if (!resolvedAdapter) return;
+        const all = await resolvedAdapter.listReviewerApplications({
           reviewerId: activeReviewerId,
-          departmentId:
-            filters.department === "all" ? undefined : filters.department,
+          departmentId: filters.department === "all" ? undefined : filters.department,
           search: filters.search.trim() || undefined,
           stages: filters.stage === "all" ? undefined : [filters.stage],
           postingId: filters.posting === "all" ? undefined : filters.posting,
         });
-
-        if (!active) {
-          return;
-        }
-        const search = filters.search.trim().toLowerCase();
-        const results = live ? all.filter(({candidate, posting, application}) =>
-          (filters.department === "all" || posting.department.id === filters.department) &&
-          (filters.posting === "all" || posting.id === filters.posting) &&
-          (filters.stage === "all" || application.stage === filters.stage) &&
-          [candidate.name, candidate.email, posting.title].some(value => value.toLowerCase().includes(search))
-        ) : all;
-        if (live) setLiveDepartments(new Map(all.map(({posting}) => [posting.department.id, posting.department.name])));
+        if (!active) return;
         const scopedPostings = adapter ? [] : getDefaultReviewerFixtureAdapter().listReviewerPostings(activeReviewerId);
-        setResults(results);
+        setResults(all);
         setKnownPostings((prev) => {
-          const byId = new Map((live ? [] : prev).map((posting) => [posting.id, posting]));
+          const byId = new Map(prev.map((posting) => [posting.id, posting]));
           for (const { posting } of [...scopedPostings, ...all]) {
             byId.set(posting.id, {
               id: posting.id,
@@ -146,6 +163,7 @@ export default function ApplicantsPageClient({
         setResults([]);
         setKnownPostings([]);
         setLiveDepartments(new Map());
+        setPageInfo(null);
         setLoadError(describeReviewerError(error).message);
       } finally {
         if (active) {
@@ -159,7 +177,7 @@ export default function ApplicantsPageClient({
     return () => {
       active = false;
     };
-  }, [adapter, resolvedAdapter, activeReviewerId, filters, reloadNonce, live]);
+  }, [adapter, resolvedAdapter, activeReviewerId, filters, reloadNonce, loadPage, page, serverSort]);
 
   const hasActiveFilters = Boolean(
     filters.search.trim() ||
@@ -171,6 +189,7 @@ export default function ApplicantsPageClient({
     filters.department !== "all",
   );
   const applications = useMemo(() => {
+    if (live) return results;
     const program = filters.program.trim().toLowerCase();
     return results
       .filter(
@@ -189,7 +208,7 @@ export default function ApplicantsPageClient({
           (Date.parse(a.application.submittedAt) -
             Date.parse(b.application.submittedAt)),
       );
-  }, [results, filters, oldestFirst]);
+  }, [results, filters, oldestFirst, live]);
 
   const handleReviewerChange = (nextReviewerId: string) => {
     const nextReviewer = reviewers.find(({ id }) => id === nextReviewerId);
@@ -206,6 +225,7 @@ export default function ApplicantsPageClient({
   const applyFilters = (next: typeof emptyFilters) => {
     if (next === filters && !loadError) return;
     setFilters(next);
+    setPage(1);
     handleRetry();
   };
   const handleResetFilters = () => {
@@ -222,18 +242,18 @@ export default function ApplicantsPageClient({
   const metrics = [
     {
       label: hasActiveFilters ? "Matching applications" : "Total applications",
-      value: applications.length,
+      value: pageInfo?.total ?? applications.length,
     },
     {
       label: "Interview",
-      value: applications.filter(({ application }) =>
+      value: pageInfo?.interview ?? applications.filter(({ application }) =>
         application.stage === ApplicationStage.InterviewScheduled ||
         application.stage === ApplicationStage.Interviewed,
       ).length,
     },
     {
       label: "Accepted",
-      value: applications.filter(({ application }) => application.stage === ApplicationStage.Accepted).length,
+      value: pageInfo?.accepted ?? applications.filter(({ application }) => application.stage === ApplicationStage.Accepted).length,
     },
   ].map(({ label, value }) => ({ label, value: isLoading || loadError ? "—" : value }));
 
@@ -435,7 +455,13 @@ export default function ApplicantsPageClient({
         <NativeSelect
           aria-label="Sort by submission date"
           value={oldestFirst ? "oldest" : "newest"}
-          onChange={(e) => setOldestFirst(e.target.value === "oldest")}
+          onChange={(e) => {
+            setOldestFirst(e.target.value === "oldest");
+            if (live) {
+              setPage(1);
+              setIsLoading(true);
+            }
+          }}
           className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
         >
           <option value="oldest">Oldest first</option>
@@ -498,12 +524,25 @@ export default function ApplicantsPageClient({
               key={stage}
               stage={stage}
               rows={stageApplications}
-              adapter={resolvedAdapter}
+              adapter={resolvedAdapter ?? {}}
               reviewerId={activeReviewerId}
               onChanged={handleRetry}
             />
           );
         })
+      )}
+      {!isLoading && !loadError && pageInfo && pageInfo.pages > 1 && (
+        <nav aria-label="Application pages" className="flex flex-wrap items-center justify-center gap-4">
+          <PillButton compact type="button" disabled={pageInfo.page === 1}
+            onClick={() => { setPage(pageInfo.page - 1); setIsLoading(true); }}>
+            Previous page
+          </PillButton>
+          <span role="status">Page {pageInfo.page} of {pageInfo.pages}</span>
+          <PillButton compact type="button" disabled={pageInfo.page === pageInfo.pages}
+            onClick={() => { setPage(pageInfo.page + 1); setIsLoading(true); }}>
+            Next page
+          </PillButton>
+        </nav>
       )}
     </ReviewerWorkspace>
   );

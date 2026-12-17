@@ -5,9 +5,11 @@ import {
   isWebsiteOrigin,
   readGrantedResume,
 } from "@/shared/lib/server";
-import { grantedApplications } from "@/features/recruitment/adapters/application-data";
+import { grantedApplications, grantedReviewPage } from "@/features/recruitment/adapters/application-data";
 import { checkDatabaseError } from "@/features/recruitment/adapters/candidate-posting-data";
 import { APPLICATION_STAGE_LABELS } from "@/features/recruitment/components/reviewer/reviewer-utils";
+import { ApplicationStage } from "@/features/recruitment/types";
+import { REVIEW_PAGE_SIZE } from "@/features/recruitment/types/review-queue";
 import {
   readRecruitmentJson,
   recruitmentFailure,
@@ -38,10 +40,35 @@ async function reviewRequest(
   }
 }
 
+const queueQuery = z.object({
+  departmentId: z.string().uuid().optional(),
+  postingId: z.string().uuid().optional(),
+  stage: z.nativeEnum(ApplicationStage).optional(),
+  search: z.string().trim(),
+  program: z.string().trim(),
+  years: z.array(z.enum(["1", "2", "3", "4", "5+", "pey", "masters", "phd"])).max(8),
+  hasResume: z.enum(["true", "false"]).transform((value) => value === "true"),
+  page: z.coerce.number().int().min(1).max(2147483647),
+  sort: z.enum(["oldest", "newest"]),
+});
+
 export function listReviews(request: Request) {
-  return reviewRequest(request, async (departments) =>
-    recruitmentJson(await grantedApplications(departments)),
-  );
+  return reviewRequest(request, async (departments) => {
+    const params = new URL(request.url).searchParams;
+    const query = queueQuery.safeParse({
+      departmentId: params.get("department") ?? undefined,
+      postingId: params.get("posting") ?? undefined,
+      stage: params.get("stage") ?? undefined,
+      search: params.get("search") ?? "",
+      program: params.get("program") ?? "",
+      years: params.getAll("year"),
+      hasResume: params.get("hasResume") ?? "false",
+      page: params.get("page") ?? 1,
+      sort: params.get("sort") ?? "oldest",
+    });
+    if (!query.success) return recruitmentJson({ error: "Invalid review filters." }, 400);
+    return recruitmentJson(await grantedReviewPage(departments, query.data));
+  });
 }
 
 export function readReview(request: Request, context: Context) {
@@ -95,6 +122,7 @@ export function exportReviews(request: Request) {
     const selected = z
       .array(z.string().uuid())
       .min(1)
+      .max(REVIEW_PAGE_SIZE)
       .safeParse(await readRecruitmentJson(request));
     if (!selected.success)
       return recruitmentJson({ error: "Select applications." }, 400);

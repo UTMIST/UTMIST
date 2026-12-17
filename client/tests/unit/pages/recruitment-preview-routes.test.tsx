@@ -48,11 +48,12 @@ it.each(pages)("hides the reviewer preview when the flag is off for %p", async (
 
 it("binds list and detail to the signed-in account regardless of reviewer query parameters", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
-  const props = { searchParams: Promise.resolve({ reviewer, posting: "workshop-developer" }) };
+  const posting = "00000000-0000-4000-8000-000000000101";
+  const props = { searchParams: Promise.resolve({ reviewer, posting }) };
 
   expect((await ApplicantsPage(props)).props).toMatchObject({
     userId: "member",
-    initialPostingId: "workshop-developer",
+    initialPostingId: posting,
   });
   expect((await ApplicantProfilePage()).props).toMatchObject({ userId: "member", detail: true });
 });

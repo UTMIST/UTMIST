@@ -27,14 +27,15 @@ clears loaded data. Failed requests never load sample records.
 
 - `ApplicantsPageClient` loads the granted queue. Filter by department,
   posting, stage, candidate name or email, program, year and résumé presence.
-  Select **Apply filters** before exporting. The position count links to
-  the corresponding filtered queue.
+  Select **Apply filters** to load the first page of results. The server
+  returns up to 25 applications per page and counts across all matches.
+  The position count links to the corresponding filtered queue.
 - `ReviewerTable` groups applications by stage. Each group sorts by submission
   time, oldest first by default. The live list shows read-only status.
 - `ApplicantProfileClient` and `ReviewerDetailPanel` open the saved profile,
   posting, answers, résumé and any existing internal note. Downloading the
   PDF requires a fresh department check. It has no public file URL.
-- `ExportApplications` sends the displayed IDs in visible order. The server
+- `ExportApplications` sends the current page’s IDs in visible order. The server
   rechecks access and exports the intersection of the requested IDs and
   authorized rows. The CSV includes name, email, department, position, UTC
   submission time, résumé presence, status and internal notes. It excludes
