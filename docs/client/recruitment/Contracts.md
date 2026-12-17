@@ -203,9 +203,10 @@ department and question changes return 409 to preserve reviewer access and
 historical answers.
 
 Deploy the [Misty grant service](../auth/Misty.md#staff-permissions) and
-provision the matching keys first. Back up the target before applying the
-migration. Review dependencies and coordinate the website rollout because
-older versions rely on the removed column. No grants are copied automatically.
+provision the matching keys first. Back up the target and complete the
+[analytics cutover checks](../auth/Misty.md#analytics-cutover) before applying
+the migration. Older versions rely on the removed column. No grants are
+copied automatically.
 
 Run the database regression against a fresh disposable PostgreSQL 15+ database
 as its local administrator. It creates a synthetic baseline, applies the

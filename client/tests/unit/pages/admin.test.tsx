@@ -8,9 +8,9 @@ jest.mock('next/navigation', () => ({
   redirect: (path: string) => mockRedirect(path),
 }));
 
-const mockCms = jest.fn();
+const mockAnalytics = jest.fn();
 jest.mock('@/shared/lib/auth/misty-membership', () => ({
-  getMistyCmsAccess: () => mockCms(),
+  getMistyAnalyticsAccess: () => mockAnalytics(),
 }));
 
 const mockGetUser = jest.fn();
@@ -49,7 +49,7 @@ import AdminPage from '@/app/(frontend)/admin/page';
 describe('Admin Page', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockCms.mockResolvedValue(null);
+    mockAnalytics.mockResolvedValue(null);
   });
 
   it('redirects to /auth when there is no logged-in user', async () => {
@@ -70,14 +70,14 @@ describe('Admin Page', () => {
     await expect(AdminPage()).rejects.toThrow('__REDIRECT__:/auth');
   });
 
-  it('renders the admin client and calendly form for admin users', async () => {
+  it('renders the admin client and Calendly form for analytics grantees', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
     mockSingle.mockResolvedValue({
       data: { id: 'u1', calendly: 'https://calendly.com/me' },
       error: null,
     });
 
-    mockCms.mockResolvedValue({ userId: (await mockGetUser()).data.user.id, roles: ['analytics'] });
+    mockAnalytics.mockResolvedValue({ userId: (await mockGetUser()).data.user.id });
     const node = await AdminPage();
     render(node);
 
@@ -96,7 +96,7 @@ describe('Admin Page', () => {
       error: null,
     });
 
-    mockCms.mockResolvedValue({ userId: (await mockGetUser()).data.user.id, roles: ['analytics'] });
+    mockAnalytics.mockResolvedValue({ userId: (await mockGetUser()).data.user.id });
     const node = await AdminPage();
     render(node);
 

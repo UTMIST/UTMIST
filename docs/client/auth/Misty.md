@@ -38,11 +38,33 @@ Only the stored link supplies the person ID. The server verifies the issuer and
 active status, then restricts postings and applications to `department_ids`.
 An empty list, failed lookup or mismatched identity denies access.
 
-The analytics dashboard and Umami API require `CMS-Access` and the explicit
-`analytics` role returned by Misty's CMS grant endpoint. Assign an owning team
-with `/cms-assign-team`, then use `/cms-access` to grant or revoke access.
-The analytics role gives no Payload collection rights. CMS editing and
-recruitment grants give no analytics access.
+The [analytics dashboard](../pages/Admin.md) and Umami API check for the
+explicit `analytics` role on every request. Misty returns it through the same
+`cms-access` endpoint as collection roles. The server verifies the linked
+account, issuer and active status. Neither website flag is required for an
+already linked analyst. Payload continues to require `CMS-Access` and a
+collection role. Analytics, recruitment and editing grants are independent.
+
+### Analytics cutover
+
+The [recruitment migration](../../../client/supabase/migrations/20261213000000_recruitment_profiles_and_postings.sql)
+drops `public.user.admin`. Leave that column in place while any deployment
+serving traffic still reads it. Repeat these checks in each environment.
+
+1. Verify the website link table, Misty issuer and gateway key with `cms:read`.
+   Assign the `analytics` role to its owning team with `/cms-assign-team` and
+   give each intended analyst an explicit grant with `/cms-access grant`.
+2. Have the analysts link their website accounts on `/profile` before the
+   release. If linking is disabled, use the approved `MISTMatch` rollout
+   for enrollment. This keeps Payload closed and the recruitment preview
+   hidden in production.
+3. Deploy the Misty-based guards before removing the column. With
+   `CMS-Access` off, verify that a linked analyst can sign in, open `/admin`
+   and load `/api/umami/overview`. Check that a member without the role gets
+   a 403 from the API and that `/cms` stays closed.
+4. If any check fails, stop before applying the recruitment migration.
+   Keep the old schema available for rollback. After dropping the column,
+   use a deployment that supports Misty analytics for any rollback.
 
 ## Configuration and rollout
 

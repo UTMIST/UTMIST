@@ -51,10 +51,13 @@ separate GitHub setting; follow the
 
 ## Access control
 
-Staff access comes from current Misty grants. Protect applicant data with
-`requireAdmin("review")` in a server component or `getAdminUser("review")`
-in a route handler. Restrict each query to the returned department IDs.
-Posting management and analytics require their own explicit grants.
+One current Misty Recruitment grant covers posting and review in its department.
+Protect applicant data with `requireAdmin("recruitment")` in a server component
+or `getAdminUser("recruitment")` in a route handler. Restrict each read and
+write to the granted department IDs. Positions uses `getPositionsAccess()`
+for its page and the same Recruitment guard for its API.
+Analytics requires a separate Misty grant. Use `requireAdmin("analytics")`
+for the dashboard and `getAdminUser("analytics")` for the API.
 Middleware only checks the session. Website profile fields never confer
 staff access. ([client/README.md](client/README.md#two-layers-of-protection))
 

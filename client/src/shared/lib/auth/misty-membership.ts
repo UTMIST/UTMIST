@@ -120,10 +120,10 @@ async function verifiedLink() {
   return { userId, personId: link.person_id, gateway };
 }
 
-/** Resolve current CMS grants from the verified website session and stored link. */
-export async function getMistyCmsAccess() {
+// Misty stores analytics and collection roles together. Only the CMS
+// entry point returns the full role list to its callers.
+async function readActiveMistyRoles() {
   try {
-    if (!(await evaluateFlag("CMS-Access"))) return null;
     const link = await verifiedLink();
     if (!link) return null;
     const { active, roles } = await link.gateway.cmsAccess(link.personId);
@@ -131,6 +131,18 @@ export async function getMistyCmsAccess() {
   } catch {
     return null;
   }
+}
+
+/** Only an enabled Payload deployment may use the collection grants. */
+export async function getMistyCmsAccess() {
+  if (!(await evaluateFlag("CMS-Access"))) return null;
+  return readActiveMistyRoles();
+}
+
+/** Analytics is available independently of the Payload rollout. */
+export async function getMistyAnalyticsAccess() {
+  const access = await readActiveMistyRoles();
+  return access?.roles.includes("analytics") ? { userId: access.userId } : null;
 }
 
 /** Keep failed verification distinct from a verified member with no department grants. */

@@ -251,7 +251,7 @@ jest.mock('@/shared/lib/supabase/server', () => ({
 }));
 
 jest.mock('@/shared/lib/auth/misty-membership', () => ({
-  getMistyCmsAccess: async () => ({ userId: 'u1', roles: ['analytics'] }),
+  getMistyAnalyticsAccess: async () => ({ userId: 'u1' }),
 }));
 
 // Keep the real guards and isolate them from unrelated server dependencies.

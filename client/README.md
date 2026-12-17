@@ -50,6 +50,11 @@ The `require` guards redirect to `/auth` on failure. `getAdminUser()` and
 on the page and explains missing access. Its API checks current grants
 independently for each department. The same role covers posting and review.
 
+Analytics requires an explicit Misty `analytics` grant even when the CMS is
+enabled. Linked analysts can use the dashboard with both website flags off.
+Complete the [analytics cutover checks](../docs/client/auth/Misty.md#analytics-cutover)
+before removing the legacy admin column.
+
 **Every staff surface exposing applicant data requires a current Recruitment role
 for the applicant's department.** Enforce the grant on the server before
 returning records, counts or attachments. Test signed-out and cross-department

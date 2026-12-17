@@ -7,12 +7,12 @@ jest.mock('next/navigation', () => ({
 }));
 
 const mockRecruitment = jest.fn();
-const mockCms = jest.fn();
+const mockAnalytics = jest.fn();
 const mockRecruitmentStatus = jest.fn();
 jest.mock('@/shared/lib/auth/misty-membership', () => ({
   getMistyRecruitmentAccess: () => mockRecruitment(),
   getMistyRecruitmentStatus: () => mockRecruitmentStatus(),
-  getMistyCmsAccess: () => mockCms(),
+  getMistyAnalyticsAccess: () => mockAnalytics(),
 }));
 
 const mockGetUser = jest.fn();
@@ -57,7 +57,7 @@ describe('auth guards', () => {
   it('denies a legacy admin without Misty grants, including the page guard', async () => {
     signedInAs({ id: 'u1', admin: true });
     mockRecruitment.mockResolvedValue(null);
-    mockCms.mockResolvedValue({ userId: 'u1', roles: ['careers'] });
+    mockAnalytics.mockResolvedValue(null);
     await expect(getAdminUser('recruitment')).resolves.toBeNull();
     await expect(getAdminUser('analytics')).resolves.toBeNull();
     await expect(requireAdmin('recruitment')).rejects.toThrow('__REDIRECT__:/auth');
@@ -66,10 +66,10 @@ describe('auth guards', () => {
   it('keeps department roles independent of analytics', async () => {
     signedInAs({ id: 'u1' });
     mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: ['a'] });
-    mockCms.mockResolvedValue({ userId: 'u1', roles: ['careers'] });
+    mockAnalytics.mockResolvedValue(null);
     await expect(requireAdmin('recruitment')).resolves.toMatchObject({ id: 'u1', departmentIds: ['a'] });
     await expect(getAdminUser('analytics')).resolves.toBeNull();
-    mockCms.mockResolvedValue({ userId: 'u1', roles: ['analytics'] });
+    mockAnalytics.mockResolvedValue({ userId: 'u1' });
     await expect(requireAdmin('analytics')).resolves.toMatchObject({ id: 'u1' });
     mockRecruitment.mockResolvedValue({ userId: 'u1', departmentIds: [] });
     await expect(getAdminUser('recruitment')).resolves.toBeNull();
@@ -78,7 +78,9 @@ describe('auth guards', () => {
   it('refuses grants from a different session', async () => {
     signedInAs({ id: 'u1' });
     mockRecruitment.mockResolvedValue({ userId: 'u2', departmentIds: ['a'] });
+    mockAnalytics.mockResolvedValue({ userId: 'u2' });
     await expect(getAdminUser('recruitment')).resolves.toBeNull();
+    await expect(getAdminUser('analytics')).resolves.toBeNull();
   });
 
   it('accepts a Recruitment role for Positions only for the verified profile', async () => {

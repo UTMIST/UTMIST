@@ -1,6 +1,6 @@
 import { PROFILE_COLUMNS, type UserProfile } from "@/shared/lib/auth/types";
 import {
-  getMistyCmsAccess,
+  getMistyAnalyticsAccess,
   getMistyRecruitmentAccess,
   getMistyRecruitmentStatus,
 } from "./misty-membership";
@@ -45,7 +45,7 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
 type StaffPermission = "recruitment" | "analytics";
 type StaffAccess = { id: string; calendly?: string; departmentIds: string[] };
 
-/** Each Recruitment role covers posting and review. Analytics has its own CMS role. */
+/** Each Recruitment role covers posting and review. Analytics has its own Misty role. */
 export async function getAdminUser(
   permission: StaffPermission,
 ): Promise<StaffAccess | null> {
@@ -53,8 +53,8 @@ export async function getAdminUser(
   if (!profile) return null;
   const { id, calendly } = profile;
   if (permission === "analytics") {
-    const access = await getMistyCmsAccess();
-    return access?.userId === id && access.roles.includes("analytics")
+    const access = await getMistyAnalyticsAccess();
+    return access?.userId === id
       ? { id, calendly, departmentIds: [] }
       : null;
   }
