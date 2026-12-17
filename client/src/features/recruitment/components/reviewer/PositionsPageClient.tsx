@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
@@ -59,7 +60,8 @@ interface CreatePosition {
   title: string;
   summary: string;
   description: string;
-  applicationUrl: string;
+  applicationUrl: string | null;
+  questions?: { id: string; prompt: string; required: boolean }[];
   closesAt: string;
 }
 
@@ -154,7 +156,12 @@ export function PositionsWorkspace({
       title: String(fields.get("title")),
       description: String(fields.get("description")),
       summary: String(fields.get("summary")),
-      applicationUrl: String(fields.get("applicationUrl")),
+      ...(fields.has("external") ? { applicationUrl: String(fields.get("applicationUrl")) } : {
+        applicationUrl: null,
+        questions: fields.getAll("prompt").map((prompt, index) => ({
+          id: crypto.randomUUID(), prompt: String(prompt), required: fields.has("required-" + index),
+        })),
+      }),
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
     }), () => {
       setShowCreate(false);
@@ -280,10 +287,7 @@ export function PositionsWorkspace({
                 Summary
                 <Input name="summary" required className={positionInput} />
               </label>
-              <label className={positionLabel}>
-                Application URL
-                <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
-              </label>
+              <ApplicationFields />
               <label className={positionLabel + " sm:col-span-2"}>
                 Description
                 <Textarea name="description" required rows={3}
@@ -337,7 +341,12 @@ export function PositionsWorkspace({
                           <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
                           <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                         </td>
-                        <td className="leading-5 text-secondary tabular-nums">{applicantCount ?? "—"}</td>
+                        <td className="leading-5 text-secondary tabular-nums">
+                          {applicantCount ? (
+                            <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.id)}
+                              aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
+                          ) : applicantCount ?? "—"}
+                        </td>
                         <td>
                           <button type="button" role="switch" disabled={statusLocked} aria-busy={saving || undefined} aria-checked={open} aria-label={"Applications open for " + posting.title}
                             ref={(element) => {
@@ -393,5 +402,51 @@ export function PositionsWorkspace({
         })}
       </LayoutGroup>
     </ReviewerWorkspace>
+  );
+}
+
+function ApplicationFields() {
+  const [external, setExternal] = useState(false);
+  const [questions, setQuestions] = useState<number[]>([]);
+  const nextId = useRef(0);
+  return (
+    <>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" name="external" checked={external}
+          className="size-4 accent-[var(--recruitment-blue)]"
+          onChange={event => setExternal(event.target.checked)} />
+        Use an external application form
+      </label>
+      <fieldset hidden={!external} disabled={!external} className="sm:col-span-2">
+        <label className={positionLabel}>
+          Application URL
+          <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
+        </label>
+      </fieldset>
+      <fieldset hidden={external} disabled={external} className="space-y-3 sm:col-span-2">
+        <legend className="font-medium">Apply on UTMIST</legend>
+        <p className="text-sm">Candidates share their saved profile and can attach a résumé.</p>
+        {questions.map((id, index) => (
+          <div key={id} className="space-y-2">
+            <label className={positionLabel}>
+              Question {index + 1}
+              <Input name="prompt" required maxLength={500} className={positionInput} />
+            </label>
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name={"required-" + index} defaultChecked
+                  className="size-4 accent-[var(--recruitment-blue)]" /> Required
+              </label>
+              <button type="button" className="ui-focus text-secondary underline"
+                onClick={() => setQuestions(questions.filter(value => value !== id))}>
+                Remove question {index + 1}
+              </button>
+            </div>
+          </div>
+        ))}
+        <PillButton compact type="button" disabled={questions.length >= 20}
+          onClick={() => setQuestions([...questions, nextId.current++])}>Add question</PillButton>
+      </fieldset>
+    </>
   );
 }

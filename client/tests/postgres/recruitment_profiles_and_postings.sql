@@ -29,7 +29,11 @@ create table public."Jobs" (
   id uuid primary key default gen_random_uuid(), job_title text not null,
   created_at timestamptz default now(), description text not null, questions jsonb
 );
-create table public."Applicants" ("jobID" uuid references public."Jobs"(id));
+create table public."Applicants" (
+  "jobID" uuid not null references public."Jobs"(id), id uuid primary key default gen_random_uuid(),
+  "userID" uuid not null references public."user"(id), created_at timestamptz not null default now(),
+  answers jsonb, notes text, acceptance_status text, interview_status text not null default 'PENDING'
+);
 grant all on public."user", public."Jobs" to anon, authenticated;
 alter table public."user" enable row level security;
 create policy "Users can view own record" on public."user" for select using (auth.uid() = id);
@@ -52,10 +56,12 @@ insert into public."user" (id, name, admin) values
 insert into public.department_page values ('00000000-0000-4000-8000-000000000003','Academics');
 insert into public."Jobs" (id, job_title, description, questions) values
   ('00000000-0000-4000-8000-000000000004','Researcher','Research role','{"legacy":"question"}');
-insert into public."Applicants" values ('00000000-0000-4000-8000-000000000004');
+insert into public."Applicants" ("jobID","userID")
+  values ('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001');
 
 \ir ../../supabase/migrations/20261213000000_recruitment_profiles_and_postings.sql
 \ir ../../supabase/migrations/20261217000000_allow_pey_study_year.sql
+\ir ../../supabase/migrations/20261217010000_recruitment_applications.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -234,4 +240,5 @@ end $$;
 set local role anon;
 select pg_temp.expect(not exists(select from public.open_recruitment_postings where title = 'Database role'),
   'closed job vanishes from public listings');
+\ir recruitment_applications.sql
 rollback;

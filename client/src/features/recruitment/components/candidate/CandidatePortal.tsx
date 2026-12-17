@@ -22,7 +22,7 @@ const deadline = new Intl.DateTimeFormat("en-CA", {
   timeZoneName: "short",
 });
 
-function OpenRoles({ postingId }: { postingId?: string }) {
+function useOpenRoles(postingId?: string) {
   const [roles, setRoles] = useState<Posting[] | "error">();
   const [attempt, setAttempt] = useState(0);
 
@@ -69,10 +69,26 @@ function OpenRoles({ postingId }: { postingId?: string }) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [attempt]);
+  }, [attempt, postingId]);
 
-  const selected =
-    Array.isArray(roles) && roles.find((role) => role.id === postingId);
+  return {
+    roles,
+    retry: () => {
+      setRoles(undefined);
+      setAttempt((value) => value + 1);
+    },
+  };
+}
+
+function OpenRoles({
+  roles,
+  selected,
+  postingId,
+  retry,
+}: ReturnType<typeof useOpenRoles> & {
+  selected?: Posting;
+  postingId?: string;
+}) {
   if (selected) {
     const link = postingPatch.safeParse({
       applicationUrl: selected.applicationUrl,
@@ -88,7 +104,9 @@ function OpenRoles({ postingId }: { postingId?: string }) {
             {deadline.format(new Date(selected.closesAt))}
           </p>
           <div className="flex flex-wrap items-center gap-5">
-            {link.success && link.data.applicationUrl ? (
+            {selected.applicationUrl === null ? (
+              <PillLink href="#profile-title">Apply on UTMIST</PillLink>
+            ) : link.success && link.data.applicationUrl ? (
               <PillLink href={link.data.applicationUrl} target="_blank">
                 Open application
               </PillLink>
@@ -124,13 +142,7 @@ function OpenRoles({ postingId }: { postingId?: string }) {
       ) : roles === "error" ? (
         <>
           <p role="alert">We couldn’t load the open roles.</p>
-          <PillButton
-            type="button"
-            onClick={() => {
-              setRoles(undefined);
-              setAttempt((value) => value + 1);
-            }}
-          >
+          <PillButton type="button" onClick={retry}>
             Retry roles
           </PillButton>
         </>
@@ -142,7 +154,7 @@ function OpenRoles({ postingId }: { postingId?: string }) {
           {roles.length ? (
             <nav aria-label="Open roles">
               <p className="ui-section-copy pb-3">
-                Choose a role to see the details and application link.
+                Choose a role to see the details and how to apply.
               </p>
               <ul className="divide-y divide-[var(--recruitment-rule)]">
                 {roles.map((role) => (
@@ -177,6 +189,11 @@ function OpenRoles({ postingId }: { postingId?: string }) {
 
 export function CandidatePortal({ postingId }: { postingId?: string }) {
   const { user, loading } = useUser();
+  const catalog = useOpenRoles(postingId);
+  const selected = Array.isArray(catalog.roles)
+    ? catalog.roles.find((role) => role.id === postingId)
+    : undefined;
+  const native = selected?.applicationUrl === null ? selected : undefined;
   return (
     <main
       style={recruitmentTheme}
@@ -185,7 +202,7 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
     >
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_306px] md:gap-x-12 lg:gap-x-20">
         <div className="min-w-0 space-y-6 wrap-anywhere">
-          <OpenRoles key={postingId} postingId={postingId} />
+          <OpenRoles {...catalog} postingId={postingId} selected={selected} />
         </div>
         <div className="flex min-w-0 justify-center">
           <MistyDeck />
@@ -193,17 +210,27 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
       </div>
       <section
         aria-labelledby="profile-title"
-        className="space-y-8 rounded-[22px] bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
+        className="space-y-8 rounded-[22px] [&_#profile-title]:scroll-mt-32 bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
       >
         <SectionIntro
           headingId="profile-title"
           title="Candidate profile"
-          description="Save your details to your UTMIST account here. To apply, open the role’s application form and submit it there."
+          description={
+            native
+              ? "Review your saved details below. Submit your application at the end of this page."
+              : selected
+                ? "Save your details for future roles on UTMIST. This position uses a separate application form."
+                : "Save your details once, then choose an open role to apply."
+          }
         />
         {loading ? (
           <p role="status">Loading profile…</p>
         ) : (
-          <CandidateProfileEditor key={user?.id} userId={user?.id} />
+          <CandidateProfileEditor
+            key={user?.id}
+            userId={user?.id}
+            posting={native}
+          />
         )}
       </section>
     </main>

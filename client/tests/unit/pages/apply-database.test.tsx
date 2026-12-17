@@ -276,3 +276,42 @@ it("drops a previous account’s in-flight save when the session changes", async
   await screen.findByRole("button", { name: /reload profile/i });
   expect(screen.queryByDisplayValue(candidate.name)).not.toBeInTheDocument();
 });
+
+it("submits saved fields and answers once, preserving the draft through a failed write", async () => {
+  const native = { ...role, applicationUrl: null };
+  postings.mockResolvedValue(response([native]));
+  const existing = global.fetch;
+  const submit = jest.fn()
+    .mockResolvedValueOnce(response({ error: "private failure" }, 503))
+    .mockResolvedValueOnce(response({ id: "receipt", submittedAt: "2026-12-17T10:00:00Z" }));
+  global.fetch = jest.fn((path, init) => {
+    if (String(path).startsWith("/api/recruitment/applications"))
+      return init?.method === "POST" ? submit(init) : Promise.resolve(response(null));
+    return existing(path, init);
+  });
+  render(await page(role.id));
+  const button = await screen.findByRole("button", { name: "Submit application" });
+  const name = screen.getByDisplayValue(candidate.name);
+  fireEvent.change(name, { target: { value: "Unsaved name" } });
+  expect(button).toBeDisabled();
+  fireEvent.change(name, { target: { value: candidate.name } });
+  const answer = screen.getByRole("textbox", { name: /why research/i });
+  fireEvent.change(answer, { target: { value: "My answer" } });
+  fireEvent.click(button);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
+  expect(answer).toHaveValue("My answer");
+  expect(screen.queryByText("Application received")).toBeNull();
+  fireEvent.click(button);
+  await screen.findByText("Application received");
+  expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+  const init = submit.mock.calls[1][0];
+  expect(init.headers["X-Expected-User-Id"]).toBe(candidate.id);
+  const body = JSON.parse(init.body.get("application"));
+  expect(body.profile).toEqual({
+    id: candidate.id, name: candidate.name, phone: candidate.phone, year: candidate.year,
+    email: candidate.email, education: {school: "Example University", fieldOfStudy: "Statistics", graduationYear: "2028"},
+  });
+  expect(body.answers).toEqual([{questionId: "why", answer: "My answer"}]);
+  expect(body.posting).toEqual(native);
+  expect(init.body.has("resume")).toBe(false);
+});

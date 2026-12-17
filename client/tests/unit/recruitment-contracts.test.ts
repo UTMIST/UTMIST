@@ -405,7 +405,7 @@ describe("fixture recruitment adapter", () => {
     const listed = await adapter.listOpenPostings();
     expect(listed.map((posting) => posting.id)).toContain(academicsPostingId);
     for (const posting of listed) {
-      expect(new URL(posting.applicationUrl).protocol).toBe("https:");
+      expect(new URL(posting.applicationUrl ?? "").protocol).toBe("https:");
       await expect(adapter.getPosting(posting.id)).resolves.toEqual(posting);
     }
 

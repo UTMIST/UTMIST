@@ -41,21 +41,20 @@ it.each(pages)("requires admin access before evaluating the flag for %p", async 
 it.each(pages)("hides the reviewer preview when the flag is off for %p", async (page) => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(false);
 
-  await expect(page({ searchParams: Promise.resolve({ reviewer }) })).rejects.toThrow("not found");
+  await expect(page({})).rejects.toThrow("not found");
   expect(requireAdmin).toHaveBeenCalledWith("recruitment");
   expect(getAdminUser).not.toHaveBeenCalled();
 });
 
-it("preserves the synthetic reviewer across list and detail when the flag is on", async () => {
+it("binds list and detail to the signed-in account regardless of reviewer query parameters", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
   const props = { searchParams: Promise.resolve({ reviewer, posting: "workshop-developer" }) };
 
   expect((await ApplicantsPage(props)).props).toMatchObject({
-    initialReviewerId: reviewer,
+    userId: "member",
     initialPostingId: "workshop-developer",
-    showReviewerSwitcher: true,
   });
-  expect((await ApplicantProfilePage(props)).props).toMatchObject({ reviewerId: reviewer });
+  expect((await ApplicantProfilePage()).props).toMatchObject({ userId: "member", detail: true });
 });
 
 it("checks the preview gate before attempting to resolve Positions grants", async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DatabasePositions } from "@/features/recruitment/components/reviewer/DatabasePositions";
 
 const mockSession = jest.fn();
@@ -71,6 +71,7 @@ it("sends only allowed creation fields and never resubmits a successful insert a
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
   const form = within(screen.getByRole("form", { name: "New position" }));
   expect(form.getAllByRole("option")).toHaveLength(2);
+  fireEvent.click(form.getByLabelText("Use an external application form"));
   const fields = {
     Title: "New role", Description: "Details", Summary: "Brief",
     "Application URL": "https://example.org/apply", "Close date (UTC)": "2027-02-01",
@@ -120,4 +121,25 @@ it("discards rows and drafts immediately on account changes and sign-out", async
   rerender(<DatabasePositions />);
   expect(screen.queryByRole("button", { name: "New position" })).not.toBeInTheDocument();
   expect(http).toHaveBeenCalledTimes(2);
+});
+
+it("creates a native position with the remaining prompts and their required flags", async () => {
+  render(<DatabasePositions />);
+  fireEvent.click(await screen.findByRole("button", { name: "New position" }));
+  const form = within(screen.getByRole("form", { name: "New position" }));
+  const fields = { Title: "New role", Description: "Details", Summary: "Brief", "Close date (UTC)": "2027-02-01" };
+  for (const [label, value] of Object.entries(fields))
+    fireEvent.change(form.getByLabelText(label), { target: { value } });
+  fireEvent.click(form.getByRole("button", { name: "Add question" }));
+  fireEvent.click(form.getByRole("button", { name: "Add question" }));
+  fireEvent.change(form.getByLabelText("Question 2"), { target: { value: "Portfolio?" } });
+  fireEvent.click(form.getAllByLabelText("Required")[1]);
+  fireEvent.click(form.getByRole("button", { name: "Remove question 1" }));
+  http.mockResolvedValueOnce(response({ id: "created" }, 201)).mockResolvedValueOnce(response(workspace));
+  fireEvent.click(form.getByRole("button", { name: "Create position" }));
+  await waitFor(() => expect(http).toHaveBeenCalledTimes(3));
+  expect(JSON.parse(http.mock.calls[1][1].body)).toMatchObject({
+    applicationUrl: null,
+    questions: [{id: expect.any(String), prompt: "Portfolio?", required: false}],
+  });
 });

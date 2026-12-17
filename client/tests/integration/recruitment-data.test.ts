@@ -9,6 +9,11 @@ import {
   GET as getProfile,
   PATCH as patchProfile,
 } from "@/app/(frontend)/api/recruitment/profile/route";
+import { GET as receipt, POST as submit } from "@/app/(frontend)/api/recruitment/applications/route";
+import { GET as listReviews } from "@/app/(frontend)/api/recruitment/reviews/route";
+import { GET as readReview } from "@/app/(frontend)/api/recruitment/reviews/[id]/route";
+import { GET as readResume } from "@/app/(frontend)/api/recruitment/reviews/[id]/resume/route";
+import { POST as exportReviews } from "@/app/(frontend)/api/recruitment/reviews/export/route";
 import { GET as listPositions } from "@/app/(frontend)/api/recruitment/positions/route";
 import { GET as listPostings, POST as createPosting } from "@/app/(frontend)/api/recruitment/postings/route";
 import {
@@ -328,4 +333,117 @@ it("denies staff requests from a previous account even if both can manage the sa
   expect((await createPosting(stale("POST", creation))).status).toBe(403);
   expect((await patchPosting(stale("PATCH", { status: "closed" }), ctx)).status).toBe(403);
   expect(http).not.toHaveBeenCalled();
+});
+
+const profileSnapshot = {
+  id, name:"Jordan Example", email:"jordan@example.org", phone:"", year:"PEY",
+  education:{school:"School",fieldOfStudy:"Math",graduationYear:"2028"},
+};
+const native = {
+  id:other, title:posting.title, summary:"Summary", description:"Details", status:"open",
+  opensAt:posting.opensAt,closesAt:posting.closesAt,applicationUrl:null,
+  department:{id,name:"Engineering"}, questions:posting.questions,
+};
+const answers = [{questionId:"why",answer:"private response"}];
+const formRequest = (changes:object={},file?:File) => {
+  const body = new FormData();
+  body.set("application",JSON.stringify({profile:profileSnapshot,posting:native,answers,...changes}));
+  if(file) body.set("resume",file);
+  return new Request("https://example.org",{method:"POST",body,headers:{
+    host:"example.org",origin:"https://example.org","X-Expected-User-Id":id,
+  }});
+};
+const saved = {id:other,submittedAt:"2026-12-17T12:00:00Z"};
+const row = {
+  ...saved,candidate:profileSnapshot,posting:native,answers,hasResume:true,
+  note:"=SUM(1,2)",decision:null,interview:"PENDING",
+};
+
+it("requires the flag, verified candidate, matching account and same origin",async()=>{
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValueOnce(false);
+  expect((await submit(formRequest())).status).toBe(404);
+  identity.mockResolvedValueOnce({data:{user:null},error:new AuthSessionMissingError()});
+  expect((await submit(formRequest())).status).toBe(401);
+  const foreign=formRequest();
+  foreign.headers.set("origin","https://other.example.org");
+  expect((await submit(foreign)).status).toBe(403);
+  expect((await submit(formRequest({profile:{...profileSnapshot,id:other}}))).status).toBe(409);
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("rejects invalid answers, extra privileges and mislabeled or oversized attachments",async()=>{
+  for(const fields of [
+    {answers:[]},{answers:[{questionId:"why",answer:"  "}]},{answers:[...answers,...answers]},
+    {answers:[{questionId:"other",answer:"a"}]},{departmentId:other},{notes:"not allowed"},
+    {posting},{profile:{...profileSnapshot,education:{...profileSnapshot.education,school:""}}},
+  ]) expect((await submit(formRequest(fields))).status).toBe(400);
+  for(const file of [
+    new File(["not a PDF"],"cv.pdf",{type:"application/pdf"}),
+    new File(["%PDF-1.7\n%%EOF"],"cv.pdf",{type:"text/plain"}),
+    new File(["%PDF-1.7",new Uint8Array(2*1024*1024),"%%EOF"],"cv.pdf",{type:"application/pdf"}),
+  ]) expect((await submit(formRequest({},file))).status).toBe(400);
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("returns no ID or private response on failure, then one stable receipt on retries",async()=>{
+  http.mockResolvedValueOnce(Response.json({code:"XX000",message:answers[0].answer},{status:500}));
+  const failed=await submit(formRequest());
+  expect(failed.status).toBe(503);
+  expect(await failed.text()).not.toMatch(/private response|"id"/);
+  const pdf="%PDF-1.7\n%%EOF";
+  for(const created of [true,false]){
+    http.mockResolvedValueOnce(Response.json({...saved,created}));
+    const result=await submit(formRequest({},new File([pdf],"cv.pdf",{type:"application/pdf"})));
+    expect(result.status).toBe(created?201:200);
+    expect(await result.json()).toEqual({...saved,created});
+  }
+  expect(JSON.parse(http.mock.calls[1][1].body)).toEqual({
+    candidate_id:id,posting_id:other,expected_profile:profileSnapshot,expected_posting:native,
+    responses:answers,pdf_base64:Buffer.from(pdf).toString("base64"),
+  });
+  http.mockResolvedValueOnce(Response.json([saved]));
+  const result=await receipt(new Request("https://example.org?posting="+other,{headers:{"X-Expected-User-Id":id}}));
+  expect(await result.json()).toEqual(saved);
+  expect(JSON.parse(http.mock.calls[3][1].body)).toEqual({candidate_id:id,posting_id:other});
+});
+
+it("rejects ordinary members on every reviewer surface including direct download",async()=>{
+  const read = request("GET");
+  for(const response of [await listReviews(read),await readReview(read,ctx),await readResume(read,ctx),
+    await exportReviews(request("POST",[other]))]) expect(response.status).toBe(403);
+  expect(getAdminUser).toHaveBeenCalledTimes(4);
+  expect(http).not.toHaveBeenCalled();
+});
+
+it("scopes detail, download, list and CSV to fresh grants and neutralizes spreadsheet formulas",async()=>{
+  const read = request("GET");
+  jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[id]});
+  http.mockResolvedValueOnce(Response.json([{...row,answers:[],note:null}]))
+    .mockResolvedValueOnce(Response.json([row]))
+    .mockResolvedValueOnce(Response.json(Buffer.from("pdf").toString("base64")))
+    .mockResolvedValueOnce(Response.json([row]));
+  const list=await listReviews(read);
+  expect(list.headers.get("Cache-Control")).toContain("no-store");
+  expect(await list.text()).not.toMatch(/private response|SUM/);
+  expect(await (await readReview(read,ctx)).json()).toMatchObject({application:{answers},internalNote:row.note});
+  const file=await readResume(read,ctx);
+  expect(file.headers.get("Content-Disposition")).toMatch(/attachment/);
+  expect(await file.text()).toEqual("pdf");
+  const csv=await exportReviews(request("POST",[other,id]));
+  const text=await csv.text();
+  expect(text).toContain("Jordan Example");
+  expect(text).toContain("'=SUM(1,2)");
+  expect(text).not.toContain("private response");
+  expect(text.trim().split("\r\n")).toHaveLength(2);
+  expect(http.mock.calls.map(([,init])=>JSON.parse(init.body))).toEqual([
+    {department_ids:[id]}, {department_ids:[id],application_id:id},
+    {department_ids:[id],application_id:id}, {department_ids:[id],export_ids:[other,id]},
+  ]);
+  expect(http.mock.calls[0][0]).toEqual(http.mock.calls[3][0]);
+  jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[other]});
+  http.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json(null));
+  expect((await readReview(read,ctx)).status).toBe(404);
+  expect((await readResume(read,ctx)).status).toBe(404);
+  jest.mocked(getAdminUser).mockResolvedValue(null);
+  expect((await exportReviews(request("POST",[other]))).status).toBe(403);
 });

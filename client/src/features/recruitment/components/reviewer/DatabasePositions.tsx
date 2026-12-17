@@ -52,7 +52,7 @@ function StaffPositions({ userId }: { userId: string }) {
     }).catch(() => null);
 
     if (result?.status === 400)
-      throw new Error("Check the posting fields, HTTPS application URL and closing date.");
+      throw new Error("Check the posting fields, questions and closing date.");
     if (!result?.ok) {
       // An expired session or revoked grant must not leave stale rows editable.
       setSnapshot(undefined);

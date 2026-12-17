@@ -24,9 +24,22 @@ If the posting is missing or closes while the page is open, the page offers
 the remaining roles or a link to Careers. Failed requests have a retry action.
 The database preview never substitutes sample data.
 
-Anyone can open the posting’s validated HTTPS `applicationUrl` in a new tab.
-The external form handles application questions and submission. The website
-only saves profile edits and shows no submission confirmation or history.
+For an external posting, open its validated HTTPS link in a new tab. The
+external provider handles the application. For a UTMIST posting, sign in,
+complete and save the profile once, then answer the role’s questions in
+[SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
+Attach an optional PDF up to 2 MiB and select **Submit application**. Any
+unsaved profile changes disable submission. The confirmation shows the
+stored ID and submission date when the role is reopened while still available.
+
+The submission includes name, account email, optional phone, year, school,
+field of study and expected graduation year as displayed on the form.
+Only the file selected on this application is attached. Profile edits and
+later uploads leave previous submissions unchanged. An interrupted request
+keeps answers and the file in the current tab for retry. A changed posting
+or saved profile requires refreshing and reviewing the current values.
+See [Contracts](Contracts.md#applications-and-attachments) for persistence
+and download access.
 
 [CandidateProfileEditor](../../../client/src/features/recruitment/components/candidate/CandidateProfileEditor.tsx)
 loads `GET /api/recruitment/profile` independently of the posting list. Signed-out
@@ -83,7 +96,7 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
 ## Video Editor sample
 
 - `candidate/video-editor-fixture.ts` adds the Content posting and questions
-  to the catalog shared by the candidate and reviewer previews.
+  to the demo catalog shared by the candidate and reviewer tests.
   `VideoEditorDescription.tsx` renders the department introduction,
   responsibilities, and qualifications.
 - `CandidateProfileSection.tsx` combines the sample's first and last names

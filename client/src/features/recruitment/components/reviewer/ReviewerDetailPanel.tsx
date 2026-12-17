@@ -6,6 +6,7 @@ import {
   ApplicationStage,
   type ReviewerApplicationView,
 } from "@/features/recruitment/types";
+import { normalizedYear, YEAR_LABELS, YEAR_OPTIONS } from "../candidate/candidate-form-utils";
 import { StageBadge } from "./StageBadge";
 import {
   APPLICATION_STAGE_LABELS,
@@ -16,12 +17,14 @@ import {
 
 interface ReviewerDetailPanelProps {
   view: ReviewerApplicationView;
+  readOnly?: boolean;
   onTransitionStage: (nextStage: ApplicationStage) => Promise<void>;
   onAddNote: (body: string) => Promise<void>;
 }
 
 export function ReviewerDetailPanel({
   view,
+  readOnly,
   onTransitionStage,
   onAddNote,
 }: ReviewerDetailPanelProps) {
@@ -37,6 +40,7 @@ export function ReviewerDetailPanel({
 
   const { application, candidate, posting, notes, stageHistory, interview } =
     view;
+  const studyYear = YEAR_OPTIONS.find(year => year === normalizedYear(candidate.year));
   const availableTransitions = getReviewerStageActions(application.stage);
 
   const answersByQuestionId = new Map(
@@ -82,7 +86,7 @@ export function ReviewerDetailPanel({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 wrap-anywhere">
       {/* Header summary */}
       <section className="rounded-[10px] border border-[var(--border)] bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -105,13 +109,14 @@ export function ReviewerDetailPanel({
             </p>
           </div>
 
-          <div className="text-xs text-[var(--muted-foreground)]">
-            Last updated {formatReviewerDateTime(application.updatedAt)}
-          </div>
+          {!readOnly && (
+            <div className="text-xs text-[var(--muted-foreground)]">
+              Last updated {formatReviewerDateTime(application.updatedAt)}
+            </div>
+          )}
         </div>
 
-        {/* Stage controls */}
-        <div className="mt-6 border-t border-[var(--border)] pt-5">
+        {!readOnly && <div className="mt-6 border-t border-[var(--border)] pt-5">
           <h3 className="text-sm font-semibold text-gray-900">
             Stage controls
           </h3>
@@ -165,7 +170,7 @@ export function ReviewerDetailPanel({
               {stageError}
             </p>
           )}
-        </div>
+        </div>}
       </section>
 
       {/* Candidate details & interview context */}
@@ -180,7 +185,7 @@ export function ReviewerDetailPanel({
           >
             Candidate profile
           </h3>
-          <dl className="mt-4 space-y-2.5 text-sm">
+          <dl className="mt-4 space-y-2.5 text-sm [&_dt]:shrink-0 [&_dd]:min-w-0 [&_dd]:text-end">
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted-foreground)]">Email</dt>
               <dd className="font-medium text-gray-900">{candidate.email}</dd>
@@ -188,13 +193,13 @@ export function ReviewerDetailPanel({
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted-foreground)]">Phone</dt>
               <dd className="font-medium text-gray-900">
-                {candidate.phone ?? "Not provided"}
+                {candidate.phone || "Not provided"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted-foreground)]">Year</dt>
               <dd className="font-medium text-gray-900">
-                {candidate.year ?? "Not provided"}
+                {readOnly && studyYear ? YEAR_LABELS[studyYear] : candidate.year ?? "Not provided"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
@@ -210,17 +215,23 @@ export function ReviewerDetailPanel({
               </dd>
             </div>
             <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted-foreground)]">Graduation year</dt>
+              <dd className="font-medium">{candidate.education?.graduationYear || "Not provided"}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted-foreground)]">Resume</dt>
               <dd className="font-medium text-gray-900">
-                {candidate.resumeUploadedAt
+                {readOnly && candidate.resumeUploadedAt
+                  ? <a className="ui-focus text-secondary underline" download href={"/api/recruitment/reviews/" + application.id + "/resume"}>Download résumé</a>
+                  : candidate.resumeUploadedAt
                   ? `Uploaded ${formatReviewerDateTime(candidate.resumeUploadedAt)}`
-                  : "Not uploaded (wired in live integration)"}
+                  : "No file attached"}
               </dd>
             </div>
           </dl>
         </section>
 
-        <section
+        {!readOnly && <section
           aria-labelledby="interview-context-heading"
           className="rounded-[10px] border border-[var(--border)] bg-white p-6"
         >
@@ -261,13 +272,12 @@ export function ReviewerDetailPanel({
               </li>
             ))}
           </ol>
-        </section>
-      </div>
+        </section>}
 
       {/* Application responses */}
       <section
         aria-labelledby="application-responses-heading"
-        className="rounded-[10px] border border-[var(--border)] bg-white p-6"
+        className={"min-w-0 rounded-[10px] border border-[var(--border)] bg-white p-6" + (readOnly ? "" : " md:col-span-2")}
       >
         <h3
           id="application-responses-heading"
@@ -299,6 +309,8 @@ export function ReviewerDetailPanel({
         )}
       </section>
 
+      </div>
+
       {/* Attributed reviewer notes (A9: free-text notes only, no score/rubric) */}
       <section
         aria-labelledby="reviewer-notes-heading"
@@ -317,7 +329,8 @@ export function ReviewerDetailPanel({
           </p>
         </div>
 
-        {notes.length === 0 ? (
+        {view.internalNote && <p className="mt-4 whitespace-pre-wrap">{view.internalNote}</p>}
+        {notes.length === 0 && !view.internalNote ? (
           <p className="mt-4 text-sm text-[var(--muted-foreground)]">
             No reviewer notes yet.
           </p>
@@ -342,7 +355,7 @@ export function ReviewerDetailPanel({
           </ul>
         )}
 
-        <form onSubmit={handleNoteSubmit} className="mt-5 space-y-3">
+        {!readOnly && <form onSubmit={handleNoteSubmit} className="mt-5 space-y-3">
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="reviewerNoteBody"
@@ -381,7 +394,7 @@ export function ReviewerDetailPanel({
           <PillButton compact type="submit" disabled={isSavingNote}>
             {isSavingNote ? "Saving note..." : "Add note"}
           </PillButton>
-        </form>
+        </form>}
       </section>
     </div>
   );

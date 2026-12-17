@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { StageBadge } from "./StageBadge";
 import { NativeSelect } from "@/shared/ui";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import {
@@ -32,7 +33,7 @@ const time = new Intl.DateTimeFormat("en-US", {
 interface TableProps {
   stage: ApplicationStage;
   rows: readonly ReviewerApplicationView[];
-  adapter: RecruitmentAdapter;
+  adapter: Partial<Pick<RecruitmentAdapter, "transitionApplication">>;
   reviewerId: ReviewerId;
   onChanged: () => void;
 }
@@ -49,7 +50,7 @@ function StageControl({
   const actions = getReviewerStageActions(stage);
   const selectedLabel = pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage];
   async function changeStage(next: ApplicationStage) {
-    if (!actions.includes(next) || pending) return;
+    if (!adapter.transitionApplication || !actions.includes(next) || pending) return;
     setPending(true);
     setError("");
     try {
@@ -105,14 +106,15 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           <th scope="col">Applicant</th>
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
-          <th scope="col">Change status</th>
+          <th scope="col">{controls.adapter.transitionApplication ? "Change status" : "Status"}</th>
           <th scope="col" className="whitespace-nowrap">Full application</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border bg-white max-[1180px]:block">
         {rows.map((view) => {
           const { application, candidate, posting } = view;
-          const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}`;
+          const detailHref = `/applicants/${encodeURIComponent(application.id)}` +
+            (controls.adapter.transitionApplication ? `?reviewer=${encodeURIComponent(controls.reviewerId)}` : "");
           const submitted = new Date(application.submittedAt);
           return (
             <tr
@@ -146,7 +148,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                 </span>
               </td>
               <td className="min-[1180px]:w-px max-[480px]:col-span-2">
-                <StageControl view={view} {...controls} />
+                {controls.adapter.transitionApplication ? <StageControl view={view} {...controls} /> : <StageBadge stage={stage} />}
               </td>
               <td className="min-[1180px]:w-px max-[480px]:col-span-2">
                 <ReviewerTableLink

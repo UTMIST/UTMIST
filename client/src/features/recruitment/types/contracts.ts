@@ -230,8 +230,8 @@ export interface ApplicationQuestion {
 
 export interface Posting {
   id: PostingId;
-  /** Required for publication; legacy fixtures may omit the destination. */
-  applicationUrl: string;
+  /** A null destination uses the UTMIST application form. */
+  applicationUrl: string | null;
   department: DepartmentSummary;
   title: string;
   summary: string;
@@ -338,6 +338,8 @@ export interface ReviewerApplicationView {
   application: ApplicationRecord;
   candidate: CandidateProfile;
   posting: Posting;
+  /** Existing Applicants.notes has no author or timestamp. */
+  internalNote?: string;
   notes: readonly ReviewerNote[];
   stageHistory: readonly StageHistoryEntry[];
   interview?: InterviewBooking;

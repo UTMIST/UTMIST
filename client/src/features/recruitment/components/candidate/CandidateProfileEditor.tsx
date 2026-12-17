@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type {
   CandidateProfile,
   CandidateProfileUpdate,
+  Posting,
 } from "@/features/recruitment/types";
 import { PillButton, PillLink } from "@/shared/ui";
 import { CandidateProfileSection } from "./CandidateProfileSection";
@@ -11,6 +12,8 @@ import {
   validateCandidateProfileDraft,
   type CandidateProfileDraft,
 } from "./candidate-form-utils";
+
+import { SubmissionForm } from "./SubmissionForm";
 
 const profileUrl = "/api/recruitment/profile";
 
@@ -52,7 +55,13 @@ async function readProfile(response: Response, expectedId?: string) {
   return profile;
 }
 
-export function CandidateProfileEditor({ userId }: { userId?: string }) {
+export function CandidateProfileEditor({
+  userId,
+  posting,
+}: {
+  userId?: string;
+  posting?: Posting;
+}) {
   const [profile, setProfile] = useState<ProfileState>("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -102,13 +111,17 @@ export function CandidateProfileEditor({ userId }: { userId?: string }) {
       </div>
     );
   }
-  return <ProfileForm profile={profile} onResult={setProfile} />;
+  return (
+    <ProfileForm posting={posting} profile={profile} onResult={setProfile} />
+  );
 }
 
 function ProfileForm({
+  posting,
   profile,
   onResult,
 }: {
+  posting?: Posting;
   profile: CandidateProfile;
   onResult: (result: ProfileState) => void;
 }) {
@@ -152,44 +165,58 @@ function ProfileForm({
     }
   }
 
+  const ready =
+    !saving &&
+    !Object.keys(validateCandidateProfileDraft(draft)).length &&
+    JSON.stringify(draft) === JSON.stringify(profileToDraft(profile));
   return (
-    <form
-      noValidate
-      onSubmit={save}
-      className="space-y-6 [&_input]:scroll-mt-24"
-    >
-      <p className="text-sm text-muted-foreground">
-        <span className="text-red-600">*</span> Required
-      </p>
-      <fieldset disabled={saving}>
-        <CandidateProfileSection
-          email={profile.email}
-          draft={draft}
-          errors={errors}
-          isSavingProfile={saving}
-          onChange={(field, value) => {
-            setSaved(false);
-            setError(undefined);
-            setErrors((current) => ({ ...current, [field]: "" }));
-            setDraft((current) => ({ ...current, [field]: value }));
-          }}
+    <>
+      <form
+        noValidate
+        onSubmit={save}
+        className="space-y-6 [&_input]:scroll-mt-24"
+      >
+        <p className="text-sm text-muted-foreground">
+          <span className="text-red-600">*</span> Required
+        </p>
+        <fieldset disabled={saving}>
+          <CandidateProfileSection
+            email={profile.email}
+            draft={draft}
+            errors={errors}
+            isSavingProfile={saving}
+            onChange={(field, value) => {
+              setSaved(false);
+              setError(undefined);
+              setErrors((current) => ({ ...current, [field]: "" }));
+              setDraft((current) => ({ ...current, [field]: value }));
+            }}
+          />
+        </fieldset>
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          {error && (
+            <p role="alert" className="text-red-700">
+              {error}
+            </p>
+          )}
+          {saved && <p role="status">Profile changes saved.</p>}
+          <PillButton
+            type="submit"
+            disabled={saving}
+            className="w-full justify-between bg-white sm:w-auto"
+          >
+            {saving ? "Saving profile…" : "Save profile"}
+          </PillButton>
+        </div>
+      </form>
+      {posting && (
+        <SubmissionForm
+          key={posting.id}
+          profile={profile}
+          posting={posting}
+          ready={ready}
         />
-      </fieldset>
-      <div className="flex flex-wrap items-center justify-end gap-4">
-        {error && (
-          <p role="alert" className="text-red-700">
-            {error}
-          </p>
-        )}
-        {saved && <p role="status">Profile changes saved.</p>}
-        <PillButton
-          type="submit"
-          disabled={saving}
-          className="w-full justify-between bg-white sm:w-auto"
-        >
-          {saving ? "Saving profile…" : "Save profile"}
-        </PillButton>
-      </div>
-    </form>
+      )}
+    </>
   );
 }
