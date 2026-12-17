@@ -85,35 +85,30 @@ it("offers deep links for open roles and hands off only to the requested applica
   );
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 
+  profile.mockClear();
   rerender(await page(role.id.toUpperCase()));
   const link = await screen.findByRole("link", { name: /open application/i });
   expect(link).toHaveAttribute("href", role.applicationUrl);
   expect(link).toHaveAttribute("target", "_blank");
-  expect(container.querySelector("textarea, input[type=file]")).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: /submit application/i }),
-  ).toBeNull();
-  expect(screen.queryByText(/submitted applications/i)).not.toBeInTheDocument();
-  expect(global.fetch).toHaveBeenCalledTimes(3);
+  expect(screen.queryByRole("region", { name: "Candidate profile" })).not.toBeInTheDocument();
+  expect(container.querySelector("form")).toBeNull();
+  expect(profile).not.toHaveBeenCalled();
 });
 
 it("keeps the public destination available to signed-out visitors", async () => {
   mockSession.mockReturnValue({ user: null, loading: false });
-  profile.mockResolvedValue(response({}, 401));
   render(await page(role.id));
-  expect(await screen.findByRole("link", { name: /sign in/i })).toHaveAttribute(
-    "href",
-    "/auth",
-  );
   expect(
-    screen.getByRole("link", { name: /open application/i }),
+    await screen.findByRole("link", { name: /open application/i }),
   ).toHaveAttribute("href", role.applicationUrl);
+  expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  expect(profile).not.toHaveBeenCalled();
 });
 
 it("discards private fields if the session expires during a save", async () => {
   patch.mockResolvedValueOnce(response({}, 401));
-  render(await page(role.id));
+  render(await page());
   await screen.findByDisplayValue(candidate.email);
   save();
   expect(await screen.findByRole("link", { name: /sign in/i })).toHaveAttribute(
@@ -159,12 +154,12 @@ it.each([
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 });
 
-it("retries failed reads independently and handles an expired link with no other roles", async () => {
+it("retries failed posting and profile reads independently on the application directory", async () => {
   postings
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(response([]));
   profile.mockResolvedValueOnce(response({}, 503));
-  render(await page(role.id));
+  render(await page());
   fireEvent.click(await screen.findByRole("button", { name: /retry roles/i }));
   expect(await screen.findByRole("link", { name: /careers/i })).toHaveAttribute(
     "href",
@@ -181,7 +176,7 @@ it("retries failed reads independently and handles an expired link with no other
 });
 
 it("validates edits, clears the saved phone, and sends only profile fields with the member year code", async () => {
-  render(await page(role.id));
+  render(await page());
   expect(await screen.findByDisplayValue(candidate.email)).toHaveAttribute(
     "readonly",
   );
@@ -291,6 +286,7 @@ it("submits saved fields and answers once, preserving the draft through a failed
   });
   render(await page(role.id));
   const button = await screen.findByRole("button", { name: "Submit application" });
+  expect(screen.queryByRole("link", { name: /open application/i })).not.toBeInTheDocument();
   const name = screen.getByDisplayValue(candidate.name);
   fireEvent.change(name, { target: { value: "Unsaved name" } });
   expect(button).toBeDisabled();

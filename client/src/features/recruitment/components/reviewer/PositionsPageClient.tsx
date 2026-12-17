@@ -411,10 +411,11 @@ function ApplicationFields() {
   const nextId = useRef(0);
   return (
     <>
-      <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" name="external" checked={external}
-          className="size-4 accent-[var(--recruitment-blue)]"
-          onChange={event => setExternal(event.target.checked)} />
+      <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm font-medium sm:col-span-2">
+        <input type="checkbox" role="switch" name="external" checked={external}
+          className="peer sr-only" onChange={event => setExternal(event.target.checked)} />
+        <span aria-hidden="true"
+          className="relative h-6 w-11 shrink-0 rounded-full border border-[var(--recruitment-rule)] bg-[var(--accent)] after:absolute after:start-0.5 after:top-0.5 after:size-[18px] after:rounded-full after:bg-secondary after:content-[''] peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-checked:after:bg-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-secondary" />
         Use an external application form
       </label>
       <fieldset hidden={!external} disabled={!external} className="sm:col-span-2">

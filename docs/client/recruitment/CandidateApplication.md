@@ -24,8 +24,9 @@ If the posting is missing or closes while the page is open, the page offers
 the remaining roles or a link to Careers. Failed requests have a retry action.
 The database preview never substitutes sample data.
 
-For an external posting, open its validated HTTPS link in a new tab. The
-external provider handles the application. For a UTMIST posting, sign in,
+For an external posting, **Open application** opens the validated HTTPS link
+in a new tab. The posting page omits the candidate profile and submission
+forms. The standalone profile editor is available on `/apply`. For a UTMIST posting, sign in,
 complete and save the profile once, then answer the role’s questions in
 [SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
 Attach an optional PDF up to 2 MiB and select **Submit application**. Any

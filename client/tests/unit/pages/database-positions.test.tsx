@@ -71,7 +71,12 @@ it("sends only allowed creation fields and never resubmits a successful insert a
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
   const form = within(screen.getByRole("form", { name: "New position" }));
   expect(form.getAllByRole("option")).toHaveLength(2);
-  fireEvent.click(form.getByLabelText("Use an external application form"));
+  const method = form.getByRole("switch", { name: "Use an external application form", checked: false });
+  expect(form.getByLabelText("Application URL")).toBeDisabled();
+  fireEvent.click(method);
+  expect(method).toBeChecked();
+  expect(form.getByLabelText("Application URL")).toBeInvalid();
+  expect(form.queryByRole("button", { name: "Add question" })).not.toBeInTheDocument();
   const fields = {
     Title: "New role", Description: "Details", Summary: "Brief",
     "Application URL": "https://example.org/apply", "Close date (UTC)": "2027-02-01",
@@ -135,6 +140,11 @@ it("creates a native position with the remaining prompts and their required flag
   fireEvent.change(form.getByLabelText("Question 2"), { target: { value: "Portfolio?" } });
   fireEvent.click(form.getAllByLabelText("Required")[1]);
   fireEvent.click(form.getByRole("button", { name: "Remove question 1" }));
+  const method = form.getByRole("switch", { name: "Use an external application form", checked: false });
+  fireEvent.click(method);
+  fireEvent.change(form.getByLabelText("Application URL"), { target: { value: "https://example.org/apply" } });
+  fireEvent.click(method);
+  expect(form.getByLabelText("Application URL")).toBeDisabled();
   http.mockResolvedValueOnce(response({ id: "created" }, 201)).mockResolvedValueOnce(response(workspace));
   fireEvent.click(form.getByRole("button", { name: "Create position" }));
   await waitFor(() => expect(http).toHaveBeenCalledTimes(3));

@@ -79,9 +79,10 @@ enabled the switch and group update immediately.
 The New position form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, and closing date.
-`ApplicationFields` defaults to **Apply on UTMIST**. Add up to 20 questions
-and mark each required or optional. Select **Use an external application
-form** to supply an HTTPS destination instead. Creation publishes the position immediately. Deadlines use
+New postings default to **Apply on UTMIST**. Add up to 20 questions
+and mark each required or optional. Turn on **Use an external application
+form** to enter a required HTTPS URL. The candidate page then shows an
+**Open application** button. Creation publishes the position immediately. Deadlines use
 the end of the selected UTC day. Extend an expired deadline before reopening.
 Switching accounts clears rows and unsaved changes. After a write the client
 fetches saved values and current permissions. If

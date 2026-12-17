@@ -208,31 +208,29 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
           <MistyDeck />
         </div>
       </div>
-      <section
-        aria-labelledby="profile-title"
-        className="space-y-8 rounded-[22px] [&_#profile-title]:scroll-mt-32 bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
-      >
-        <SectionIntro
-          headingId="profile-title"
-          title="Candidate profile"
-          description={
-            native
+      {(postingId === undefined || native) && (
+        <section
+          aria-labelledby="profile-title"
+          className="space-y-8 rounded-[22px] [&_#profile-title]:scroll-mt-32 bg-[var(--recruitment-surface)] px-3 py-8 min-[360px]:px-5 sm:px-10 lg:px-16 lg:py-14"
+        >
+          <SectionIntro
+            headingId="profile-title"
+            title="Candidate profile"
+            description={native
               ? "Review your saved details below. Submit your application at the end of this page."
-              : selected
-                ? "Save your details for future roles on UTMIST. This position uses a separate application form."
-                : "Save your details once, then choose an open role to apply."
-          }
-        />
-        {loading ? (
-          <p role="status">Loading profile…</p>
-        ) : (
-          <CandidateProfileEditor
-            key={user?.id}
-            userId={user?.id}
-            posting={native}
+              : "Save your details once, then choose an open role to apply."}
           />
-        )}
-      </section>
+          {loading ? (
+            <p role="status">Loading profile…</p>
+          ) : (
+            <CandidateProfileEditor
+              key={user?.id}
+              userId={user?.id}
+              posting={native}
+            />
+          )}
+        </section>
+      )}
     </main>
   );
 }
