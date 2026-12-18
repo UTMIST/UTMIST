@@ -58,9 +58,11 @@ export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title
   );
 }
 
-export function ClosedApplicationReceipt({ receipt, retry }: ApplicationReceiptState) {
+export function StandaloneApplicationReceipt({ receipt, retry, title }: Pick<
+  ApplicationReceiptState, "receipt" | "retry"
+> & { title?: string }) {
   if (receipt === "loading") return <p role="status">Checking application…</p>;
-  if (receipt && receipt !== "unavailable") return <ApplicationReceipt receipt={receipt} />;
+  if (receipt && receipt !== "unavailable") return <ApplicationReceipt receipt={receipt} title={title} />;
   return (
     <div className="space-y-3">
       {receipt === "unavailable" && <p role="alert">We couldn’t check your application.</p>}

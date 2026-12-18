@@ -105,6 +105,27 @@ it("keeps the public destination available to signed-out visitors", async () => 
   expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(profile).not.toHaveBeenCalled();
+  expect(global.fetch).not.toHaveBeenCalledWith(
+    expect.stringContaining("/api/recruitment/applications"), expect.anything(),
+  );
+});
+
+it("shows a saved UTMIST receipt even when the role now uses an external form", async () => {
+  const existing = global.fetch;
+  const receipt = jest.fn().mockResolvedValue(response({
+    id: "prior-utm-receipt", submittedAt: "2026-12-17T10:00:00Z",
+  }));
+  global.fetch = jest.fn((path, init) => {
+    if (String(path).startsWith("/api/recruitment/applications?")) return receipt(path, init);
+    return existing(path, init);
+  });
+  render(await page(role.id));
+
+  expect(await screen.findByText("Confirmation prior-utm-receipt")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /open application/i })).toHaveAttribute("href", role.applicationUrl);
+  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${role.id}`,
+    expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
+  expect(profile).not.toHaveBeenCalled();
 });
 
 it("discards private fields if the session expires during a save", async () => {

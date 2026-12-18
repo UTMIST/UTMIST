@@ -32,7 +32,7 @@ complete and save the profile once, then answer the role’s questions in
 Attach an optional PDF up to 2 MiB and select **Submit application**. Any
 unsaved profile changes disable submission. The confirmation shows the
 stored ID and submission date. Signed-in applicants can reopen the job link
-for their confirmation after the role closes.
+for their confirmation after the role closes or switches to an external form.
 
 The submission includes name, account email, optional phone, year, school,
 field of study and expected graduation year as displayed on the form.

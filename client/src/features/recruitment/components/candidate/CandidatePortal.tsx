@@ -9,7 +9,7 @@ import { recruitmentTheme } from "@/features/recruitment/components/recruitment-
 import { PostingStatus, type Posting } from "@/features/recruitment/types";
 import { useUser } from "@/shared/lib/client";
 import { PillButton, PillLink, SectionIntro } from "@/shared/ui";
-import { ClosedApplicationReceipt, useApplicationReceipt } from "./ApplicationReceipt";
+import { StandaloneApplicationReceipt, useApplicationReceipt } from "./ApplicationReceipt";
 import { CandidateProfileEditor } from "./CandidateProfileEditor";
 import { MistyDeck } from "./MistyDeck";
 
@@ -217,9 +217,7 @@ function CandidatePortalContent({
     ? catalog.roles.find((role) => role.id === postingId)
     : undefined;
   const native = selected?.applicationUrl === null ? selected : undefined;
-  const receiptPostingId = Array.isArray(catalog.roles) && (!selected || native)
-    ? postingIdSchema.safeParse(postingId).data
-    : undefined;
+  const receiptPostingId = postingIdSchema.safeParse(postingId).data;
   const applicationReceipt = useApplicationReceipt(receiptPostingId, userId);
   return (
     <main
@@ -235,8 +233,12 @@ function CandidatePortalContent({
           <MistyDeck />
         </div>
       </div>
-      {userId && receiptPostingId && !selected && (
-        <ClosedApplicationReceipt {...applicationReceipt} />
+      {userId && receiptPostingId && catalog.roles && !native && (
+        <StandaloneApplicationReceipt
+          receipt={applicationReceipt.receipt}
+          retry={applicationReceipt.retry}
+          title={selected?.title}
+        />
       )}
       {(postingId === undefined || native) && (
         <section
