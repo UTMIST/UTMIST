@@ -148,6 +148,7 @@ declare
   first_page jsonb;
   second_page jsonb;
   filtered jsonb;
+  renamed_title text := 'Research coordinator';
 begin
   select * into strict sample from public."Applicants" where profile_snapshot is not null;
   candidate := gen_random_uuid();
@@ -180,6 +181,28 @@ begin
   perform pg_temp.expect((public.recruitment_review_page(other_ids,
     jsonb_build_object('departmentId', owner_ids[1]), 1, true)->>'total')::int = 0,
     'filters cannot widen department grants');
+
+  perform public.edit_recruitment_posting(sample."jobID", owner_ids, jsonb_build_object('job_title', renamed_title));
+  filtered := public.recruitment_review_page(owner_ids, '{"search":"RESEARCH COORDINATOR"}', 1, true);
+  perform pg_temp.expect((filtered->>'total')::int = 26
+    and filtered#>>'{postings,0,title}' = renamed_title
+    and filtered#>>'{rows,0,posting,title}' = sample.posting_snapshot->>'title',
+    'the dropdown and search use the current title immediately, with the original title on each submission');
+
+  candidate := gen_random_uuid();
+  insert into public."user"(id) values (candidate);
+  insert into public."Applicants" ("userID", "jobID", profile_snapshot, posting_snapshot, answers, created_at)
+  values (candidate, sample."jobID", sample.profile_snapshot || jsonb_build_object('id', candidate, 'name', 'Later candidate'),
+    sample.posting_snapshot || jsonb_build_object('title', renamed_title), sample.answers,
+    sample.created_at + interval '26 seconds');
+
+  filtered := public.recruitment_review_page(owner_ids, '{"search":"research coordinator"}', 1, false);
+  perform pg_temp.expect((filtered->>'total')::int = 27
+    and filtered#>>'{rows,0,posting,title}' = renamed_title
+    and filtered#>>'{rows,1,posting,title}' = sample.posting_snapshot->>'title',
+    'the current title finds applications from before and after the rename');
+  filtered := public.recruitment_review_page(owner_ids, jsonb_build_object('search', sample.posting_snapshot->>'title'), 1, true);
+  perform pg_temp.expect((filtered->>'total')::int = 26, 'the original title still finds matching snapshots');
 end $$;
 delete from public."Applicants" where profile_snapshot is not null;
 select pg_temp.expect(not exists(select from public."Applicants" where resume_pdf is not null), 'attachment deleted');

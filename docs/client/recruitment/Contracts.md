@@ -222,6 +222,9 @@ Apply the [application updates migration](../../../client/supabase/migrations/20
 after the position edit migration. It adds stable posting paths, a per-position
 résumé requirement, and confirmation email delivery. Existing postings default
 to optional, and submission checks the current requirement before saving.
+Apply the [review queue title migration](../../../client/supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql)
+to show current position titles in the reviewer filter and search both current
+and submitted titles. Application rows retain the title saved on submission.
 Configure `RESEND_API_KEY` and
 `RECRUITMENT_FROM_EMAIL` for the applicable Vercel environment and GitHub Actions
 environment secrets. The sender must belong to a verified Resend domain. Preview
