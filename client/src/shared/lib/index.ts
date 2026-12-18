@@ -10,3 +10,4 @@ export { sponsorsPageSchema, legacySponsorsSchema, type SponsorsPageContent, typ
 export { SPONSORS_DISPLAY_LIMIT } from "./content/sponsors-limits";
 export * from "./content/academics";
 export * from "./content/academics-fixture";
+export type { SiteSocialLink } from "./content/site-social-links";

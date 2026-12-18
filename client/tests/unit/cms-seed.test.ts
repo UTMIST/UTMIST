@@ -151,6 +151,10 @@ describe("Payload public content seed", () => {
     expect(fake.getSettings()).toMatchObject({
       contactEmail: "utorontomist@gmail.com",
       _status: "published",
+      socialLinks: expect.arrayContaining([
+        { label: "Discord", url: "https://discord.com/invite/88mSPw8" },
+        { label: "Medium", url: "https://medium.com/demistify" },
+      ]),
     });
   });
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { VercelToolbar } from "@vercel/toolbar/next";
 import "../globals.css";
-import { isWebRedesignEnabled, isRecruitmentPreviewEnabled } from "@/shared/lib/server";
+import { isWebRedesignEnabled, isRecruitmentPreviewEnabled, readSiteSocialLinks } from "@/shared/lib/server";
 import { SiteFrame } from "./SiteFrame";
 import { Toaster } from "react-hot-toast";
 
@@ -21,7 +21,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const redesignEnabled = await isWebRedesignEnabled();
+  const [redesignEnabled, socialLinks] = await Promise.all([
+    isWebRedesignEnabled(),
+    readSiteSocialLinks(),
+  ]);
   const recruitment = !redesignEnabled && await isRecruitmentPreviewEnabled();
   // Vercel injects its own toolbar on Preview deployments.
   const showLocalToolbar =
@@ -37,7 +40,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <SiteFrame redesign={redesignEnabled} recruitment={recruitment}>
+        <SiteFrame redesign={redesignEnabled} recruitment={recruitment} socialLinks={socialLinks}>
           {children}
         </SiteFrame>
         <Toaster />

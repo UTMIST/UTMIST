@@ -14,4 +14,5 @@ export { requireCmsAccess, withCmsAccess } from "./flags/cms";
 export { payloadAcademicsReader } from "./content/payload-academics";
 export { contentOrThrow } from "./content/reader";
 export { readCmsContent } from "./content/cms";
+export { readSiteSocialLinks } from "./content/site-settings";
 export { payloadCareersPageReader, payloadPageReader, payloadSponsorsPageReader } from "./content/payload";

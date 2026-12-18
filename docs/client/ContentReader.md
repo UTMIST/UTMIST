@@ -41,6 +41,7 @@ on each read.
 | --- | --- | --- |
 | `payloadPageReader` | `pages.slug` | `_status: published`, `draft: false` |
 | `payloadCareersPageReader` | `pages.slug` and related `careers.id` | Both collections: `_status: published`, `draft: false` |
+| `readSiteSocialLinks` | `site-settings` global | `_status: published`, `draft: false` |
 
 The reader uses `overrideAccess: false` and no request, user or editor
 cookie. The Home adapter populates published event relationships and queries
