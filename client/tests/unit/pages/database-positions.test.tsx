@@ -10,11 +10,15 @@ const posting = {
   id: "database-id", title: "Database role", department: engineering, status: "open",
   opensAt: "2026-11-01T00:00:00Z", closesAt: "2027-01-01T00:00:00Z",
 };
+const details = {
+  summary: "Current summary", description: "Current description",
+  applicationUrl: "https://example.org/current", questions: [], questionsLocked: true,
+};
 const workspace = {
   now: "2026-12-20T00:00:00Z",
   departments: [engineering, academics],
   positions: [
-    { posting, applicantCount: 2 },
+    { posting, applicantCount: 2, details },
     { posting: { ...posting, id: "other", title: "Second role", department: academics }, applicantCount: 3 },
   ],
 };
@@ -29,6 +33,62 @@ beforeEach(() => {
   http.mockReset().mockResolvedValueOnce(response(workspace));
 });
 afterEach(() => { global.fetch = originalFetch; });
+
+it("prefills a live posting and saves only the edited fields", async () => {
+  render(<DatabasePositions />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
+  const form = within(screen.getByRole("form", { name: "Edit position" }));
+  expect(form.getByLabelText("Title")).toHaveValue(posting.title);
+  expect(form.getByLabelText("Title")).toHaveFocus();
+  expect(form.getByLabelText("Description")).toHaveValue(details.description);
+  expect(form.getByLabelText("Application URL")).toHaveValue(details.applicationUrl);
+  fireEvent.change(form.getByLabelText("Summary"), { target: { value: "Updated summary" } });
+  http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response({
+    ...workspace, positions: [{ posting, applicantCount: 2, details: { ...details, summary: "Updated summary" } }],
+  }));
+  fireEvent.click(form.getByRole("button", { name: "Save changes" }));
+
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit position" })).not.toBeInTheDocument());
+  expect(http).toHaveBeenNthCalledWith(2, "/api/recruitment/postings/database-id", expect.objectContaining({
+    method: "PATCH", body: JSON.stringify({ summary: "Updated summary" }),
+  }));
+  const edit = screen.getByRole("button", { name: "Edit posting for Database role" });
+  expect(edit).toHaveFocus();
+  fireEvent.click(edit);
+  expect(screen.getByLabelText("Summary")).toHaveValue("Updated summary");
+});
+
+it("keeps non-question edits after an application arrives while a recruiter is editing", async () => {
+  const native = {
+    ...details, applicationUrl: null, questionsLocked: false,
+    questions: [{ id: "why", prompt: "Why this role?", required: true }],
+  };
+  const nativeWorkspace = { ...workspace, positions: [{ posting, applicantCount: 0, details: native }] };
+  const locked = { ...nativeWorkspace, positions: [{
+    posting, applicantCount: 1, details: { ...native, summary: "Another recruiter's summary", questionsLocked: true },
+  }] };
+  http.mockReset().mockResolvedValueOnce(response(nativeWorkspace));
+  render(<DatabasePositions />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
+  const form = within(screen.getByRole("form", { name: "Edit position" }));
+  fireEvent.change(form.getByLabelText("Description"), { target: { value: "Updated description" } });
+  fireEvent.change(form.getByLabelText("Question 1"), { target: { value: "Updated prompt?" } });
+  http.mockResolvedValueOnce(response(null, 409)).mockResolvedValueOnce(response(locked));
+  fireEvent.click(form.getByRole("button", { name: "Save changes" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/questions are now locked/i);
+  expect(form.getByLabelText("Question 1")).toBeDisabled();
+  expect(form.getByLabelText("Question 1")).toHaveValue("Why this role?");
+  expect(form.getByLabelText("Description")).toHaveValue("Updated description");
+  expect(JSON.parse(http.mock.calls[1][1].body).questions).toEqual([
+    { id: "why", prompt: "Updated prompt?", required: true },
+  ]);
+
+  http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response(locked));
+  fireEvent.click(form.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit position" })).not.toBeInTheDocument());
+  expect(JSON.parse(http.mock.calls[3][1].body)).toEqual({ description: "Updated description" });
+});
 
 it("shows counts and editing for both granted departments and restores focus after a confirmed edit", async () => {
   render(<DatabasePositions />);

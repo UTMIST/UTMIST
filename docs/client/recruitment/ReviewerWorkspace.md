@@ -71,7 +71,9 @@ Long titles wrap, and each table scrolls horizontally on narrow screens.
 The server rechecks department roles on each request. Only authorized
 departments appear, including those with no postings. Each role permits
 viewing applicant counts, creating positions and updating deadlines and
-status. Drafts are excluded.
+status. Use **Edit** on a position to update its title, summary, description,
+and existing external link or UTMIST questions. Questions lock as soon as an
+application arrives. Drafts are excluded.
 
 Open postings closing within 30 days are grouped under Scheduled to close.
 The status switch slides as its posting moves to the matching group and

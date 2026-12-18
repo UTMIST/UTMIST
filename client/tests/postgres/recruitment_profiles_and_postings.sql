@@ -64,6 +64,7 @@ insert into public."Applicants" ("jobID","userID")
 \ir ../../supabase/migrations/20261217010000_recruitment_applications.sql
 \ir ../../supabase/migrations/20261217020000_recruitment_review_queue.sql
 \ir ../../supabase/migrations/20261217030000_count_reviewable_recruitment_applications.sql
+\ir ../../supabase/migrations/20261217040000_recruitment_position_edit_details.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -230,12 +231,13 @@ begin
   workspace := public.recruitment_positions(academics);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 1
     and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":0}]'
+    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"details":{"questionsLocked":true,"applicationUrl":"https://example.org/apply?role=research"}}]'
     and not exists(select from jsonb_array_elements(workspace->'positions') row
       where row#>>'{posting,department,id}' <> academics[1]::text),
     'positions exclude legacy submissions from counts and omit other departments');
   workspace := public.recruitment_positions(academics || engineering);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 2
-    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0}]',
+    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0,"details":{"summary":"Summary","description":"Details","questions":[],"questionsLocked":false}}]',
     'each granted department allows review and posting');
   perform pg_temp.expect(public.recruitment_positions('{}')->'positions' = '[]', 'revocation removes positions');
 end $$;

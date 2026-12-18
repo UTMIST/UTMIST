@@ -8,6 +8,8 @@ import { Plus } from "lucide-react";
 import { Input, NativeSelect, PillButton, Textarea } from "@/shared/ui";
 import {
   PostingStatus,
+  recruitmentId,
+  type ApplicationQuestion,
   type DepartmentId,
   type DepartmentSummary,
   type Posting,
@@ -37,8 +39,9 @@ const positionInput = positionField + " h-11 rounded-full";
 const positionLabel = "grid min-w-0 gap-2 text-sm font-medium";
 
 type Position = Pick<Posting, "id" | "title" | "department" | "opensAt" | "closesAt" | "status">;
-type Changes = { status: PostingStatus.Open | PostingStatus.Closed } | { closesAt: string; status?: PostingStatus.Closed };
-export type PositionRow = { posting: Position; applicantCount: number | null };
+type PostingDetails = Pick<Posting, "summary" | "description" | "applicationUrl" | "questions"> & { questionsLocked: boolean };
+type Changes = Partial<Pick<Posting, "title" | "summary" | "description" | "questions" | "closesAt" | "status">> & { applicationUrl?: string };
+export type PositionRow = { posting: Position; applicantCount: number | null; details?: PostingDetails };
 
 function positionGroup(posting: Position, now: number): PositionGroup {
   const closesAt = Date.parse(posting.closesAt);
@@ -53,6 +56,15 @@ function toggle<Value>(values: Value[], value: Value) {
 
 function closeTimestamp(date: string) {
   return date + "T23:59:59.999Z";
+}
+
+function readQuestions(fields: FormData): ApplicationQuestion[] {
+  const prompts = fields.getAll("prompt");
+  return fields.getAll("questionId").map((id, index) => ({
+    id: recruitmentId("question", String(id)),
+    prompt: String(prompts[index]).trim(),
+    required: fields.has("required-" + index),
+  }));
 }
 
 interface CreatePosition {
@@ -84,13 +96,19 @@ export function PositionsWorkspace({
   const [filters, setFilters] = useState(emptyFilters);
   const [closingFirst, setClosingFirst] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
+  const [editBaseline, setEditBaseline] = useState<{ posting: Position; details: PostingDetails }>();
   const [error, setError] = useState("");
   const [lastToggle, setLastToggle] = useState<{ id: PostingId; wasOpen: boolean }>();
   const reduceMotion = useReducedMotion();
   const focusTarget = useRef<PostingId | null>(null);
   const switches = useRef(new Map<PostingId, HTMLButtonElement>());
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const editTitle = useRef<HTMLInputElement>(null);
   const editableDepartments = departments.filter(({ id }) => editableDepartmentIds.includes(id));
   const canCreate = editableDepartments.length > 0;
+  const editingId = editBaseline?.posting.id;
+  const editing = positions.find(({ posting }) => posting.id === editingId);
+  const editDetails = editing?.details;
 
   const filtered = positions.filter(({ posting, applicantCount }) =>
     (!filters.department || posting.department.id === filters.department) &&
@@ -138,6 +156,15 @@ export function PositionsWorkspace({
     focusTarget.current = null;
   }, [positions, saving]);
 
+  useLayoutEffect(() => {
+    if (editingId) {
+      editTitle.current?.focus();
+    } else {
+      editTrigger.current?.focus();
+      editTrigger.current = null;
+    }
+  }, [editingId]);
+
   function togglePosting(posting: Position, open: boolean, control: HTMLButtonElement) {
     const status = open ? PostingStatus.Closed : PostingStatus.Open;
     void updatePositions(posting.department.id, () => onChange(posting.id, { status }), () => {
@@ -158,15 +185,43 @@ export function PositionsWorkspace({
       summary: String(fields.get("summary")),
       ...(fields.has("external") ? { applicationUrl: String(fields.get("applicationUrl")) } : {
         applicationUrl: null,
-        questions: fields.getAll("prompt").map((prompt, index) => ({
-          id: crypto.randomUUID(), prompt: String(prompt), required: fields.has("required-" + index),
-        })),
+        questions: readQuestions(fields),
       }),
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
     }), () => {
       setShowCreate(false);
       clearFilters();
     });
+  }
+
+  function closeEditor() {
+    setEditBaseline(undefined);
+    setError("");
+  }
+
+  function editPosition(event: FormEvent<HTMLFormElement>, posting: Position, details: PostingDetails) {
+    event.preventDefault();
+    if (!editBaseline) return;
+    const fields = new FormData(event.currentTarget);
+    const patch: Changes = {};
+    for (const field of ["title", "summary", "description", "applicationUrl"] as const) {
+      const value = fields.get(field);
+      const saved = field === "title" ? editBaseline.posting.title : editBaseline.details[field];
+      if (typeof value === "string" && value.trim() !== saved?.trim()) patch[field] = value.trim();
+    }
+    if (details.applicationUrl === null && !details.questionsLocked) {
+      const questions = readQuestions(fields);
+      const savedQuestions = editBaseline.details.questions;
+      if (questions.length !== savedQuestions.length || questions.some((question, index) => {
+        const saved = savedQuestions[index];
+        return question.id !== saved.id || question.prompt !== saved.prompt.trim() || question.required !== saved.required;
+      })) patch.questions = questions;
+    }
+    if (!Object.keys(patch).length) {
+      closeEditor();
+      return;
+    }
+    void updatePositions(posting.department.id, () => onChange(posting.id, patch), closeEditor);
   }
 
   return (
@@ -246,7 +301,7 @@ export function PositionsWorkspace({
             disabled={!canCreate || saving}
             aria-expanded={canCreate && showCreate}
             aria-controls="new-position"
-            onClick={() => { setError(""); setShowCreate(!showCreate); }}>
+            onClick={() => { setError(""); editTrigger.current = null; setEditBaseline(undefined); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
           <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
@@ -306,6 +361,45 @@ export function PositionsWorkspace({
           </form>
         )}
       </div>
+      {editing && editDetails && canEdit(editing.posting.department.id) && (
+        <form key={editing.posting.id} id="edit-position" aria-labelledby="edit-position-heading"
+          onSubmit={(event) => editPosition(event, editing.posting, editDetails)}
+          className="rounded-2xl border border-[var(--recruitment-rule)] bg-[var(--recruitment-surface)] p-4 sm:p-6">
+          <h2 id="edit-position-heading" className="reviewer-card-heading">Edit position</h2>
+          <fieldset disabled={saving} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-x-5">
+            <label className={positionLabel}>
+              Title
+              <Input ref={editTitle} name="title" required defaultValue={editing.posting.title} className={positionInput} />
+            </label>
+            <label className={positionLabel}>
+              Summary
+              <Input name="summary" required defaultValue={editDetails.summary} className={positionInput} />
+            </label>
+            <label className={positionLabel + " sm:col-span-2"}>
+              Description
+              <Textarea name="description" required rows={3} defaultValue={editDetails.description}
+                className={positionField + " min-h-24 resize-y rounded-xl py-3"} />
+            </label>
+            {editDetails.applicationUrl === null ? (
+              <fieldset disabled={editDetails.questionsLocked} className="space-y-3 sm:col-span-2">
+                <legend className="font-medium">Application questions</legend>
+                {editDetails.questionsLocked && <p className="text-sm">Questions are locked after applications arrive.</p>}
+                <QuestionFields key={String(editDetails.questionsLocked)}
+                  initialQuestions={editDetails.questions} locked={editDetails.questionsLocked} />
+              </fieldset>
+            ) : (
+              <label className={positionLabel + " sm:col-span-2"}>
+                Application URL
+                <Input name="applicationUrl" type="url" required defaultValue={editDetails.applicationUrl} className={positionInput} />
+              </label>
+            )}
+          </fieldset>
+          <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--recruitment-rule)] pt-4">
+            <PillButton compact type="button" disabled={saving} onClick={closeEditor}>Cancel</PillButton>
+            <PillButton compact type="submit" disabled={saving} className="bg-white">Save changes</PillButton>
+          </div>
+        </form>
+      )}
       {!filtered.length && <p role="status" className="ui-section-copy">No positions match your filters.</p>}
       <LayoutGroup>
         {groups.map((group) => {
@@ -325,7 +419,7 @@ export function PositionsWorkspace({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ posting, applicantCount }) => {
+                  {rows.map(({ posting, applicantCount, details }) => {
                     const open = group === "Open" || group === "Scheduled to close";
                     const readOnly = !canEdit(posting.department.id);
                     const expired = Date.parse(posting.closesAt) <= now;
@@ -388,9 +482,27 @@ export function PositionsWorkspace({
                           </div>
                         </td>
                         <td>
-                          {open ? (
-                            <ReviewerTableLink href={"/apply/" + posting.id} label={"View posting for " + posting.title} />
-                          ) : "—"}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {open && <ReviewerTableLink href={"/apply/" + posting.id} label={"View posting for " + posting.title} />}
+                            {!readOnly && details && (
+                              <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
+                                aria-expanded={editingId === posting.id}
+                                aria-controls={editingId === posting.id ? "edit-position" : undefined}
+                                onClick={(event) => {
+                                  if (editingId === posting.id) {
+                                    closeEditor();
+                                    return;
+                                  }
+                                  editTrigger.current = event.currentTarget;
+                                  setError("");
+                                  setShowCreate(false);
+                                  setEditBaseline({ posting, details });
+                                }}>
+                                Edit
+                              </PillButton>
+                            )}
+                            {!open && (readOnly || !details) && "—"}
+                          </div>
                         </td>
                       </motion.tr>
                     );
@@ -407,8 +519,6 @@ export function PositionsWorkspace({
 
 function ApplicationFields() {
   const [external, setExternal] = useState(false);
-  const [questions, setQuestions] = useState<number[]>([]);
-  const nextId = useRef(0);
   return (
     <>
       <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm font-medium sm:col-span-2">
@@ -427,27 +537,48 @@ function ApplicationFields() {
       <fieldset hidden={external} disabled={external} className="space-y-3 sm:col-span-2">
         <legend className="font-medium">Apply on UTMIST</legend>
         <p className="text-sm">Candidates share their saved profile and can attach a résumé.</p>
-        {questions.map((id, index) => (
-          <div key={id} className="space-y-2">
-            <label className={positionLabel}>
-              Question {index + 1}
-              <Input name="prompt" required maxLength={500} className={positionInput} />
+        <QuestionFields />
+      </fieldset>
+    </>
+  );
+}
+
+function QuestionFields({ initialQuestions = [], locked = false }: {
+  initialQuestions?: readonly ApplicationQuestion[];
+  locked?: boolean;
+}) {
+  const [questions, setQuestions] = useState(() => [...initialQuestions]);
+  return (
+    <>
+      {questions.map(({ id, prompt, required }, index) => (
+        <div key={id} className="space-y-2">
+          <input type="hidden" name="questionId" value={id} />
+          <label className={positionLabel}>
+            Question {index + 1}
+            <Input name="prompt" defaultValue={prompt} required maxLength={500} className={positionInput} />
+          </label>
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name={"required-" + index} defaultChecked={required}
+                className="size-4 accent-[var(--recruitment-blue)]" /> Required
             </label>
-            <div className="flex items-center justify-between gap-4 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name={"required-" + index} defaultChecked
-                  className="size-4 accent-[var(--recruitment-blue)]" /> Required
-              </label>
+            {!locked && (
               <button type="button" className="ui-focus text-secondary underline"
-                onClick={() => setQuestions(questions.filter(value => value !== id))}>
+                onClick={() => setQuestions(questions.filter(question => question.id !== id))}>
                 Remove question {index + 1}
               </button>
-            </div>
+            )}
           </div>
-        ))}
+        </div>
+      ))}
+      {!locked && (
         <PillButton compact type="button" disabled={questions.length >= 20}
-          onClick={() => setQuestions([...questions, nextId.current++])}>Add question</PillButton>
-      </fieldset>
+          onClick={() => setQuestions([...questions, {
+            id: recruitmentId("question", crypto.randomUUID()), prompt: "", required: true,
+          }])}>
+          Add question
+        </PillButton>
+      )}
     </>
   );
 }

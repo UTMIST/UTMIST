@@ -53,6 +53,16 @@ function StaffPositions({ userId }: { userId: string }) {
 
     if (result?.status === 400)
       throw new Error("Check the posting fields, questions and closing date.");
+    if (result?.status === 409) {
+      try {
+        setSnapshot(await readPositions(userId));
+      } catch {
+        setSnapshot(undefined);
+        setFailure("Could not reload the position. Check your department access and try again.");
+        return;
+      }
+      throw new Error("Applications have arrived. Questions are now locked. Save your other changes again.");
+    }
     if (!result?.ok) {
       // An expired session or revoked grant must not leave stale rows editable.
       setSnapshot(undefined);

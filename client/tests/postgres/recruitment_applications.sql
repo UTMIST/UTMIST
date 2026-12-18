@@ -53,6 +53,11 @@ begin
   perform public.edit_recruitment_posting(job,owner_ids,'{"status":"open"}');
   select id into strict app from public.submit_recruitment_application(candidate,job,profile,role_snapshot,answers,pdf)
     where created;
+  perform public.edit_recruitment_posting(job,owner_ids,'{"description":"Updated details"}');
+  perform pg_temp.expect(
+    (select description = 'Updated details' from public.open_recruitment_postings where id = job)
+      and public.recruitment_applications(owner_ids,app)#>>'{0,posting,description}' = 'Details',
+    'a live posting can change while its submitted posting snapshot is preserved');
   perform public.edit_recruitment_posting(job,owner_ids,'{"status":"closed"}');
   perform pg_temp.expect((select id=app and not created from public.submit_recruitment_application(
     candidate,job,profile,role_snapshot,'[]',null)), 'lost response retry returns original receipt after close');
