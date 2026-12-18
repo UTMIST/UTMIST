@@ -37,13 +37,8 @@ const role = {
   questions: [{ id: "why", prompt: "Why research?", required: true }],
   applicationUrl: "https://example.org/form?team=research",
 };
-const other = {
-  ...role,
-  id: "00000000-0000-4000-8000-00000000000b",
-  title: "Event lead",
-  applicationPath: "research/event-lead",
-  applicationUrl: "https://example.org/events",
-};
+const nativeRole = { ...role, applicationUrl: null };
+const postingRequest = `/api/recruitment/postings?posting=${encodeURIComponent(role.applicationPath)}`;
 const candidate = {
   id: "member-a",
   name: "Robin Example",
@@ -66,8 +61,7 @@ const response = (data: unknown, status = 200) => ({
   ok: status === 200,
   json: async () => data,
 });
-const page = (path?: string) => {
-  if (!path) return ApplyPage();
+const page = (path = role.applicationPath) => {
   const [posting, job] = path.split("/");
   return PostingByPathPage({ params: Promise.resolve({ posting, job }) });
 };
@@ -77,11 +71,11 @@ const save = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockSession.mockReturnValue({ user: { id: candidate.id }, loading: false });
-  postings.mockResolvedValue(response([other, role]));
+  postings.mockResolvedValue(response(nativeRole));
   profile.mockResolvedValue(response(candidate));
   patch.mockResolvedValue(response(candidate));
   global.fetch = jest.fn((path, init) => {
-    if (path === "/api/recruitment/postings") return postings();
+    if (path === postingRequest) return postings();
     if (String(path).startsWith("/api/recruitment/applications?")) return Promise.resolve(response(null));
     if (path === "/api/recruitment/profile")
       return init?.method === "PATCH" ? patch(init) : profile();
@@ -89,32 +83,35 @@ beforeEach(() => {
   });
 });
 
-it("offers deep links for open roles and hands off only to the requested application", async () => {
-  const { container, rerender } = render(await page());
-  expect(
-    await screen.findByRole("link", { name: /research assistant/i }),
-  ).toHaveAttribute("href", "/apply/" + role.applicationPath);
-  expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
-    "href",
-    "/apply/" + other.applicationPath,
-  );
-  expect(container.querySelector("a[target='_blank']")).toBeNull();
+it("redirects /apply to open positions on Careers", () => {
+  expect(() => ApplyPage()).toThrow("redirect");
+  expect(mockRedirect).toHaveBeenCalledWith("/careers#open-positions");
+  expect(postings).not.toHaveBeenCalled();
+});
 
-  profile.mockClear();
-  rerender(await page(role.applicationPath.toUpperCase()));
-  const link = await screen.findByRole("link", { name: /open application/i });
+it("loads only the requested posting and hands off to its external application", async () => {
+  postings.mockResolvedValue(response(role));
+  const { container } = render(await page(role.applicationPath.toUpperCase()));
+  const link = await screen.findByRole("link", { name: /apply externally/i });
+  expect(screen.getByRole("heading", { name: role.title, level: 1 })).toBeInTheDocument();
+  expect(global.fetch).toHaveBeenCalledWith(postingRequest, expect.anything());
+  expect(screen.queryByRole("navigation", { name: "Open roles" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "All open roles" })).toHaveAttribute("href", "/careers#open-positions");
   expect(link).toHaveAttribute("href", role.applicationUrl);
   expect(link).toHaveAttribute("target", "_blank");
   expect(screen.queryByRole("region", { name: "Candidate profile" })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByText("Checking application…")).not.toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "Check for a submission" })).not.toBeInTheDocument();
   expect(container.querySelector("form")).toBeNull();
   expect(profile).not.toHaveBeenCalled();
 });
 
 it("keeps the public destination available to signed-out visitors", async () => {
+  postings.mockResolvedValue(response(role));
   mockSession.mockReturnValue({ user: null, loading: false });
   render(await page(role.applicationPath));
   expect(
-    await screen.findByRole("link", { name: /open application/i }),
+    await screen.findByRole("link", { name: /apply externally/i }),
   ).toHaveAttribute("href", role.applicationUrl);
   expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -125,6 +122,7 @@ it("keeps the public destination available to signed-out visitors", async () => 
 });
 
 it("shows a saved UTMIST receipt even when the role now uses an external form", async () => {
+  postings.mockResolvedValue(response(role));
   const existing = global.fetch;
   const receipt = jest.fn().mockResolvedValue(response({
     id: "prior-utm-receipt", submittedAt: "2026-12-17T10:00:00Z",
@@ -137,7 +135,7 @@ it("shows a saved UTMIST receipt even when the role now uses an external form", 
 
   expect(await screen.findByText("Application received")).toBeInTheDocument();
   expect(screen.queryByText(/prior-utm-receipt/)).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /open application/i })).toHaveAttribute("href", role.applicationUrl);
+  expect(screen.getByRole("link", { name: /apply externally/i })).toHaveAttribute("href", role.applicationUrl);
   expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${encodeURIComponent(role.applicationPath)}`,
     expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
   expect(profile).not.toHaveBeenCalled();
@@ -156,24 +154,24 @@ it("discards private fields if the session expires during a save", async () => {
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
-it("removes the destination when the selected role closes and offers another open role", async () => {
+it("removes the destination when the selected role closes and links to Careers", async () => {
   jest.useFakeTimers({ now: new Date("2026-01-01T00:00:00Z") });
   try {
     postings.mockResolvedValue(
-      response([other, { ...role, closesAt: "2026-01-01T00:01:00Z" }]),
+      response({ ...role, closesAt: "2026-01-01T00:01:00Z" }),
     );
     render(await page(role.applicationPath));
     expect(
-      await screen.findByRole("link", { name: /open application/i }),
+      await screen.findByRole("link", { name: /apply externally/i }),
     ).toHaveAttribute("href", role.applicationUrl);
     await act(async () => jest.advanceTimersByTime(60_000));
     expect(
-      screen.queryByRole("link", { name: /open application/i }),
+      screen.queryByRole("link", { name: /apply externally/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "All open roles" })).toHaveAttribute(
       "href",
-      "/apply/" + other.applicationPath,
+      "/careers#open-positions",
     );
   } finally {
     jest.useRealTimers();
@@ -185,29 +183,28 @@ it.each([
   "javascript:alert(1)",
   "https://user@example.org/",
 ])("withholds unsafe application link %s", async (applicationUrl) => {
-  postings.mockResolvedValue(response([{ ...role, applicationUrl }]));
+  postings.mockResolvedValue(response({ ...role, applicationUrl }));
   const { container } = render(await page(role.applicationPath));
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 });
 
-it("retries failed posting and profile reads independently on the application directory", async () => {
+it("retries the selected posting and its candidate profile independently", async () => {
   postings
     .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce(response([]));
+    .mockResolvedValueOnce(response(nativeRole));
   profile.mockResolvedValueOnce(response({}, 503));
   render(await page());
-  fireEvent.click(await screen.findByRole("button", { name: /retry roles/i }));
-  expect(await screen.findByRole("link", { name: /careers/i })).toHaveAttribute(
-    "href",
-    "/careers",
-  );
+  const retryPosting = await screen.findByRole("button", { name: /retry posting/i });
+  expect(profile).not.toHaveBeenCalled();
+  fireEvent.click(retryPosting);
+  const retryProfile = await screen.findByRole("button", { name: /reload profile/i });
   expect(profile).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("link", { name: /open application/i }),
+    screen.queryByRole("link", { name: /apply externally/i }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /reload profile/i }));
+  fireEvent.click(retryProfile);
   expect(await screen.findByDisplayValue(candidate.name)).toBeInTheDocument();
   expect(postings).toHaveBeenCalledTimes(2);
 });
@@ -233,7 +230,7 @@ it("validates edits, clears the saved phone, and sends only profile fields with 
     response({ ...candidate, name: "New Name", phone: "", year: "masters" }),
   );
   save();
-  expect(await screen.findByRole("status")).toHaveTextContent(/saved/i);
+  expect(await screen.findByText("Profile changes saved.")).toHaveAttribute("role", "status");
   expect(screen.getByLabelText(/full name/i)).toHaveValue("New Name");
   expect(screen.getByRole("radio", { name: /master/i })).toBeChecked();
   expect(phone).toHaveValue("");
@@ -254,7 +251,7 @@ it("saves PEY/ASIP as its own year and restores the selection from the saved pro
   patch.mockResolvedValueOnce(response({ ...candidate, year: "PEY" }));
   save();
 
-  expect(await screen.findByRole("status")).toHaveTextContent(/saved/i);
+  expect(await screen.findByText("Profile changes saved.")).toHaveAttribute("role", "status");
   expect(JSON.parse(patch.mock.calls[0][0].body)).toMatchObject({
     year: "PEY",
     education: candidate.education,
@@ -274,7 +271,7 @@ it("preserves the draft on a save outage and clears it on an account conflict", 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.getByDisplayValue("Draft Name")).toBeEnabled();
   expect(JSON.parse(patch.mock.calls[0][0].body).year).toBe("3");
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.queryByText("Profile changes saved.")).not.toBeInTheDocument();
   save();
   await screen.findByRole("button", { name: /reload profile/i });
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -310,8 +307,6 @@ it("drops a previous account’s in-flight save when the session changes", async
 });
 
 it("submits saved fields and answers once, preserving the draft through a failed write", async () => {
-  const native = { ...role, applicationUrl: null };
-  postings.mockResolvedValue(response([native]));
   const existing = global.fetch;
   const submit = jest.fn()
     .mockResolvedValueOnce(response({ error: "private failure" }, 503))
@@ -323,8 +318,12 @@ it("submits saved fields and answers once, preserving the draft through a failed
   });
   render(await page(role.applicationPath));
   const button = await screen.findByRole("button", { name: "Submit application" });
+  const apply = screen.getByRole("link", { name: "Apply on UTMIST" });
+  const profilePanel = screen.getByRole("region", { name: "Candidate profile" });
+  expect(apply).toHaveAttribute("href", `#${profilePanel.id}`);
+  expect(profilePanel).toHaveAttribute("tabindex", "-1");
   expect(screen.getByLabelText(/résumé/i)).not.toBeRequired();
-  expect(screen.queryByRole("link", { name: /open application/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /apply externally/i })).not.toBeInTheDocument();
   const name = screen.getByDisplayValue(candidate.name);
   fireEvent.change(name, { target: { value: "Unsaved name" } });
   expect(button).toBeDisabled();
@@ -346,13 +345,13 @@ it("submits saved fields and answers once, preserving the draft through a failed
     email: candidate.email, education: {school: "Example University", fieldOfStudy: "Statistics", graduationYear: "2028"},
   });
   expect(body.answers).toEqual([{questionId: "why", answer: "My answer"}]);
-  expect(body.posting).toEqual(expect.objectContaining({ id: native.id, applicationUrl: null }));
+  expect(body.posting).toEqual(expect.objectContaining({ id: nativeRole.id, applicationUrl: null }));
   expect(body.posting).not.toHaveProperty("applicationPath");
   expect(init.body.has("resume")).toBe(false);
 });
 
 it("requires a PDF when the posting makes a résumé mandatory", async () => {
-  postings.mockResolvedValue(response([{ ...role, applicationUrl: null, resumeRequired: true }]));
+  postings.mockResolvedValue(response({ ...nativeRole, resumeRequired: true }));
   render(await page(role.applicationPath));
   const button = await screen.findByRole("button", { name: "Submit application" });
   expect(screen.getByLabelText(/résumé \(required pdf/i)).toBeRequired();
@@ -365,7 +364,7 @@ it("requires a PDF when the posting makes a résumé mandatory", async () => {
 });
 
 it("recovers a saved receipt for a closed posting without showing a submission form", async () => {
-  postings.mockResolvedValue(response([]));
+  postings.mockResolvedValue(response(null, 404));
   const existing = global.fetch;
   const receipt = jest.fn().mockResolvedValue(response({
     id: "closed-role-receipt",
@@ -387,9 +386,7 @@ it("recovers a saved receipt for a closed posting without showing a submission f
 it("shows the receipt when an in-flight submission succeeds after the role closes", async () => {
   jest.useFakeTimers({ now: new Date("2026-01-01T00:00:00Z") });
   try {
-    postings.mockResolvedValue(response([{
-      ...role, applicationUrl: null, closesAt: "2026-01-01T00:01:00Z",
-    }]));
+    postings.mockResolvedValue(response({ ...nativeRole, closesAt: "2026-01-01T00:01:00Z" }));
     const pending = Promise.withResolvers<Response>();
     const existing = global.fetch;
     global.fetch = jest.fn((path, init) => {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import ApplyPage from "@/app/(frontend)/apply/page";
+import LegacyApplicationForm from "@/features/recruitment/components/LegacyApplicationForm";
 import {
   createFixtureRecruitmentAdapter,
   FixtureRecruitmentAdapter,
@@ -27,30 +27,19 @@ function createTestAdapter() {
   });
 }
 
-const mockIsRecruitmentPreviewEnabled = jest.fn();
-const mockDemoEnabled = jest.fn();
-
-jest.mock("@/shared/lib/server", () => ({
-  isRecruitmentPreviewEnabled: () => mockIsRecruitmentPreviewEnabled(),
-  isRecruitmentDemoEnabled: () => mockDemoEnabled(),
-}));
 jest.mock("@/shared/lib/client", () => ({ useUser: jest.fn() }));
 
-describe("Apply route mode selection", () => {
+describe("Application form components", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
     (global.fetch as jest.Mock)?.mockReset?.();
     global.alert = jest.fn();
-    mockIsRecruitmentPreviewEnabled.mockResolvedValue(false);
-    mockDemoEnabled.mockResolvedValue(false);
   });
 
-  it("renders the legacy submission form by default and POSTs to /api/apply", async () => {
+  it("POSTs legacy form submissions to /api/apply", async () => {
     (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({ ok: true });
-    const element = await ApplyPage();
-    expect(mockDemoEnabled).toHaveBeenCalled();
-    const { container } = render(element);
+    const { container } = render(<LegacyApplicationForm />);
 
     expect(
       screen.queryByText(/recruitment preview/i),
@@ -75,13 +64,10 @@ describe("Apply route mode selection", () => {
     });
   });
 
-  it("keeps the fixture flow and avoids API calls with Web-Redesign alone", async () => {
-    mockDemoEnabled.mockResolvedValue(true);
-    const element = await ApplyPage();
-    render(element);
+  it("runs the Video Editor fixture without making API calls", async () => {
+    render(<CandidateApplicationFlow />);
 
     expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
-    expect(mockDemoEnabled).toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
     expect(screen.getByRole("heading", { level: 1, name: "Video Editor" })).toBeInTheDocument();

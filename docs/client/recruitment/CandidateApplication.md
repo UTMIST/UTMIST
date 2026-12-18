@@ -1,36 +1,28 @@
 # Candidate profile and application UI
 
-The [apply route](../../../client/src/features/recruitment/pages/apply.tsx)
-selects the candidate experience on the server. Production always uses
-`LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
-validates fields and returns a response without saving an application.
-
-In development and on Preview deployments, the
-[recruitment preview](../flags.md#recruitment-preview) has three modes.
-
-| Web-Redesign | MISTMatch | `/apply` |
-| --- | --- | --- |
-| Off | Off | Legacy form |
-| On | Off | In-memory Video Editor demo |
-| Either | On | Open postings and the signed-in member’s profile from Supabase |
+The bare `/apply` path redirects to `/careers#open-positions` in every
+environment. Careers is the entry point for applications. The
+[recruitment preview](../flags.md#recruitment-preview) enables individual role
+pages in development and on protected Preview deployments.
 
 ## Database preview
 
+Browse open positions on `/careers#open-positions`. Each posting links to
+`/apply/<department>/<job-name>`, where
 [CandidatePortal](../../../client/src/features/recruitment/components/candidate/CandidatePortal.tsx)
-loads `GET /api/recruitment/postings`. On `/apply`, pick an open role to visit
-`/apply/<department>/<job-name>`. A link from Careers selects the same role.
+loads that one role with `GET /api/recruitment/postings?posting=<path>`.
 Duplicate paths gain a numeric suffix such as `-2`. A published path stays
 stable after title changes and closing. Older UUID links redirect to the
 published path. The page
 shows the department, deadline in Toronto time, summary and description.
-If the posting is missing or closes while the page is open, the page offers
-the remaining roles or a link to Careers. Failed requests have a retry action.
+If the posting is missing or closes while the page is open, **All open roles**
+links back to Careers. Failed requests have a retry action.
 The database preview never substitutes sample data.
 
-For an external posting, **Open application** opens the validated HTTPS link
+For an external posting, **Apply externally** opens the validated HTTPS link
 in a new tab. The posting page omits the candidate profile and submission
-forms. The standalone profile editor is available on `/apply`. For a UTMIST posting, sign in,
-complete and save the profile once, then answer the role’s questions in
+forms. For a UTMIST posting, sign in, complete and save the profile once,
+then answer the role’s questions in
 [SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
 Attach a PDF up to 2 MiB if the posting requires a résumé or you want to include one,
 then select **Submit application**. Any
@@ -58,7 +50,7 @@ See [Contracts](Contracts.md#applications-and-attachments) for persistence
 and download access.
 
 [CandidateProfileEditor](../../../client/src/features/recruitment/components/candidate/CandidateProfileEditor.tsx)
-loads `GET /api/recruitment/profile` independently of the posting list. Signed-out
+loads `GET /api/recruitment/profile` after an open UTMIST posting is found. Signed-out
 visitors can sign in at `/auth`. Signed-in candidates use the shared
 `CandidateProfileSection` to edit their name, phone, year, school, field of study
 and expected graduation year. Email is read-only. Saving requires a name, year,
@@ -78,7 +70,8 @@ draft available for retry.
 
 ## Fixture preview
 
-`CandidateApplicationFlow` accepts optional `adapter`, `candidateId`, and
+`CandidateApplicationFlow` provides an isolated fixture for component tests
+and accepts optional `adapter`, `candidateId`, and
 `initialPostingId` props. The default demo uses the Video Editor posting from
 the recruitment catalog and an isolated in-memory candidate session. Changes
 last for the lifetime of the adapter. Use synthetic data only.

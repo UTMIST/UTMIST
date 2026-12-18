@@ -15,7 +15,7 @@ type Database = Awaited<ReturnType<typeof createClient>>;
 type CandidatePostingAdapter = Pick<
   RecruitmentAdapter,
   "getCandidate" | "updateCandidate" | "getPosting" | "listOpenPostings"
->;
+> & { getPostingByPath: (path: string) => Promise<Posting> };
 
 type ProfileRow = {
   id: string;
@@ -87,6 +87,16 @@ function candidate(row: ProfileRow | null) {
 
 /** Use the caller's cookie-scoped client. Postgres enforces profile ownership. */
 export function createCandidatePostingAdapter(db: Database) {
+  async function readOpenPosting(column: "id" | "applicationPath", value: string) {
+    const { data, error } = await db
+      .from("open_recruitment_postings_with_resume_requirement")
+      .select("*")
+      .eq(column, value)
+      .maybeSingle<Posting>();
+    checkDatabaseError(error);
+    return requireRow(data);
+  }
+
   return {
     async getCandidate(id) {
       const { data, error } = await db
@@ -124,14 +134,7 @@ export function createCandidatePostingAdapter(db: Database) {
       checkDatabaseError(error);
       return data ?? [];
     },
-    async getPosting(id) {
-      const { data, error } = await db
-        .from("open_recruitment_postings_with_resume_requirement")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle<Posting>();
-      checkDatabaseError(error);
-      return requireRow(data);
-    },
+    getPosting: (id) => readOpenPosting("id", id),
+    getPostingByPath: (path) => readOpenPosting("applicationPath", path),
   } satisfies CandidatePostingAdapter;
 }

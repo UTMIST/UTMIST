@@ -156,10 +156,10 @@ profile and posting methods of `RecruitmentAdapter`. It uses the Supabase
 client bound to the request.
 
 The [database preview](../flags.md#recruitment-preview) uses Supabase for
-`/careers` openings, `/apply` profiles, postings, applications and the reviewer workspace.
-All recruitment endpoints listed below require `MISTMatch` in development
-or Preview. With only `Web-Redesign` enabled, `/apply` shows a sample.
-With both flags off or in production, `/apply` shows the legacy form.
+`/careers` openings, individual posting pages, candidate profiles, applications
+and the reviewer workspace. All recruitment endpoints listed below require
+`MISTMatch` in development or Preview. The bare `/apply` path redirects to
+`/careers#open-positions` in every environment.
 
 See [applications and attachments](#applications-and-attachments) for the submission and review routes.
 

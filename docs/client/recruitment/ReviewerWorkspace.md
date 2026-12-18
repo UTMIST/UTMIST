@@ -87,7 +87,7 @@ New postings default to **Apply on UTMIST**. Choose whether the PDF résumé is 
 or required. Add up to 20 questions
 and mark each required or optional. Turn on **Use an external application
 form** to enter a required HTTPS URL. The candidate page then shows an
-**Open application** button. Creation publishes the position immediately. Deadlines use
+**Apply externally** button. Creation publishes the position immediately. Deadlines use
 the end of the selected UTC day. Extend an expired deadline before reopening.
 Switching accounts clears rows and unsaved changes. After a write the client
 fetches saved values and current permissions. If

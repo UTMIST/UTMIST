@@ -62,7 +62,7 @@ export default function LegacyCareersPage() {
           </div>
         </div>
       </div>
-      <section className="open-positions-container" aria-labelledby="legacy-positions-title">
+      <section id="open-positions" tabIndex={-1} className="open-positions-container scroll-mt-28" aria-labelledby="legacy-positions-title">
         <h2 id="legacy-positions-title" className="open-positions-title">
           Open Positions
         </h2>

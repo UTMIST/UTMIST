@@ -118,9 +118,10 @@ export function SubmissionForm({
       <div className="space-y-2">
         <h2 className="ui-section-heading">Apply for {posting.title}</h2>
         <p>
-          Your saved details, answers and any PDF you attach will go to{" "}
-          {posting.department.name} reviewers. You can submit once for this
-          role. Later profile edits won’t change your application.
+          Your answers and documents you attach for this role will go to the{" "}
+          {posting.department.name} team. You can submit once for this role.
+          Please note that if you edit your profile after submission, this
+          application will stay unchanged.
         </p>
       </div>
       <fieldset disabled={pending} className="min-w-0 space-y-6">

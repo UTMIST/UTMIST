@@ -43,7 +43,9 @@ pages through `WebRedesignProvider`. See [Home](pages/Home.md),
 On a protected Preview, enable **MISTMatch** in the Vercel Toolbar and
 refresh. In local development use the fixture described below. This single
 flag selects the recruitment layout and Supabase data on `/careers`,
-`/apply`, `/apply/<id>`, `/applicants`, its detail pages and `/applicants/positions`. No URL parameters,
+`/apply/<department>/<job-name>`, `/applicants`, its detail pages and
+`/applicants/positions`. The bare `/apply` route always redirects to Open
+Positions on Careers. No URL parameters,
 CMS access or site-wide redesign override are needed.
 
 Use a migrated test database and synthetic identities. Candidates edit
@@ -51,8 +53,7 @@ their own profiles. Staff need current Misty grants for the
 [reviewer workspace](recruitment/ReviewerWorkspace.md). Positions, applications, reviewer detail and export use the test database.
 The candidate and reviewer forms never substitute fixture applications.
 
-With only `Web-Redesign` enabled, `/apply` shows the sample candidate form.
-Production keeps the legacy application form and hides the staff preview.
+Production uses the public Careers listings and hides the staff preview.
 
 ## MISTMatch availability
 

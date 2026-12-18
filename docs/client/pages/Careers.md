@@ -18,8 +18,10 @@ and an **Explore open positions** link to the listings.
 ## Database preview
 
 In development and protected Preview, `MISTMatch` enables the redesigned
-Careers layout independently of `Web-Redesign`. Careers reads the open Supabase
-postings and links to `/apply/<id>`. A failed read displays an error.
+Careers layout independently of `Web-Redesign`. Open Positions lists the open
+Supabase postings with their deadlines in Toronto time. Each listing opens its
+own `/apply/<department>/<job-name>` page in the same tab. The bare `/apply`
+route redirects to Open Positions. A failed read displays an error.
 CMS and bundled jobs stay out of that list. The introduction and FAQ still
 follow the source selection below.
 
@@ -53,13 +55,15 @@ optional closing date has not passed; dates are interpreted as UTC calendar
 dates. Roles without either date remain open. Each listing shows its title,
 department, optional division and description.
 
-When the open list mixes **Academics** with other departments, academic
-opportunities such as ML Fundamentals and Paper Reading Group appear in their
-own section after other openings. The page preserves the configured order
-within each group. A list containing only Academics stays under Open Positions.
+The redesigned page lists every open role under **Open Positions**. Visitors can
+filter by department and position, and sort by title or closing date when
+deadlines are available. Database postings start in closing-date order. CMS and
+bundled listings start in their configured order. When sorting by closing date,
+undated roles appear after dated roles.
 
-**Apply Now** for open roles and **View form** for closed roles open the
-configured HTTP(S) application URL in a new tab using the shared `PillLink`.
+For CMS and static listings, **Apply Now** for open roles and **View form** for
+closed roles open the configured HTTP(S) application URL in a new tab using the
+shared `PillLink`.
 Following the link does not create an applicant profile or
 submission in Payload. If there are no open roles, the page displays a
 check-back message; any closed roles remain visible below it. With no listings,
@@ -70,8 +74,8 @@ the closed section is omitted.
 [`careers-content.ts`](../../../client/src/features/careers/lib/careers-content.ts)
 defines department descriptions, icons, optional destinations, typical hiring
 periods, application steps, and default questions. A department only shows
-**Learn more** when it has a related page. The general-membership note has no
-registration link. The timeline gives general guidance and does not determine
+**Learn more** when it has a related page. The general-membership note links to
+the UTMIST Discord server. The timeline gives general guidance and does not determine
 whether a role is open.
 
 Nonempty published FAQ entries replace the default set in order. The static

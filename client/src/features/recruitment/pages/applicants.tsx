@@ -10,7 +10,7 @@ interface ApplicantsPageProps {
 
 export default async function ApplicantsPage({
   searchParams,
-}: ApplicantsPageProps = {}) {
+}: ApplicantsPageProps) {
   const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
   const posting = postingKeySchema.safeParse((await searchParams)?.posting).data;

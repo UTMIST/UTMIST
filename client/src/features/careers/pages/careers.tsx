@@ -4,13 +4,14 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import CommunityPhotos from "@/features/careers/components/community-photos";
+import OpenPositions from "@/features/careers/components/open-positions";
+import PositionList from "@/features/careers/components/position-list";
 import {
   careerDepartments,
   careerFaq,
   recruitmentTimeline,
 } from "@/features/careers/lib/careers-content";
 import {
-  type CareerListing,
   readCareerListings,
   readCareersPage,
 } from "@/features/careers/lib/careers-page";
@@ -20,39 +21,6 @@ import {
   Button, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
 
-function PositionList({ positions, closed = false }: { positions: CareerListing[]; closed?: boolean }) {
-  return (
-    <div className="mt-7 grid gap-3">
-      {positions.map((position) => (
-        <article key={position.id} className="grid items-center gap-4 rounded-xl border border-[var(--border-brand)] p-4 sm:grid-cols-[1fr_auto] sm:pl-6">
-          <div className="grid min-w-0 items-center gap-2 wrap-anywhere md:grid-cols-[1.4fr_1fr] md:gap-6">
-            <div>
-              <h3 className="text-lg leading-tight font-semibold tracking-tight sm:text-xl">{position.title}</h3>
-              {position.description && <p className="mt-2 text-muted-foreground">{position.description}</p>}
-            </div>
-            <p className="text-muted-foreground">
-              {position.department}
-              {position.division && <> <span aria-hidden="true">·</span> {position.division}</>}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {closed && <span className="text-sm text-muted-foreground">Closed</span>}
-            <PillLink
-              href={position.applicationUrl}
-              target="_blank"
-              tone={closed ? "light" : "accent"}
-              ariaLabel={`${closed ? "View form for" : "Apply for"} ${position.title} (opens in a new tab)`}
-              className="max-sm:flex-1 max-sm:justify-between"
-            >
-              {closed ? "View form" : "Apply Now"}
-            </PillLink>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 export default async function CareersPage() {
   const recruitment = await isRecruitmentPreviewEnabled();
   if (!recruitment && !(await isWebRedesignEnabled())) return <LegacyCareersPage />;
@@ -60,9 +28,6 @@ export default async function CareersPage() {
   const content = await readCareersPage();
   const listings = await readCareerListings(content.careerListings, recruitment);
   const { open, closed } = listings ?? { open: [], closed: [] };
-  const { academics, other } = Object.groupBy(open, ({ department }) =>
-    department === "Academics" ? "academics" : "other"
-  );
   const questions = content.faq?.length ? content.faq : careerFaq;
 
   return (
@@ -163,20 +128,14 @@ export default async function CareersPage() {
         </div>
       </Section>
 
-      <Section id="open-positions" tabIndex={-1} aria-labelledby="open-positions-title" contentClassName="max-w-[66rem]">
+      <Section id="open-positions" tabIndex={-1} aria-labelledby="open-positions-title" className="scroll-mt-28" contentClassName="max-w-[66rem]">
         <h2 id="open-positions-title" className="ui-section-heading">Open Positions</h2>
         {!listings ? (
           <p role="alert" className="ui-section-copy mt-5">Open positions are temporarily unavailable. Please try again later.</p>
         ) : open.length > 0 ? (
-          <PositionList positions={other ?? open} />
+          <OpenPositions positions={open} recruitment={recruitment} />
         ) : (
           <p className="ui-section-copy mt-5">No positions are open right now. Please check back soon.</p>
-        )}
-        {other && academics && (
-          <section className="mt-12" aria-labelledby="academics-title">
-            <h2 id="academics-title" className="ui-section-heading">Academic Opportunities</h2>
-            <PositionList positions={academics} />
-          </section>
         )}
         {closed.length > 0 && (
           <section className="mt-12" aria-labelledby="closed-positions-title">
@@ -185,8 +144,12 @@ export default async function CareersPage() {
           </section>
         )}
         <p className="mx-auto mt-9 max-w-2xl text-center text-base/relaxed text-pretty italic sm:text-lg/relaxed">
-          You don’t need an executive role to be part of UTMIST. Join as a general member
-          at any time to take part in our programs and events.
+          Don’t see something you like? You don&apos;t need to be an executive to be part of UTMIST.
+          Participate in our programs, events, and community by{" "}
+          <a href="https://discord.com/invite/88mSPw8" className="ui-focus font-semibold text-secondary underline underline-offset-4">
+            joining our Discord server
+          </a>{" "}
+          as a general member!
         </p>
       </Section>
 

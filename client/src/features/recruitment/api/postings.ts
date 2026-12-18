@@ -16,6 +16,7 @@ import {
   newPosting,
   postingPatch,
   postingIdSchema,
+  postingKeySchema,
 } from "@/features/recruitment/adapters/data-schema";
 import {
   readRecruitmentJson,
@@ -25,10 +26,19 @@ import {
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function listPostings() {
+export async function listPostings(request: Request) {
   if (!(await isRecruitmentPreviewEnabled())) return recruitmentJson({ error: "Not found." }, 404);
   try {
+    const key = new URL(request.url).searchParams.get("posting");
+    const posting = key === null ? null : postingKeySchema.safeParse(key);
+    if (posting && !posting.success) return recruitmentJson({ error: "Posting not found." }, 404);
     const adapter = createCandidatePostingAdapter(await createClient());
+    if (posting?.success) {
+      const value = posting.data;
+      return recruitmentJson(await (value.includes("/")
+        ? adapter.getPostingByPath(value)
+        : adapter.getPosting(recruitmentId("posting", value))));
+    }
     return recruitmentJson(await adapter.listOpenPostings());
   } catch (error) {
     return recruitmentFailure(error);

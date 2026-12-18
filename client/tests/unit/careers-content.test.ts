@@ -98,10 +98,12 @@ it("uses the posting window view only in a database preview and never substitute
   query.returns.mockResolvedValueOnce({ data: [{
     id: "new", title: "Database role", department: { name: "Academics" }, summary: "Details",
     applicationPath: "academics/database-role",
+    closesAt: "2027-01-15T12:00:00Z",
   }] });
   expect(await readCareerListings(cms, true)).toEqual({ open: [{
-    id: "new", title: "Database role", description: "Details", department: "Academics",
+    id: "academics/database-role", title: "Database role", description: "Details", department: "Academics",
     applicationUrl: "/apply/academics/database-role",
+    closesAt: "2027-01-15T12:00:00Z",
   }], closed: [] });
   expect(query.from).toHaveBeenCalledWith("open_recruitment_postings_with_resume_requirement");
   query.returns.mockResolvedValueOnce({ data: [] });

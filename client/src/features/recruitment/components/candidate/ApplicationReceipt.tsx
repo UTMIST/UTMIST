@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PillButton, PillLink } from "@/shared/ui";
+import { PillLink } from "@/shared/ui";
 
 export const applicationEndpoint = "/api/recruitment/applications";
 type Receipt = { id: string; submittedAt: string };
@@ -52,20 +52,15 @@ export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title
         Submitted{title && ` for ${title}`} on {new Date(receipt.submittedAt).toLocaleDateString("en-CA")}.
         Later profile changes won’t affect this submission.
       </p>
-      <PillLink compact href="/apply">All open roles</PillLink>
+      <PillLink compact href="/careers#open-positions" showIcon={false}>All open roles</PillLink>
     </section>
   );
 }
 
-export function StandaloneApplicationReceipt({ receipt, retry, title }: Pick<
-  ApplicationReceiptState, "receipt" | "retry"
+export function StandaloneApplicationReceipt({ receipt, title }: Pick<
+  ApplicationReceiptState, "receipt"
 > & { title?: string }) {
   if (receipt === "loading") return <p role="status">Checking application…</p>;
-  if (receipt && receipt !== "unavailable") return <ApplicationReceipt receipt={receipt} title={title} />;
-  return (
-    <div className="space-y-3">
-      {receipt === "unavailable" && <p role="alert">We couldn’t check your application.</p>}
-      <PillButton compact type="button" onClick={retry}>Check for a submission</PillButton>
-    </div>
-  );
+  if (receipt === "unavailable") return <p role="alert">We couldn’t check your application.</p>;
+  return receipt ? <ApplicationReceipt receipt={receipt} title={title} /> : null;
 }

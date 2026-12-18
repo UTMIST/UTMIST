@@ -164,7 +164,7 @@ it("requires a session for profile access and admin access for edits to postings
 it("uses the window-filtered public view for both posting routes", async () => {
   const published = { ...posting, id, department: { id, name: "Academics" } };
   http.mockResolvedValueOnce(Response.json([published]));
-  expect(await (await listPostings()).json()).toEqual([published]);
+  expect(await (await listPostings(new Request("https://example.org"))).json()).toEqual([published]);
   http.mockResolvedValueOnce(Response.json([]));
   expect((await readPosting(request("GET"), ctx)).status).toBe(404);
   for (const [url] of http.mock.calls) {
@@ -173,6 +173,18 @@ it("uses the window-filtered public view for both posting routes", async () => {
   expect(new URL(http.mock.calls[1][0]).searchParams.get("id")).toBe(
     "eq." + id,
   );
+  expect(identity).not.toHaveBeenCalled();
+});
+
+it("loads a single open posting by its public path", async () => {
+  const published = { ...posting, id, applicationPath: "academics/researcher" };
+  http.mockResolvedValueOnce(Response.json([published]));
+  const result = await listPostings(new Request("https://example.org?posting=academics%2Fresearcher"));
+  expect(result.status).toBe(200);
+  expect(await result.json()).toEqual(published);
+  const lookup = new URL(http.mock.calls[0][0]);
+  expect(lookup.pathname).toBe("/rest/v1/open_recruitment_postings_with_resume_requirement");
+  expect(lookup.searchParams.get("applicationPath")).toBe("eq.academics/researcher");
   expect(identity).not.toHaveBeenCalled();
 });
 
@@ -319,7 +331,7 @@ it("keeps recruitment reads and writes behind the preview gate even with active 
   jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [id] });
   expect((await getProfile()).status).toBe(404);
   expect((await patchProfile(request("PATCH", { phone: "" }))).status).toBe(404);
-  expect((await listPostings()).status).toBe(404);
+  expect((await listPostings(new Request("https://example.org"))).status).toBe(404);
   expect((await readPosting(request("GET"), ctx)).status).toBe(404);
   expect((await listPositions(request("GET"))).status).toBe(404);
   expect((await createPosting(request("POST", creation))).status).toBe(404);

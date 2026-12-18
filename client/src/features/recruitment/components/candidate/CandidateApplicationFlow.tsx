@@ -378,7 +378,7 @@ export function CandidateApplicationFlow({
                 {selectedPosting.title}
               </h1>
               <p className="ui-section-copy">
-                {selectedPosting.department.name} department · {postingDetail}
+                {selectedPosting.department.name} Department · {postingDetail}
               </p>
               <PillLink href="#candidate-application" direction="down">Apply now</PillLink>
             </header>

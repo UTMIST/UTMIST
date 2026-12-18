@@ -67,17 +67,17 @@ it("drops cached rows on a scope or account change", async () => {
   http
     .mockResolvedValueOnce({ ok: true, json: async () => ({ rows:[row], postings:[], total:1, interview:0, accepted:0, page:1, pages:1 }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ rows:[], postings:[], total:0, interview:0, accepted:0, page:1, pages:1 }) });
-  const { rerender } = render(await ApplicantsPage());
+  const { rerender } = render(await ApplicantsPage({}));
   expect(await screen.findByText(row.candidate.name)).toBeInTheDocument();
   expect(screen.queryByLabelText(/Change status/)).not.toBeInTheDocument();
   jest
     .mocked(requireAdmin)
     .mockResolvedValue({ id: "member", departmentIds: ["other"] });
-  rerender(await ApplicantsPage());
+  rerender(await ApplicantsPage({}));
   expect(screen.queryByText(row.candidate.name)).not.toBeInTheDocument();
   await screen.findByText(/no applications found/i);
   mockSession.mockReturnValue({ user: { id: "other" } });
-  rerender(await ApplicantsPage());
+  rerender(await ApplicantsPage({}));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /account changed/i,
   );
@@ -89,7 +89,7 @@ it("loads the next server page and starts at page one when filters change", asyn
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 1 }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 2 }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 1 }) });
-  render(await ApplicantsPage());
+  render(await ApplicantsPage({}));
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
   expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
   expect(http).toHaveBeenLastCalledWith("/api/recruitment/reviews?page=2&sort=oldest", expect.anything());
