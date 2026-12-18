@@ -6,6 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 const mockSiteFooter = jest.fn();
 const mockHideOnEigenAI = jest.fn(({ children }: { children: ReactNode }) => children);
 const mockRedesignEnabled = jest.fn();
+const mockRecruitment = jest.fn();
+let mockPath = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
 jest.mock("@vercel/toolbar/next", () => ({
   VercelToolbar: () => <div data-testid="vercel-toolbar" />,
@@ -23,7 +26,7 @@ jest.mock("react-hot-toast", () => ({ Toaster: () => null }));
 
 jest.mock("@/shared/lib/server", () => ({
   isWebRedesignEnabled: () => mockRedesignEnabled(),
-  isRecruitmentPreviewEnabled: () => false,
+  isRecruitmentPreviewEnabled: () => mockRecruitment(),
 }));
 
 import RootLayout from "@/app/(frontend)/layout";
@@ -34,6 +37,8 @@ describe("frontend toolbar visibility", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRedesignEnabled.mockResolvedValue(false);
+    mockRecruitment.mockResolvedValue(false);
+    mockPath = "/";
   });
 
   afterEach(() => {
@@ -59,6 +64,16 @@ describe("frontend toolbar visibility", () => {
 
     expect(markup).toContain("Page content");
     expect(markup.includes('data-testid="vercel-toolbar"')).toBe(visible);
+  });
+
+  it("limits the MISTMatch shell to recruitment pages across navigations", async () => {
+    mockRecruitment.mockResolvedValue(true);
+    const layout = await RootLayout({ children: <main /> });
+    for (const path of ["/careers", "/apply", "/apply/role", "/applicants/positions", "/projects"]) {
+      mockPath = path;
+      renderToStaticMarkup(layout);
+      expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: path !== "/projects" });
+    }
   });
 
   it.each([false, true])("selects the footer and scroll control with Web-Redesign set to %s", async (enabled) => {

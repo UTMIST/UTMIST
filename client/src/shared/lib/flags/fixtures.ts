@@ -79,23 +79,11 @@ const DEFAULT_PREFERENCES: Readonly<Record<string, boolean>> = {
   "user-opted-out": false,
 };
 
-/** Ids the fixture treats as admins, allowed to edit others' preferences. */
-const DEFAULT_ADMIN_IDS: readonly string[] = ["user-admin"];
-
-/**
- * Build a deterministic in-memory `BetaPreferenceStore` with fresh state, so
- * tests do not leak writes between cases.
- *
- * A member may only edit their own preference (`actorId === targetUserId`)
- * unless they are an admin. An
- * absent actor is `unauthenticated`; any other cross-user write is `denied`.
- */
+/** Use a fresh store per test. Members can edit only their own preference. */
 export function createFixtureBetaStore(
   seed: Readonly<Record<string, boolean>> = DEFAULT_PREFERENCES,
-  adminIds: readonly string[] = DEFAULT_ADMIN_IDS,
 ): BetaPreferenceStore {
   const preferences = new Map<string, boolean>(Object.entries(seed));
-  const admins = new Set(adminIds);
 
   return {
     async get(userId: string): Promise<boolean | null> {
@@ -111,7 +99,7 @@ export function createFixtureBetaStore(
         return { ok: false, reason: "unauthenticated" };
       }
       const editingSelf = actorId === targetUserId;
-      if (!editingSelf && !admins.has(actorId)) {
+      if (!editingSelf) {
         return { ok: false, reason: "denied" };
       }
       preferences.set(targetUserId, optedIn);

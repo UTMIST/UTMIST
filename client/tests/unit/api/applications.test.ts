@@ -9,19 +9,19 @@ import { NextRequest } from 'next/server';
 const mockGetAdminUser = jest.fn();
 
 jest.mock('@/shared/lib/server', () => ({
-  getAdminUser: () => mockGetAdminUser(),
+  getAdminUser: (permission: string) => mockGetAdminUser(permission),
 }));
 
 jest.mock('@/assets/applicants.json', () => [
   {
-    id: '1',
+    id: '1', departmentId: 'dept-a',
     name: 'Alice',
     role: 'Data Scientist',
     interviewStatus: 'Finished',
     applicationStatus: 'Pending',
   },
   {
-    id: '2',
+    id: '2', departmentId: 'dept-b',
     name: 'Bob',
     role: 'Backend Developer',
     interviewStatus: 'Not Scheduled',
@@ -67,23 +67,23 @@ describe('GET /api/applications', () => {
     expect(body.applications).toBeUndefined();
   });
 
-  it('returns applications for an admin', async () => {
-    mockGetAdminUser.mockResolvedValue({ id: 'u1', admin: true });
+  it('scopes results and pagination to the granted department', async () => {
+    mockGetAdminUser.mockResolvedValue({ id: 'u1', departmentIds: ['dept-a'] });
 
     const res = await GET(request());
     const body = await res.json();
 
+    expect(mockGetAdminUser).toHaveBeenCalledWith('recruitment');
     expect(res.status).toBe(200);
-    expect(body.applications).toHaveLength(2);
-    expect(body.total).toBe(2);
+    expect(body.applications).toHaveLength(1);
+    expect(body.total).toBe(1);
   });
 
-  it('still applies filters for an admin', async () => {
-    mockGetAdminUser.mockResolvedValue({ id: 'u1', admin: true });
+  it('cannot use filters to find another department', async () => {
+    mockGetAdminUser.mockResolvedValue({ id: 'u1', departmentIds: ['dept-a'] });
 
-    const body = await (await GET(request('?name=Alice'))).json();
+    const body = await (await GET(request('?name=Bob'))).json();
 
-    expect(body.applications).toHaveLength(1);
-    expect(body.applications[0].name).toBe('Alice');
+    expect(body.applications).toEqual([]);
   });
 });

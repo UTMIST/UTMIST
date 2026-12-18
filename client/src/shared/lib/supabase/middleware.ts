@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Paths that require a signed-in user. Note this is only a first gate — it does
-// not distinguish admins from members. Anything exposing applicant PII also
-// needs an explicit admin check (see shared/lib/auth/guards.ts).
+// not verify Misty grants. Anything exposing applicant PII also
+// needs an explicit department grant (see shared/lib/auth/guards.ts).
 const USER_PATHS = ["/dashboard", "/api", "/admin", "/applicants"];
 
 export async function updateSession(request: NextRequest) {
@@ -44,12 +44,11 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (
-    !user &&
-    // The Misty route verifies its own session and returns JSON for signed-out requests.
-    request.nextUrl.pathname !== "/api/auth/misty" &&
-    USER_PATHS.some((path) => request.nextUrl.pathname.startsWith(path))
-  ) {
+  const { pathname } = request.nextUrl;
+  // These handlers own their access checks and return JSON to signed-out callers.
+  const handlesApiAccess = pathname === "/api/auth/misty" ||
+    /^\/api\/recruitment\/(?:profile|positions|postings(?:\/[^/]+)?)$/.test(pathname);
+  if (!user && !handlesApiAccess && USER_PATHS.some((path) => pathname.startsWith(path))) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth";

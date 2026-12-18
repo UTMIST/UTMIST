@@ -23,6 +23,7 @@ import {
 import ApplicantsDashboard from "@/features/recruitment/components/ApplicantsPageClient";
 
 jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/applicants",
 }));
 

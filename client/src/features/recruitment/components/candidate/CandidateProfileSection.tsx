@@ -18,7 +18,7 @@ interface CandidateProfileSectionProps {
   profileStatusMessage?: string;
   profileErrorMessage?: string;
   onChange: (field: keyof CandidateProfileDraft, value: string) => void;
-  onSaveProfile: () => void;
+  onSaveProfile?: () => void;
 }
 
 export function CandidateProfileSection({
@@ -40,27 +40,31 @@ export function CandidateProfileSection({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 id="candidate-profile-heading">
-            01  /  About you
+            {onSaveProfile && "01  /  "}About you
           </h3>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          type="button"
-          onClick={(event) => {
-            // Saving only the profile skips the browser's form submit checks.
-            const form = event.currentTarget.form;
-            for (const id of ["given-name", "family-name"]) {
-              const input = form?.querySelector<HTMLInputElement>(`input[autocomplete="${id}"]`);
-              if (input && !input.reportValidity()) return;
-            }
-            onSaveProfile();
-          }}
-          disabled={isSavingProfile}
-          className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSavingProfile ? "Saving profile..." : "Save profile"}
-        </Button>
+        {onSaveProfile && (
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            onClick={(event) => {
+              // Saving only the profile skips the browser's form submit checks.
+              const form = event.currentTarget.form;
+              for (const id of ["given-name", "family-name"]) {
+                const input = form?.querySelector<HTMLInputElement>(
+                  `input[autocomplete="${id}"]`,
+                );
+                if (input && !input.reportValidity()) return;
+              }
+              onSaveProfile();
+            }}
+            disabled={isSavingProfile}
+            className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSavingProfile ? "Saving profile..." : "Save profile"}
+          </Button>
+        )}
       </div>
 
       {profileStatusMessage && (
@@ -81,7 +85,7 @@ export function CandidateProfileSection({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 [&_input]:placeholder:text-muted-foreground/85">
         {facultyQuestion ? (
           <NameFields
             name={draft.name}
@@ -108,7 +112,7 @@ export function CandidateProfileSection({
                   ? "border-red-400"
                   : "border-[var(--recruitment-border)]"
               }`}
-              placeholder="Ada Lovelace"
+              placeholder="e.g. Jordan Lee"
             />
             {errors.name && (
               <p id="candidateName-error" className="text-xs text-red-600">
@@ -195,7 +199,7 @@ export function CandidateProfileSection({
                 ? "border-red-400"
                 : "border-[var(--recruitment-border)]"
             }`}
-            placeholder="University of Toronto"
+            placeholder="e.g. York University"
           />
           {errors.school && (
             <p id="candidateSchool-error" className="text-xs text-red-600">
@@ -228,7 +232,7 @@ export function CandidateProfileSection({
                 ? "border-red-400"
                 : "border-[var(--recruitment-border)]"
             }`}
-            placeholder="Computer Science"
+            placeholder="e.g. Computer Science"
           />
           {errors.fieldOfStudy && (
             <p
@@ -258,7 +262,7 @@ export function CandidateProfileSection({
                   onChange("graduationYear", e.target.value.replace(/\D/g, ""))
                 }
                 className="h-14 rounded-md border border-[var(--recruitment-border)] bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)]"
-                placeholder="2028"
+                placeholder="YYYY"
               />
             </div>
         )}
@@ -286,7 +290,7 @@ export function CandidateProfileSection({
                 ? "border-red-400"
                 : "border-[var(--recruitment-border)]"
             }`}
-            placeholder="416-555-0199"
+            placeholder="e.g. 416-555-0123"
           />
           {errors.phone && (
             <p id="candidatePhone-error" className="text-xs text-red-600">

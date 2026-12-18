@@ -1,4 +1,5 @@
 // src/shared/lib/server.ts — server-only platform API
+export { createGrantedPosting, editGrantedPosting, listGrantedPositions } from "./supabase/recruitment";
 export { createClient } from "./supabase/server";
 export { updateSession } from "./supabase/middleware";
 export * from "./auth/guards";
@@ -7,7 +8,7 @@ export { isWebsiteOrigin } from "./auth/website-origin";
 export { MistyLinkError } from "./auth/misty-gateway";
 export * from "./flags/server";
 export { isMistyLinkingEnabled } from "./flags/misty";
-export { isRecruitmentPreviewEnabled } from "./flags/recruitment-preview";
+export { isRecruitmentDemoEnabled, isRecruitmentPreviewEnabled } from "./flags/recruitment-preview";
 export { isWebRedesignEnabled } from "./flags/web-redesign";
 export { requireCmsAccess, withCmsAccess } from "./flags/cms";
 export { payloadAcademicsReader } from "./content/payload-academics";

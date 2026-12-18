@@ -11,6 +11,9 @@ const challenge = issuer.extend({
 });
 const confirmation = issuer.extend({ person_id: z.string().uuid() });
 const eligibility = issuer.extend({ active: z.boolean() });
+const recruitmentAccess = eligibility.extend({
+  department_ids: z.array(z.string().uuid()),
+}).strict().refine(({ active, department_ids }) => active || department_ids.length === 0);
 const cmsAccess = eligibility.extend({
   roles: z.array(z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)),
 }).strict().refine(({ active, roles }) => active || roles.length === 0);
@@ -106,6 +109,9 @@ export function getMistyGateway() {
     }),
     confirm: (challengeId: string, code: string, clientIp: string) => request(
       "/v1/auth/email/confirm", confirmation, 200, { challenge_id: challengeId, code, client_ip: clientIp },
+    ),
+    recruitmentAccess: (personId: string) => request(
+      `/v1/auth/people/${encodeURIComponent(personId)}/recruitment-access`, recruitmentAccess, 200,
     ),
     cmsAccess: (personId: string) => request(
       `/v1/auth/people/${encodeURIComponent(personId)}/cms-access`, cmsAccess, 200,

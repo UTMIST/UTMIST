@@ -16,11 +16,12 @@ import {
 import { createFixtureRecruitmentAdapter } from "@/features/recruitment/adapters";
 ```
 
-The fixture and eventual live implementation both implement
-`RecruitmentAdapter`. UI code chooses between implementations at composition
-time with `selectRecruitmentAdapter`; a feature flag is not an authorization
-boundary. Live handlers still need `requireAdmin()` / `getAdminUser()` and
-department scoping before they return applicant data.
+The candidate and reviewer previews use the in-memory `RecruitmentAdapter`.
+The [live adapter](#candidate-profiles-and-live-postings) implements only the
+candidate profile and posting methods. Feature flags never grant access to
+applicant data. Server components call `requireAdmin("recruitment")` and route
+handlers call `getAdminUser("recruitment")`. Both must limit applicant queries
+to the granted departments.
 
 ## Identifiers and ownership
 
@@ -85,12 +86,11 @@ time rather than trusting the earlier listing, because a candidate can leave
 the scheduler open until the slot they picked expires. A refused reschedule
 leaves the existing booking and both slot reservations untouched.
 
-Postings follow the same rule. `status` alone does not make a posting open:
-`listOpenPostings` also requires the clock to fall inside `opensAt`-`closesAt`,
-and `submitApplication` re-checks that window so a posting that closes while a
-candidate is still filling in the form cannot still take the submission.
-Opening is inclusive and closing is exclusive, so the closing instant itself
-already refuses. Both refusals carry `unavailable`.
+`listOpenPostings` includes a posting only when its status is `open` and
+`opensAt <= now < closesAt`. Opening is inclusive and closing is exclusive.
+Outside that window, `getPosting` rejects the lookup with `not_found`.
+`submitApplication` rechecks the window and rejects the submission with
+`unavailable` if the posting has yet to open or has already closed.
 
 Candidate UI receives `CandidateApplicationView`, which has no notes, stage
 actors, reviewer identities, or internal waitlist value. Reviewer UI receives
@@ -115,22 +115,21 @@ empty states remain UI state; an empty adapter list is not an error.
 
 ## Current-field mapping and proposed W1 fields
 
-The deployed schema audit is tracked separately, so the adapters map the fields
-visible in current code and make missing W1 fields explicit rather than
-pretending they already exist.
+The table maps the Supabase profile and posting columns to the contract.
+Application records and reviewer data follow the downstream W1 tasks.
 
 | Existing source | Contract target | W1 treatment |
 | --- | --- | --- |
 | `user.id`, `email`, `name`, `year`, `resume_upload` | `CandidateProfile` | Reused through `userProfileToCandidate`; Platform sign-off is required before candidate profile persistence. |
-| apply form `phone`, location, education | `CandidateProfile` extensions | Proposed candidate-owned profile fields; admin and department membership are deliberately absent from `CandidateProfileUpdate`. |
+| `user.phone`, `location`, `education` | `CandidateProfile` extensions | Candidate-owned columns. Location and education each store the complete typed object. |
 | Applicants `id` | `ApplicationRecord.id` | Reused as the application identifier. |
 | Applicants `role` | `Posting.title` via posting relation | Replace the copied label with a `postingId` relationship. |
 | Applicants `questions[]` | `ApplicationAnswer[]` | Add stable question IDs from the posting. |
 | Applicants `applicationStatus` + `interviewStatus` | `ApplicationStage` | Normalize with `legacyStatusesToApplicationStage`; do not store a second workflow model. |
 | Applicants `notes` | `ReviewerNote[]` | Replace the unattributed blob with notes carrying author and timestamps. No score or rubric. |
 | Applicants candidate/job links and timestamps | `candidateId`, `postingId`, `submittedAt`, `updatedAt` | Required W1 relationships/metadata where missing. |
-| Jobs title and department label | `Posting.title`, `Posting.department` | Preserve title; replace the department string with an owned department relationship. |
-| Jobs scheduling and form metadata | posting status, open/close times, description, questions | Proposed W1 fields supplied to `legacyJobToPosting` until the live schema owns them. |
+| `Jobs.job_title`, `department_id` | `Posting.title`, `Posting.department` | Join the stable hiring department UUID to its display name. |
+| `Jobs` publication fields | Status, open/close times, application URL, summary, description, questions | Existing rows start as drafts. An open posting requires a complete destination, finite application window, and question list. |
 
 Legacy `Pending` plus `Scheduled` maps to `interview_scheduled`; `Pending` plus
 `Finished` maps to `interviewed`; accept, reject, and waitlist take precedence.
@@ -151,8 +150,68 @@ the seeded postings close on 2027-01-15 -- so tests and previews that need an
 open posting or bookable availability should pin the clock through the `now`
 option instead of relying on the real one.
 
-The live candidate/posting adapter belongs to #378. Department-scoped reads,
-application writes, reviewer notes, stage controls, and scheduling persistence
-are integrated by their downstream W1 tasks. Those implementations must satisfy
-the same `RecruitmentAdapter` interface, so UI built against fixtures does not
-need to be rewritten.
+## Candidate profiles and live postings
+
+The server-side `createCandidatePostingAdapter` implements the four candidate
+profile and posting methods of `RecruitmentAdapter`. It uses the Supabase
+client bound to the request.
+
+The [database preview](../flags.md#recruitment-preview) uses Supabase for
+`/careers` openings, `/apply` profiles and postings, and `/applicants/positions`.
+All recruitment endpoints listed below require `MISTMatch` in development
+or Preview. With only `Web-Redesign` enabled, `/apply` shows a sample.
+With both flags off or in production, `/apply` shows the legacy form.
+
+Application persistence and the end-to-end UI switch are tracked in
+[#380](https://github.com/UTMIST/UTMIST/issues/380)
+and [#298](https://github.com/UTMIST/UTMIST/issues/298).
+
+The staff Positions list, creation and edits require the recruitment preview
+in addition to Misty grants. The browser sends `X-Expected-User-Id` with
+these operations. A mismatch with the current session aborts the request.
+
+| Route | Access and behavior |
+| --- | --- |
+| `GET /api/recruitment/profile` | Returns the signed-in member's own candidate fields. The server derives the ID from the verified session. |
+| `PATCH /api/recruitment/profile` | Accepts a nonempty subset of `name`, `phone`, `year`, `location`, and `education`. Omitting a field preserves its value. Unknown keys are rejected. |
+| `GET /api/recruitment/postings` | Lists public postings in closing-time order. The opening instant is inclusive and the closing instant exclusive. |
+| `GET /api/recruitment/postings/[id]` | Returns a public posting, or 404 if it is missing or outside the publication window. |
+| `GET /api/recruitment/positions` | Lists open, scheduled and closed positions and their applicant counts only for departments with a current Recruitment role. |
+| `POST /api/recruitment/postings` | Same-origin managers publish in a granted department. Supply `departmentId`, `title`, `summary`, `description`, `closesAt` and `applicationUrl`. The database sets the opening time and returns the new ID. |
+| `PATCH /api/recruitment/postings/[id]` | Posting managers update an existing job in a granted department. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
+
+Use ISO timestamps with offsets, a configured HTTPS application URL, and an
+array of questions with unique IDs, prompts, and boolean `required` flags.
+An empty array represents a posting without questions. For department grants
+and posting updates, use `recruitment_departments.id`. Initial IDs come from
+the website's department pages. Authorized database maintainers can provision
+additional hiring departments independently of public pages.
+
+The migration preserves job IDs, questions, and existing applicant foreign
+keys. A database maintainer must assign a department to an unclassified
+legacy draft before a manager can edit it. The signup trigger still creates
+the user's profile. Candidate writes use column grants and own-row policies.
+
+The migration removes the website admin column and its policies on profiles,
+jobs and applicants. Browser roles cannot edit jobs or read applicant rows
+directly. Only the server invokes the scoped staff functions. It calls
+`edit_recruitment_posting` with current
+department UUIDs from the member’s Misty Recruitment roles. The function locks the job and checks ownership
+and any destination department together. An inaccessible source returns 404.
+Missing grants or a forbidden destination return 403. Once applications exist,
+department and question changes return 409 to preserve reviewer access and
+historical answers.
+
+Deploy the [Misty grant service](../auth/Misty.md#staff-permissions) and
+provision the matching keys first. Back up the target and complete the
+[analytics cutover checks](../auth/Misty.md#analytics-cutover) before applying
+the migration. Older versions rely on the removed column. No grants are
+copied automatically.
+
+Run the database regression against a fresh disposable PostgreSQL 15+ database
+as its local administrator. It creates a synthetic baseline, applies the
+migration, and checks candidate, server, former admin and anonymous access.
+
+```sh
+psql -X -d recruitment_test -f client/tests/postgres/recruitment_profiles_and_postings.sql
+```

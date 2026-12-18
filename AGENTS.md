@@ -51,11 +51,15 @@ separate GitHub setting; follow the
 
 ## Access control
 
-Any surface exposing applicant data (names, emails, phone numbers,
-addresses, resumes, essay answers) must sit behind `requireAdmin()` in a
-server component or `getAdminUser()` in a route handler. Middleware and
-`USER_PATHS` only gate signed-out visitors; they cannot tell an admin from a
-member. ([client/README.md](client/README.md#two-layers-of-protection))
+One current Misty Recruitment grant covers posting and review in its department.
+Protect applicant data with `requireAdmin("recruitment")` in a server component
+or `getAdminUser("recruitment")` in a route handler. Restrict each read and
+write to the granted department IDs. Positions uses `getPositionsAccess()`
+for its page and the same Recruitment guard for its API.
+Analytics requires a separate Misty grant. Use `requireAdmin("analytics")`
+for the dashboard and `getAdminUser("analytics")` for the API.
+Middleware only checks the session. Website profile fields never confer
+staff access. ([client/README.md](client/README.md#two-layers-of-protection))
 
 ## Environment variables
 

@@ -1,3 +1,6 @@
+export const PROFILE_COLUMNS =
+  "id,email,name,title,bio,organization,avatar,linkedin,github,twitter,discord,calendly,year,resume_upload,created_at,updated_at";
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -12,7 +15,6 @@ export interface UserProfile {
   discord?: string;
   calendly?: string;
   year?: string;
-  admin?: boolean;
   created_at?: string;
   updated_at?: string;
   resume_upload?: Date;

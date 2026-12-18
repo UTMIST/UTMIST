@@ -28,10 +28,13 @@ function createTestAdapter() {
 }
 
 const mockIsRecruitmentPreviewEnabled = jest.fn();
+const mockDemoEnabled = jest.fn();
 
 jest.mock("@/shared/lib/server", () => ({
   isRecruitmentPreviewEnabled: () => mockIsRecruitmentPreviewEnabled(),
+  isRecruitmentDemoEnabled: () => mockDemoEnabled(),
 }));
+jest.mock("@/shared/lib/client", () => ({ useUser: jest.fn() }));
 
 describe("Apply route mode selection", () => {
 
@@ -40,11 +43,13 @@ describe("Apply route mode selection", () => {
     (global.fetch as jest.Mock)?.mockReset?.();
     global.alert = jest.fn();
     mockIsRecruitmentPreviewEnabled.mockResolvedValue(false);
+    mockDemoEnabled.mockResolvedValue(false);
   });
 
   it("renders the legacy submission form by default and POSTs to /api/apply", async () => {
     (global.fetch as jest.Mock) = jest.fn().mockResolvedValue({ ok: true });
     const element = await ApplyPage();
+    expect(mockDemoEnabled).toHaveBeenCalled();
     const { container } = render(element);
 
     expect(
@@ -70,12 +75,14 @@ describe("Apply route mode selection", () => {
     });
   });
 
-  it("renders the fixture application flow on the canonical route when the flag is enabled", async () => {
-    mockIsRecruitmentPreviewEnabled.mockResolvedValue(true);
+  it("keeps the fixture flow and avoids API calls with Web-Redesign alone", async () => {
+    mockDemoEnabled.mockResolvedValue(true);
     const element = await ApplyPage();
     render(element);
 
     expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
+    expect(mockDemoEnabled).toHaveBeenCalled();
+    expect(global.fetch).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
     expect(screen.getByRole("heading", { level: 1, name: "Video Editor" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: /select an open posting/i })).not.toBeInTheDocument();

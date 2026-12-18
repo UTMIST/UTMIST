@@ -139,18 +139,25 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
   }
 
   async getPosting(postingId: PostingId): Promise<Posting> {
-    return clone(this.requirePosting(postingId));
+    const posting = this.requirePosting(postingId);
+    if (this.postingUnavailableReason(posting)) throw this.notFound("Posting");
+    return clone(posting);
   }
 
   listReviewerPostings(reviewerId: ReviewerId): ReviewerPosting[] {
     const reviewer = this.requireReviewer(reviewerId);
-    const counts = new Map<PostingId, number>();
+    const postings = this.postings.filter(({ department }) =>
+      reviewer.departmentIds.includes(department.id),
+    );
+    const counts = new Map(postings.map(({ id }) => [id, 0]));
     for (const { postingId } of this.applications) {
-      counts.set(postingId, (counts.get(postingId) ?? 0) + 1);
+      const count = counts.get(postingId);
+      if (count !== undefined) counts.set(postingId, count + 1);
     }
-    return this.postings
-      .filter(({ department }) => reviewer.departmentIds.includes(department.id))
-      .map((posting) => ({ posting: clone(posting), applicantCount: counts.get(posting.id) ?? 0 }));
+    return postings.map((posting) => ({
+      posting: clone(posting),
+      applicantCount: counts.get(posting.id) ?? 0,
+    }));
   }
 
   createReviewerPosting(reviewerId: ReviewerId, input: NewReviewerPosting): void {
@@ -163,8 +170,10 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     }
     this.validateFutureCloseDate(closesAt);
 
+    const id = recruitmentId("posting", this.nextId("posting"));
     this.postings.push({
-      id: recruitmentId("posting", this.nextId("posting")),
+      id,
+      applicationUrl: `https://example.org/apply/${id}`,
       department,
       title: title.trim(),
       summary: description.trim(),
@@ -284,9 +293,9 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
     return this.applications
       .filter((application) => {
         const posting = this.requirePosting(application.postingId);
+        if (!reviewer.departmentIds.includes(posting.department.id)) return false;
         const candidate = this.requireCandidate(application.candidateId);
         return (
-          reviewer.departmentIds.includes(posting.department.id) &&
           (!query.departmentId ||
             posting.department.id === query.departmentId) &&
           (!query.postingId || posting.id === query.postingId) &&
@@ -665,7 +674,7 @@ export class FixtureRecruitmentAdapter implements RecruitmentAdapter {
 
   /**
    * Why this posting cannot take an application right now, or undefined when
-   * it can. Listing and submission both ask this one question, so a posting is
+   * it can. Listing, detail and submission ask this one question, so a posting is
    * never advertised on terms the submission path would refuse. `status` alone
    * is not enough: an Open posting is still shut outside its own window.
    * Closing is exclusive, so the closing instant itself no longer accepts.

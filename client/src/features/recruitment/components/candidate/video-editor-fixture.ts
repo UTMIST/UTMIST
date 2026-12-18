@@ -75,8 +75,11 @@ const required = new Set([
   "interest",
   "commitments",
 ]);
-const content = { id: recruitmentId("department", "content"), name: "Content" };
-export const videoEditor: Posting & { applicationUrl: string } = {
+const content = {
+  id: recruitmentId("department", "00000000-0000-4000-8000-000000000103"),
+  name: "Content",
+};
+export const videoEditor: Posting = {
   id: recruitmentId("posting", "video-editor"),
   department: content,
   applicationUrl: "https://example.org/apply/video-editor",

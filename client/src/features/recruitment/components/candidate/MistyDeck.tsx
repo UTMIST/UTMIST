@@ -68,20 +68,22 @@ export function MistyDeck() {
           transition={reduceMotion ? { duration: 0 } : { duration: 0.55, ease: "easeInOut" }}
           onAnimationComplete={() => { flipping.current = false; }}
         >
-          <MistyCardFace index={showingBack ? other : current} />
-          <MistyCardFace index={showingBack ? current : other} back />
+          <MistyCardFace index={showingBack ? other : current} active={!showingBack} />
+          <MistyCardFace index={showingBack ? current : other} active={showingBack} back />
         </motion.span>
       </button>
     </div>
   );
 }
 
-function MistyCardFace({ index, back = false }: { index: number; back?: boolean }) {
+function MistyCardFace({ index, active, back = false }: { index: number; active: boolean; back?: boolean }) {
   const card = cards[index];
   const asset = "/recruitment/" + card.name.toLowerCase();
 
   return (
-    <span className={"absolute inset-0 block overflow-hidden rounded-[15px] bg-white shadow-[3px_3px_3px_#0004] backface-hidden" + (back ? " rotate-y-180" : "")}>
+    // WebKit can paint the mirrored face on top when both faces share a plane.
+    <span className={"absolute inset-0 block overflow-hidden rounded-[15px] bg-white shadow-[3px_3px_3px_#0004] backface-hidden"
+      + (active ? " z-10" : "") + (back ? " rotate-y-180" : "")}>
       <span className="absolute left-[12.42px] top-[12.42px]">
         {index === 0 && (
           <Image

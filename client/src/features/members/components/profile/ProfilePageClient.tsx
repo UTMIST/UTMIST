@@ -12,7 +12,7 @@ import ResumeCard from "@/features/members/components/profile/ResumeCard";
 import AdminCard from "@/features/members/components/profile/AdminCard";
 import MistyAccountCard from "@/features/members/components/profile/MistyAccountCard";
 
-export default function ProfilePageClient({ mistyLinkingEnabled }: { mistyLinkingEnabled: boolean }) {
+export default function ProfilePageClient({ mistyLinkingEnabled, analyticsUserId }: { mistyLinkingEnabled: boolean; analyticsUserId?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -171,7 +171,7 @@ export default function ProfilePageClient({ mistyLinkingEnabled }: { mistyLinkin
 
           <QRCodeCard linkedin={profile.linkedin} />
 
-          {profile.admin ? <AdminCard /> : null}
+          {analyticsUserId && profile.id === analyticsUserId ? <AdminCard /> : null}
         </div>
       </div>
     );

@@ -1,6 +1,11 @@
+import { PROFILE_COLUMNS, type UserProfile } from "@/shared/lib/auth/types";
+import {
+  getMistyAnalyticsAccess,
+  getMistyRecruitmentAccess,
+  getMistyRecruitmentStatus,
+} from "./misty-membership";
 import { redirect } from "next/navigation";
 import { createClient } from "@/shared/lib/supabase/server";
-import type { UserProfile } from "@/shared/lib/auth/types";
 
 /**
  * Server-side access guards.
@@ -16,17 +21,18 @@ async function loadProfile(): Promise<UserProfile | null> {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  if (authError || !user || user.is_anonymous) return null;
 
   const { data: profile, error } = await supabase
     .from("user")
-    .select("*")
+    .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .single();
 
-  if (error || !profile) return null;
+  if (error || !profile || profile.id !== user.id) return null;
 
   return profile as UserProfile;
 }
@@ -36,10 +42,35 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
   return loadProfile();
 }
 
-/** The signed-in user's profile row, but only if they are an admin. For route handlers. */
-export async function getAdminUser(): Promise<UserProfile | null> {
+type StaffPermission = "recruitment" | "analytics";
+type StaffAccess = { id: string; calendly?: string; departmentIds: string[] };
+
+/** Each Recruitment role covers posting and review. Analytics has its own Misty role. */
+export async function getAdminUser(
+  permission: StaffPermission,
+): Promise<StaffAccess | null> {
   const profile = await loadProfile();
-  return profile?.admin ? profile : null;
+  if (!profile) return null;
+  const { id, calendly } = profile;
+  if (permission === "analytics") {
+    const access = await getMistyAnalyticsAccess();
+    return access?.userId === id
+      ? { id, calendly, departmentIds: [] }
+      : null;
+  }
+  const grants = await getMistyRecruitmentAccess();
+  if (!grants || grants.userId !== id) return null;
+  const { departmentIds } = grants;
+  return departmentIds.length ? { id, calendly, departmentIds } : null;
+}
+
+/** Positions checks the linked account. The API rechecks department access on every request. */
+export async function getPositionsAccess() {
+  const result = await getMistyRecruitmentStatus();
+  if (result.status !== "granted") return result;
+  const profile = await loadProfile();
+  if (profile?.id !== result.grants.userId) return { status: "profile" } as const;
+  return { status: "granted", userId: profile.id } as const;
 }
 
 /** The signed-in user's profile row, redirecting to /auth if absent. For server components. */
@@ -49,9 +80,10 @@ export async function requireUser(): Promise<UserProfile> {
   return profile;
 }
 
-/** The signed-in user's profile row, redirecting to /auth unless they are an admin. For server components. */
-export async function requireAdmin(): Promise<UserProfile> {
-  const profile = await loadProfile();
-  if (!profile?.admin) redirect("/auth");
-  return profile;
+export async function requireAdmin(
+  permission: StaffPermission,
+): Promise<StaffAccess> {
+  const access = await getAdminUser(permission);
+  if (!access) redirect("/auth");
+  return access;
 }
