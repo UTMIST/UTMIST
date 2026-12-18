@@ -34,7 +34,6 @@ it("ignores a forged reviewer URL and never falls back to fixture data", async (
   const params = {
     searchParams: Promise.resolve({
       reviewer: "reviewer-academics",
-      posting: "platform-developer",
     }),
   };
   const { rerender } = render(await ApplicantsPage(params));

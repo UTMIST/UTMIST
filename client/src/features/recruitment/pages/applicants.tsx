@@ -13,7 +13,10 @@ export default async function ApplicantsPage({
 }: ApplicantsPageProps) {
   const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
-  const posting = postingKeySchema.safeParse((await searchParams)?.posting).data;
+  const rawPosting = (await searchParams)?.posting;
+  const parsed = postingKeySchema.optional().safeParse(rawPosting);
+  if (!parsed.success) notFound();
+  const posting = parsed.data;
   const postingId = posting?.includes("/")
     ? (await readRecruitmentPostingLink(posting, access.departmentIds)).data?.id
     : posting;

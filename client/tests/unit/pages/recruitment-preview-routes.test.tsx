@@ -58,6 +58,21 @@ it("binds list and detail to the signed-in account regardless of reviewer query 
   expect((await ApplicantProfilePage()).props).toMatchObject({ userId: "member", detail: true });
 });
 
+it("opens the unfiltered review queue when the posting parameter is omitted", async () => {
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
+  const page = await ApplicantsPage({ searchParams: Promise.resolve({}) });
+  expect(page.props).toMatchObject({ userId: "member", initialPostingId: undefined });
+});
+
+it.each([
+  { posting: "" },
+  { posting: "not-a-posting" },
+  { posting: ["academics/researcher", "academics/researcher"] },
+])("rejects an invalid or repeated posting parameter: %p", async (searchParams) => {
+  jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
+  await expect(ApplicantsPage({ searchParams: Promise.resolve(searchParams) })).rejects.toThrow("not found");
+});
+
 it("checks the preview gate before attempting to resolve Positions grants", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(false);
   await expect(PositionsPage()).rejects.toThrow("not found");
