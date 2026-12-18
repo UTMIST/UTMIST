@@ -74,7 +74,7 @@ function StageControl({
         value={stage}
         disabled={pending || !actions.length}
         showChevron={actions.length > 0}
-        containerClassName="block w-fit max-w-full min-[1180px]:w-[10.5rem]"
+        containerClassName="block w-fit max-w-full min-[1180px]:mx-auto min-[1180px]:w-[10.5rem]"
         onChange={(event) =>
           void changeStage(event.target.value as ApplicationStage)
         }
@@ -88,7 +88,7 @@ function StageControl({
         ))}
       </NativeSelect>
       {error && (
-        <p role="alert" className="mt-1 max-w-48 text-sm text-red-800">
+        <p role="alert" className="mt-1 max-w-48 text-sm text-red-800 min-[1180px]:mx-auto">
           {error}
         </p>
       )}
@@ -105,8 +105,8 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           <th scope="col">Applicant</th>
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
-          <th scope="col" className="reviewer-application-status">Change status</th>
-          <th scope="col" className="w-px text-center">Review</th>
+          <th scope="col">Change status</th>
+          <th scope="col">Review</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border bg-white">
@@ -142,11 +142,11 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
               <td className="reviewer-row-details-end text-sm">
                 <span className="text-muted-foreground min-[1180px]:sr-only">Resume </span>
                 <span aria-hidden="true" className="text-muted-foreground min-[1180px]:hidden">· </span>
-                <span className="reviewer-resume-status whitespace-nowrap text-[var(--recruitment-teal)] min-[1180px]:block min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5 min-[1180px]:text-center">
+                <span className="whitespace-nowrap text-[var(--recruitment-teal)] min-[1180px]:inline-block min-[1180px]:min-w-24 min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5">
                   {candidate.resumeUploadedAt ? "On file" : "No file"}
                 </span>
               </td>
-              <td className="reviewer-application-status min-[1180px]:w-px">
+              <td>
                 <StageControl view={view} {...controls} />
               </td>
               <td className="reviewer-row-review text-center">

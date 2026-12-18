@@ -320,7 +320,7 @@ export function PositionsWorkspace({
                     <th scope="col">Applicants</th>
                     <th scope="col">Applications open</th>
                     <th scope="col">Close date (UTC)</th>
-                    <th scope="col" className="w-px text-center">Posting</th>
+                    <th scope="col">Posting</th>
                   </tr>
                 </thead>
                 <tbody>

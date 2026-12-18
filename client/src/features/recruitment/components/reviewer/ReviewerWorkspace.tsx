@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { Menu, SlidersHorizontal } from "lucide-react";
 import { PillButton } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 import { recruitmentTheme } from "../recruitment-theme";
@@ -33,13 +33,14 @@ export function ReviewerWorkspace({
   const isApplications = current === "applications";
   const filtersId = useId();
   const [showFilters, setShowFilters] = useState(true);
+  const filterAction = showFilters ? "Hide filters" : "Show filters";
 
   return (
     <main
       style={recruitmentTheme}
       data-ui-tone="light"
       data-filters-hidden={showFilters ? undefined : ""}
-      className="reviewer-workspace grid min-w-0 grid-cols-1 font-eigen-body lg:col-span-full lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid"
+      className="reviewer-workspace grid min-w-0 grid-cols-1 font-eigen-body lg:relative lg:col-span-full lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid"
     >
       <div className="min-w-0 px-5 pt-4 lg:col-start-2 lg:row-start-2 lg:px-9 xl:px-[68px]">
         <section aria-label={summaryLabel}>
@@ -82,13 +83,19 @@ export function ReviewerWorkspace({
             <PillButton
               compact
               type="button"
-              icon={<SlidersHorizontal aria-hidden="true" />}
-              className="h-10"
+              icon={
+                <>
+                  <SlidersHorizontal className="lg:hidden" aria-hidden="true" />
+                  <Menu className="hidden lg:block" aria-hidden="true" />
+                </>
+              }
+              className="reviewer-filter-toggle h-10 lg:size-10 lg:border-[var(--recruitment-rule)] lg:bg-white lg:p-0 lg:[&>span:last-child]:bg-transparent lg:[&>span:last-child]:text-secondary lg:[&_svg]:size-5"
+              title={filterAction}
               aria-expanded={showFilters}
               aria-controls={filtersId}
               onClick={() => setShowFilters((visible) => !visible)}
             >
-              {showFilters ? "Hide filters" : "Show filters"}
+              <span className="lg:sr-only">{filterAction}</span>
             </PillButton>
             {actions}
           </div>

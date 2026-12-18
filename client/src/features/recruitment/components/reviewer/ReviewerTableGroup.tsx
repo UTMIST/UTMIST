@@ -33,10 +33,10 @@ export function ReviewerTableGroup({
       )}>
         <table
           aria-label={title + " " + itemName}
-          className={cn("reviewer-table w-full text-left text-base",
+          className={cn("reviewer-table w-full text-left text-base min-[1180px]:table-fixed",
             itemName === "positions"
               ? "reviewer-positions-table min-[1180px]:border-separate min-[1180px]:border-spacing-0"
-              : "divide-y divide-border",
+              : "reviewer-applications-table divide-y divide-border",
           )}
         >
           {children}

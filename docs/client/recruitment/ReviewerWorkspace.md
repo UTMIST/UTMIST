@@ -79,7 +79,9 @@ and heading spacing through `ReviewerWorkspace`. Both lists let reviewers hide
 or show the sidebar without resetting filters. Applications shows search,
 department, position, and stage in the sidebar. **More filters** contains
 year, program, and résumé options and shows how many are active. On desktop,
-Misty overlaps the last summary card. On mobile, the summary omits Misty.
+the round toggle and divider move to the sidebar edge as the content snaps to
+its new width. Misty overlaps the last summary card. On mobile, the toggle
+stays in the toolbar and the summary omits Misty.
 
 `ReviewerTableGroup` aligns group headings, row spacing, and links. On narrow
 screens, application cards put the submission time and résumé status above
