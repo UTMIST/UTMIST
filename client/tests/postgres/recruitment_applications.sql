@@ -95,6 +95,9 @@ declare
   filtered jsonb;
 begin
   select * into strict sample from public."Applicants" where profile_snapshot is not null;
+  candidate := gen_random_uuid();
+  insert into public."user"(id) values (candidate);
+  insert into public."Applicants" ("userID", "jobID") values (candidate, sample."jobID");
   for n in 1..25 loop
     candidate := gen_random_uuid();
     insert into public."user"(id) values (candidate);
@@ -109,6 +112,11 @@ begin
     and jsonb_array_length(second_page->'rows') = 1 and (second_page->>'page')::int = 2
     and second_page#>>'{rows,0,candidate,name}' = 'Queue candidate 25'
     and jsonb_array_length(second_page->'postings') = 1, 'page rows, counts and posting choices');
+  perform pg_temp.expect(exists (
+    select from jsonb_array_elements(public.recruitment_positions(owner_ids)->'positions') as position(entry)
+    where entry#>>'{posting,id}' = sample."jobID"::text
+      and entry->>'applicantCount' = first_page->>'total'
+  ), 'linked position count matches the queue when legacy and native submissions coexist');
   filtered := public.recruitment_review_page(owner_ids,
     '{"search":"NEW NAME","years":["pey"],"program":"math","hasResume":true,"stage":"applied"}', 1, false);
   perform pg_temp.expect((filtered->>'total')::int = 1 and filtered#>>'{rows,0,id}' = sample.id::text

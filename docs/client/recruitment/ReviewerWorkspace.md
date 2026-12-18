@@ -29,7 +29,8 @@ clears loaded data. Failed requests never load sample records.
   posting, stage, candidate name or email, program, year and résumé presence.
   Select **Apply filters** to load the first page of results. The server
   returns up to 25 applications per page and counts across all matches.
-  The position count links to the corresponding filtered queue.
+  The position count includes submissions with a saved snapshot for the current
+  department. It links to the corresponding filtered queue.
 - `ReviewerTable` groups applications by stage. Each group sorts by submission
   time, oldest first by default. The live list shows read-only status.
 - `ApplicantProfileClient` and `ReviewerDetailPanel` open the saved profile,

@@ -63,6 +63,7 @@ insert into public."Applicants" ("jobID","userID")
 \ir ../../supabase/migrations/20261217000000_allow_pey_study_year.sql
 \ir ../../supabase/migrations/20261217010000_recruitment_applications.sql
 \ir ../../supabase/migrations/20261217020000_recruitment_review_queue.sql
+\ir ../../supabase/migrations/20261217030000_count_reviewable_recruitment_applications.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -228,10 +229,10 @@ begin
     'extending an expired posting cannot silently republish it');
   workspace := public.recruitment_positions(academics);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 1
-    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":1}]'
+    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":0}]'
     and not exists(select from jsonb_array_elements(workspace->'positions') row
       where row#>>'{posting,department,id}' <> academics[1]::text),
-    'one department grant includes counts and omits other departments');
+    'positions exclude legacy submissions from counts and omit other departments');
   workspace := public.recruitment_positions(academics || engineering);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 2
     and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0}]',
