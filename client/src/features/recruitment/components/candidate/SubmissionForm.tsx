@@ -2,18 +2,20 @@ import { useState, type FormEvent } from "react";
 import { PillButton, Textarea } from "@/shared/ui";
 import type { CandidateProfile, Posting } from "@/features/recruitment/types";
 
-import { applicationEndpoint, ApplicationReceipt, useApplicationReceipt } from "./ApplicationReceipt";
+import { applicationEndpoint, ApplicationReceipt, type ApplicationReceiptState } from "./ApplicationReceipt";
 
 export function SubmissionForm({
   posting,
   profile,
   ready,
+  applicationReceipt,
 }: {
   posting: Posting;
   profile: CandidateProfile;
   ready: boolean;
+  applicationReceipt: ApplicationReceiptState;
 }) {
-  const { receipt, setReceipt, retry } = useApplicationReceipt(posting.id, profile.id);
+  const { receipt, setReceipt, retry } = applicationReceipt;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 

@@ -9,7 +9,7 @@ import { recruitmentTheme } from "@/features/recruitment/components/recruitment-
 import { PostingStatus, type Posting } from "@/features/recruitment/types";
 import { useUser } from "@/shared/lib/client";
 import { PillButton, PillLink, SectionIntro } from "@/shared/ui";
-import { ClosedApplicationReceipt } from "./ApplicationReceipt";
+import { ClosedApplicationReceipt, useApplicationReceipt } from "./ApplicationReceipt";
 import { CandidateProfileEditor } from "./CandidateProfileEditor";
 import { MistyDeck } from "./MistyDeck";
 
@@ -191,10 +191,36 @@ function OpenRoles({
 export function CandidatePortal({ postingId }: { postingId?: string }) {
   const { user, loading } = useUser();
   const catalog = useOpenRoles(postingId);
+  return (
+    <CandidatePortalContent
+      key={`${user?.id}/${postingId}`}
+      catalog={catalog}
+      postingId={postingId}
+      userId={user?.id}
+      loading={loading}
+    />
+  );
+}
+
+function CandidatePortalContent({
+  catalog,
+  postingId,
+  userId,
+  loading,
+}: {
+  catalog: ReturnType<typeof useOpenRoles>;
+  postingId?: string;
+  userId?: string;
+  loading: boolean;
+}) {
   const selected = Array.isArray(catalog.roles)
     ? catalog.roles.find((role) => role.id === postingId)
     : undefined;
   const native = selected?.applicationUrl === null ? selected : undefined;
+  const receiptPostingId = Array.isArray(catalog.roles) && (!selected || native)
+    ? postingIdSchema.safeParse(postingId).data
+    : undefined;
+  const applicationReceipt = useApplicationReceipt(receiptPostingId, userId);
   return (
     <main
       style={recruitmentTheme}
@@ -209,10 +235,9 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
           <MistyDeck />
         </div>
       </div>
-      {user && !selected && Array.isArray(catalog.roles) && postingId !== undefined &&
-        postingIdSchema.safeParse(postingId).success && (
-          <ClosedApplicationReceipt key={`${user.id}/${postingId}`} postingId={postingId} userId={user.id} />
-        )}
+      {userId && receiptPostingId && !selected && (
+        <ClosedApplicationReceipt {...applicationReceipt} />
+      )}
       {(postingId === undefined || native) && (
         <section
           aria-labelledby="profile-title"
@@ -229,9 +254,9 @@ export function CandidatePortal({ postingId }: { postingId?: string }) {
             <p role="status">Loading profile…</p>
           ) : (
             <CandidateProfileEditor
-              key={user?.id}
-              userId={user?.id}
+              userId={userId}
               posting={native}
+              applicationReceipt={applicationReceipt}
             />
           )}
         </section>

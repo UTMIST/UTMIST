@@ -130,7 +130,7 @@ it("removes the destination when the selected role closes and offers another ope
     expect(
       await screen.findByRole("link", { name: /open application/i }),
     ).toHaveAttribute("href", role.applicationUrl);
-    act(() => jest.advanceTimersByTime(60_000));
+    await act(async () => jest.advanceTimersByTime(60_000));
     expect(
       screen.queryByRole("link", { name: /open application/i }),
     ).not.toBeInTheDocument();
@@ -331,4 +331,38 @@ it("recovers a saved receipt for a closed posting without showing a submission f
     expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
   expect(screen.queryByRole("button", { name: "Submit application" })).not.toBeInTheDocument();
   expect(profile).not.toHaveBeenCalled();
+});
+
+it("shows the receipt when an in-flight submission succeeds after the role closes", async () => {
+  jest.useFakeTimers({ now: new Date("2026-01-01T00:00:00Z") });
+  try {
+    postings.mockResolvedValue(response([{
+      ...role, applicationUrl: null, closesAt: "2026-01-01T00:01:00Z",
+    }]));
+    const pending = Promise.withResolvers<Response>();
+    const existing = global.fetch;
+    global.fetch = jest.fn((path, init) => {
+      if (path === "/api/recruitment/applications" && init?.method === "POST")
+        return pending.promise;
+      return existing(path, init);
+    });
+    render(await page(role.id));
+    const button = await screen.findByRole("button", { name: "Submit application" });
+    fireEvent.change(screen.getByRole("textbox", { name: /why research/i }), {
+      target: { value: "My answer" },
+    });
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: /submitting/i })).toBeDisabled();
+
+    await act(async () => jest.advanceTimersByTime(60_000));
+    expect(screen.queryByRole("button", { name: /submitting/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Application received")).not.toBeInTheDocument();
+
+    await act(async () => pending.resolve(response({
+      id: "deadline-receipt", submittedAt: "2026-01-01T00:00:59Z",
+    }) as Response));
+    expect(screen.getByText("Confirmation deadline-receipt")).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });

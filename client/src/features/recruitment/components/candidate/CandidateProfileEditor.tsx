@@ -5,6 +5,7 @@ import type {
   Posting,
 } from "@/features/recruitment/types";
 import { PillButton, PillLink } from "@/shared/ui";
+import type { ApplicationReceiptState } from "./ApplicationReceipt";
 import { CandidateProfileSection } from "./CandidateProfileSection";
 import {
   memberYear,
@@ -58,9 +59,11 @@ async function readProfile(response: Response, expectedId?: string) {
 export function CandidateProfileEditor({
   userId,
   posting,
+  applicationReceipt,
 }: {
   userId?: string;
   posting?: Posting;
+  applicationReceipt: ApplicationReceiptState;
 }) {
   const [profile, setProfile] = useState<ProfileState>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -112,7 +115,12 @@ export function CandidateProfileEditor({
     );
   }
   return (
-    <ProfileForm posting={posting} profile={profile} onResult={setProfile} />
+    <ProfileForm
+      posting={posting}
+      profile={profile}
+      onResult={setProfile}
+      applicationReceipt={applicationReceipt}
+    />
   );
 }
 
@@ -120,10 +128,12 @@ function ProfileForm({
   posting,
   profile,
   onResult,
+  applicationReceipt,
 }: {
   posting?: Posting;
   profile: CandidateProfile;
   onResult: (result: ProfileState) => void;
+  applicationReceipt: ApplicationReceiptState;
 }) {
   const [draft, setDraft] = useState(() => profileToDraft(profile));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -215,6 +225,7 @@ function ProfileForm({
           profile={profile}
           posting={posting}
           ready={ready}
+          applicationReceipt={applicationReceipt}
         />
       )}
     </>

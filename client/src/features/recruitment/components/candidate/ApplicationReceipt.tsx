@@ -4,13 +4,14 @@ import { PillButton, PillLink } from "@/shared/ui";
 export const applicationEndpoint = "/api/recruitment/applications";
 type Receipt = { id: string; submittedAt: string };
 
-export function useApplicationReceipt(postingId: string, userId: string) {
+export function useApplicationReceipt(postingId?: string, userId?: string) {
   const [receipt, setReceipt] = useState<Receipt | "loading" | "unavailable" | null>("loading");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
+      if (!postingId || !userId) return;
       try {
         const response = await fetch(
           applicationEndpoint + "?posting=" + encodeURIComponent(postingId),
@@ -41,6 +42,8 @@ export function useApplicationReceipt(postingId: string, userId: string) {
   };
 }
 
+export type ApplicationReceiptState = ReturnType<typeof useApplicationReceipt>;
+
 export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title?: string }) {
   return (
     <section role="status" className="space-y-3 rounded-2xl bg-white p-6 wrap-anywhere">
@@ -55,8 +58,7 @@ export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title
   );
 }
 
-export function ClosedApplicationReceipt({ postingId, userId }: { postingId: string; userId: string }) {
-  const { receipt, retry } = useApplicationReceipt(postingId, userId);
+export function ClosedApplicationReceipt({ receipt, retry }: ApplicationReceiptState) {
   if (receipt === "loading") return <p role="status">Checking application…</p>;
   if (receipt && receipt !== "unavailable") return <ApplicationReceipt receipt={receipt} />;
   return (
