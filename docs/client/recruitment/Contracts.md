@@ -218,6 +218,17 @@ psql -X -d recruitment_test -f client/tests/postgres/recruitment_profiles_and_po
 Apply the [application migration](../../../client/supabase/migrations/20261217010000_recruitment_applications.sql)
 after the profile, posting and co-op year migrations, then apply the
 [review queue migration](../../../client/supabase/migrations/20261217020000_recruitment_review_queue.sql).
+Apply the [application updates migration](../../../client/supabase/migrations/20261218020000_recruitment_application_updates.sql)
+after the position edit migration. It adds stable posting paths, a per-position
+résumé requirement, and confirmation email delivery. Existing postings default
+to optional, and submission checks the current requirement before saving.
+Configure `RESEND_API_KEY` and
+`RECRUITMENT_FROM_EMAIL` for the applicable Vercel environment and GitHub Actions
+environment secrets. The sender must belong to a verified Resend domain. Preview
+email tests use synthetic accounts and inboxes.
+The receipt returns before delivery runs. If the provider rejects delivery,
+reopening the receipt can retry it during the first 23 hours. The database
+records successful sends and the provider deduplicates retries.
 Use synthetic data in
 a protected Preview. All routes below require MISTMatch and private,
 uncached responses.

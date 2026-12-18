@@ -4,7 +4,7 @@ import "./candidate-application.css";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { postingIdSchema, postingPatch } from "@/features/recruitment/adapters/data-schema";
+import { postingKeySchema, postingPatch } from "@/features/recruitment/adapters/data-schema";
 import { recruitmentTheme } from "@/features/recruitment/components/recruitment-theme";
 import { PostingStatus, type Posting } from "@/features/recruitment/types";
 import { useUser } from "@/shared/lib/client";
@@ -158,10 +158,10 @@ function OpenRoles({
                 Choose a role to see the details and how to apply.
               </p>
               <ul className="divide-y divide-[var(--recruitment-rule)]">
-                {roles.map((role) => (
+                {roles.map((role) => role.applicationPath && (
                   <li key={role.id}>
                     <Link
-                      href={"/apply/" + encodeURIComponent(role.id)}
+                      href={"/apply/" + role.applicationPath}
                       className="ui-focus block py-4 hover:text-secondary"
                     >
                       <span className="block text-xl font-semibold underline underline-offset-4">
@@ -213,11 +213,11 @@ function CandidatePortalContent({
   userId?: string;
   loading: boolean;
 }) {
-  const selected = Array.isArray(catalog.roles)
-    ? catalog.roles.find((role) => role.id === postingId)
+  const selected = postingId && Array.isArray(catalog.roles)
+    ? catalog.roles.find((role) => role.applicationPath === postingId || role.id === postingId)
     : undefined;
   const native = selected?.applicationUrl === null ? selected : undefined;
-  const receiptPostingId = postingIdSchema.safeParse(postingId).data;
+  const receiptPostingId = postingKeySchema.safeParse(postingId).data;
   const applicationReceipt = useApplicationReceipt(receiptPostingId, userId);
   return (
     <main

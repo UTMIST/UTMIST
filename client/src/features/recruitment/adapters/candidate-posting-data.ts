@@ -116,7 +116,7 @@ export function createCandidatePostingAdapter(db: Database) {
     },
     async listOpenPostings() {
       const { data, error } = await db
-        .from("open_recruitment_postings")
+        .from("open_recruitment_postings_with_resume_requirement")
         .select("*")
         .order("closesAt")
         .order("id")
@@ -126,7 +126,7 @@ export function createCandidatePostingAdapter(db: Database) {
     },
     async getPosting(id) {
       const { data, error } = await db
-        .from("open_recruitment_postings")
+        .from("open_recruitment_postings_with_resume_requirement")
         .select("*")
         .eq("id", id)
         .maybeSingle<Posting>();

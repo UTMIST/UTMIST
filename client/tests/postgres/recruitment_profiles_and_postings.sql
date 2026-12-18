@@ -65,6 +65,7 @@ insert into public."Applicants" ("jobID","userID")
 \ir ../../supabase/migrations/20261217020000_recruitment_review_queue.sql
 \ir ../../supabase/migrations/20261217030000_count_reviewable_recruitment_applications.sql
 \ir ../../supabase/migrations/20261217040000_recruitment_position_edit_details.sql
+\ir ../../supabase/migrations/20261218020000_recruitment_application_updates.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -215,11 +216,24 @@ declare
     'applicationUrl', 'https://example.org/new'
   );
   created uuid;
+  duplicate uuid;
+  numbered uuid;
   workspace jsonb;
 begin
   perform pg_temp.expect(not exists(select from public.create_recruitment_posting(academics, body)),
     'no creation outside granted departments');
   select id into created from public.create_recruitment_posting(engineering, body);
+  select id into numbered from public.create_recruitment_posting(engineering, body || '{"title":"Database role 2"}');
+  select id into duplicate from public.create_recruitment_posting(engineering, body);
+  perform pg_temp.expect(
+    (select "applicationPath" = 'engineering/database-role' from public.recruitment_posting_link(created::text))
+      and (select id = numbered from public.recruitment_posting_link('engineering/database-role-2'))
+      and (select id = duplicate from public.recruitment_posting_link('engineering/database-role-3'))
+      and not exists(select from public.recruitment_posting_link('engineering/database-role', academics)),
+    'allocate public paths, skip occupied numeric suffixes and limit scoped lookup');
+  perform public.edit_recruitment_posting(duplicate, engineering, '{"job_title":"Renamed role","status":"closed"}');
+  perform pg_temp.expect((select id = duplicate from public.recruitment_posting_link('engineering/database-role-3')),
+    'the same path resolves after renaming and closing');
   perform pg_temp.expect(exists(select from public."Jobs" where id = created and questions = '[]'
     and status = 'open' and opens_at <= now() and closes_at > now()), 'new job opens immediately');
   perform public.edit_recruitment_posting(created, engineering, '{"status":"closed"}');
@@ -237,7 +251,7 @@ begin
     'positions exclude legacy submissions from counts and omit other departments');
   workspace := public.recruitment_positions(academics || engineering);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 2
-    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0,"details":{"summary":"Summary","description":"Details","questions":[],"questionsLocked":false}}]',
+    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0,"details":{"summary":"Summary","description":"Details","questions":[],"questionsLocked":false,"resumeRequired":false}}]',
     'each granted department allows review and posting');
   perform pg_temp.expect(public.recruitment_positions('{}')->'positions' = '[]', 'revocation removes positions');
 end $$;

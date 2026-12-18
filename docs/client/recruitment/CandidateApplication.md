@@ -18,7 +18,10 @@ In development and on Preview deployments, the
 
 [CandidatePortal](../../../client/src/features/recruitment/components/candidate/CandidatePortal.tsx)
 loads `GET /api/recruitment/postings`. On `/apply`, pick an open role to visit
-`/apply/<uuid>`. A link from Careers selects the same role. The page
+`/apply/<department>/<job-name>`. A link from Careers selects the same role.
+Duplicate paths gain a numeric suffix such as `-2`. A published path stays
+stable after title changes and closing. Older UUID links redirect to the
+published path. The page
 shows the department, deadline in Toronto time, summary and description.
 If the posting is missing or closes while the page is open, the page offers
 the remaining roles or a link to Careers. Failed requests have a retry action.
@@ -29,10 +32,21 @@ in a new tab. The posting page omits the candidate profile and submission
 forms. The standalone profile editor is available on `/apply`. For a UTMIST posting, sign in,
 complete and save the profile once, then answer the role’s questions in
 [SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
-Attach an optional PDF up to 2 MiB and select **Submit application**. Any
+Attach a PDF up to 2 MiB if the posting requires a résumé or you want to include one,
+then select **Submit application**. Any
 unsaved profile changes disable submission. The confirmation shows the
-stored ID and submission date. Signed-in applicants can reopen the job link
+submission date. Signed-in applicants can reopen the job link
 for their confirmation after the role closes or switches to an external form.
+
+When email delivery is configured, applicants receive a copy of the saved profile
+and answers at their matching verified account email. The message states whether
+a PDF was attached. The PDF stays in the application.
+
+Edit the [confirmation email template](../../../client/src/features/recruitment/email/application-confirmation.md)
+to change the subject or copy. Keep the first line as `Subject: …`, followed by a
+blank line. The `{{…}}` placeholders fill in submitted values. Use Markdown
+`**bold**` for bold text in the HTML email. The HTML version also renders HTTPS
+Markdown links and preserves line breaks. A plain-text copy accompanies it.
 
 The submission includes name, account email, optional phone, year, school,
 field of study and expected graduation year as displayed on the form.

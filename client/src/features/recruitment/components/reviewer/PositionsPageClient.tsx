@@ -38,9 +38,9 @@ const positionField = "block min-w-0 border-[var(--recruitment-border)] bg-white
 const positionInput = positionField + " h-11 rounded-full";
 const positionLabel = "grid min-w-0 gap-2 text-sm font-medium";
 
-type Position = Pick<Posting, "id" | "title" | "department" | "opensAt" | "closesAt" | "status">;
-type PostingDetails = Pick<Posting, "summary" | "description" | "applicationUrl" | "questions"> & { questionsLocked: boolean };
-type Changes = Partial<Pick<Posting, "title" | "summary" | "description" | "questions" | "closesAt" | "status">> & { applicationUrl?: string };
+type Position = Pick<Posting, "id" | "title" | "department" | "opensAt" | "closesAt" | "status" | "applicationPath">;
+type PostingDetails = Pick<Posting, "summary" | "description" | "applicationUrl" | "questions" | "resumeRequired"> & { questionsLocked: boolean };
+type Changes = Partial<Pick<Posting, "title" | "summary" | "description" | "questions" | "closesAt" | "status" | "resumeRequired">> & { applicationUrl?: string };
 export type PositionRow = { posting: Position; applicantCount: number | null; details?: PostingDetails };
 
 function positionGroup(posting: Position, now: number): PositionGroup {
@@ -73,6 +73,7 @@ interface CreatePosition {
   summary: string;
   description: string;
   applicationUrl: string | null;
+  resumeRequired?: boolean;
   questions?: { id: string; prompt: string; required: boolean }[];
   closesAt: string;
 }
@@ -185,6 +186,7 @@ export function PositionsWorkspace({
       summary: String(fields.get("summary")),
       ...(fields.has("external") ? { applicationUrl: String(fields.get("applicationUrl")) } : {
         applicationUrl: null,
+        resumeRequired: fields.get("resumeRequired") === "required",
         questions: readQuestions(fields),
       }),
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
@@ -208,6 +210,11 @@ export function PositionsWorkspace({
       const value = fields.get(field);
       const saved = field === "title" ? editBaseline.posting.title : editBaseline.details[field];
       if (typeof value === "string" && value.trim() !== saved?.trim()) patch[field] = value.trim();
+    }
+    const resumeRequirement = fields.get("resumeRequired");
+    if (resumeRequirement !== null) {
+      const resumeRequired = resumeRequirement === "required";
+      if (resumeRequired !== Boolean(editBaseline.details.resumeRequired)) patch.resumeRequired = resumeRequired;
     }
     if (details.applicationUrl === null && !details.questionsLocked) {
       const questions = readQuestions(fields);
@@ -381,12 +388,15 @@ export function PositionsWorkspace({
                 className={positionField + " min-h-24 resize-y rounded-xl py-3"} />
             </label>
             {editDetails.applicationUrl === null ? (
-              <fieldset disabled={editDetails.questionsLocked} className="space-y-3 sm:col-span-2">
-                <legend className="font-medium">Application questions</legend>
-                {editDetails.questionsLocked && <p className="text-sm">Questions are locked after applications arrive.</p>}
-                <QuestionFields key={String(editDetails.questionsLocked)}
-                  initialQuestions={editDetails.questions} locked={editDetails.questionsLocked} />
-              </fieldset>
+              <>
+                <ResumeRequirementField required={editDetails.resumeRequired} />
+                <fieldset disabled={editDetails.questionsLocked} className="space-y-3 sm:col-span-2">
+                  <legend className="font-medium">Application questions</legend>
+                  {editDetails.questionsLocked && <p className="text-sm">Questions are locked after applications arrive.</p>}
+                  <QuestionFields key={String(editDetails.questionsLocked)}
+                    initialQuestions={editDetails.questions} locked={editDetails.questionsLocked} />
+                </fieldset>
+              </>
             ) : (
               <label className={positionLabel + " sm:col-span-2"}>
                 Application URL
@@ -436,8 +446,8 @@ export function PositionsWorkspace({
                           <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                         </td>
                         <td className="leading-5 text-secondary tabular-nums">
-                          {applicantCount ? (
-                            <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.id)}
+                          {applicantCount && posting.applicationPath ? (
+                            <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
                               aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
                           ) : applicantCount ?? "—"}
                         </td>
@@ -483,7 +493,7 @@ export function PositionsWorkspace({
                         </td>
                         <td>
                           <div className="flex flex-wrap items-center gap-2">
-                            {open && <ReviewerTableLink href={"/apply/" + posting.id} label={"View posting for " + posting.title} />}
+                            {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
                             {!readOnly && details && (
                               <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
                                 aria-expanded={editingId === posting.id}
@@ -536,10 +546,23 @@ function ApplicationFields() {
       </fieldset>
       <fieldset hidden={external} disabled={external} className="space-y-3 sm:col-span-2">
         <legend className="font-medium">Apply on UTMIST</legend>
-        <p className="text-sm">Candidates share their saved profile and can attach a résumé.</p>
+        <ResumeRequirementField />
         <QuestionFields />
       </fieldset>
     </>
+  );
+}
+
+function ResumeRequirementField({ required = false }: { required?: boolean }) {
+  return (
+    <label className={positionLabel}>
+      Résumé
+      <NativeSelect name="resumeRequired" defaultValue={required ? "required" : "optional"}
+        containerClassName="block" className="h-11 border-[var(--recruitment-border)] ps-4">
+        <option value="optional">Optional</option>
+        <option value="required">Required</option>
+      </NativeSelect>
+    </label>
   );
 }
 

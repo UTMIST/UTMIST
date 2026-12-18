@@ -34,6 +34,8 @@ export const candidatePatch = z
   .refine((value) => Object.keys(value).length > 0);
 
 export const postingIdSchema = z.string().uuid();
+export const postingPathSchema = z.string().max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const postingKeySchema = z.union([postingIdSchema, postingPathSchema]);
 export const question = z
   .object({ id: text, prompt: text, required: z.boolean() })
   .strict();
@@ -78,8 +80,9 @@ export const newPosting = z.object({
   departmentId: z.string().uuid(),
   closesAt: instant,
   applicationUrl: applicationUrl.nullable(),
+  resumeRequired: z.boolean().optional(),
   questions: postingQuestions.optional(),
-}).strict().refine((p) => !p.applicationUrl || !p.questions?.length);
+}).strict().refine((p) => !p.applicationUrl || (!p.questions?.length && !p.resumeRequired));
 
 export const postingPatch = z
   .object({
@@ -91,6 +94,7 @@ export const postingPatch = z
     opensAt: instant,
     closesAt: instant,
     applicationUrl,
+    resumeRequired: z.boolean(),
     questions: postingQuestions,
   })
   .partial()

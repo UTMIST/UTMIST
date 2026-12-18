@@ -92,17 +92,17 @@ export async function readCareerListings(listings: CareerListing[], recruitment:
 
   try {
     const db = await createClient();
-    const { data, error } = await db.from("open_recruitment_postings")
-      .select("id,title,summary,department")
+    const { data, error } = await db.from("open_recruitment_postings_with_resume_requirement")
+      .select("id,title,summary,department,applicationPath")
       .order("closesAt").order("id")
-      .returns<{ id: string; title: string; summary: string; department: { name: string } }[]>();
+      .returns<{ id: string; title: string; summary: string; applicationPath: string; department: { name: string } }[]>();
     if (error) return null;
     const open: CareerListing[] = (data ?? []).map((row) => ({
       id: row.id,
       title: row.title,
       department: row.department.name,
       description: row.summary,
-      applicationUrl: "/apply/" + encodeURIComponent(row.id),
+      applicationUrl: "/apply/" + row.applicationPath,
     }));
     return { open, closed: [] };
   } catch {

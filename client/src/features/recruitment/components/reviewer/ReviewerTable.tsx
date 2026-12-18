@@ -113,7 +113,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
       <tbody className="divide-y divide-border bg-white max-[1180px]:block">
         {rows.map((view) => {
           const { application, candidate, posting } = view;
-          const detailHref = `/applicants/${encodeURIComponent(application.id)}` +
+          const detailHref = `/applicants/${encodeURIComponent(view.reviewReference ?? application.id)}` +
             (controls.adapter.transitionApplication ? `?reviewer=${encodeURIComponent(controls.reviewerId)}` : "");
           const submitted = new Date(application.submittedAt);
           return (

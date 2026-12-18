@@ -7,9 +7,18 @@ import {
 } from "@testing-library/react";
 import ApplyPage from "@/app/(frontend)/apply/page";
 import PostingPage from "@/app/(frontend)/apply/[posting]/page";
+import PostingByPathPage from "@/app/(frontend)/apply/[posting]/[job]/page";
+
+const mockPostingLink = jest.fn();
+const mockRedirect = jest.fn((path: string) => { throw new Error("redirect to " + path); });
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  redirect: (path: string) => mockRedirect(path),
+}));
 
 jest.mock("@/shared/lib/server", () => ({
   isRecruitmentPreviewEnabled: async () => true,
+  readRecruitmentPostingLink: (key: string) => mockPostingLink(key),
 
 }));
 const mockSession = jest.fn();
@@ -18,6 +27,7 @@ jest.mock("@/shared/lib/client", () => ({ useUser: () => mockSession() }));
 const role = {
   id: "00000000-0000-4000-8000-00000000000a",
   title: "Research assistant",
+  applicationPath: "research/research-assistant",
   department: { id: "dept", name: "Research" },
   status: "open",
   opensAt: "2020-01-01T00:00:00Z",
@@ -31,6 +41,7 @@ const other = {
   ...role,
   id: "00000000-0000-4000-8000-00000000000b",
   title: "Event lead",
+  applicationPath: "research/event-lead",
   applicationUrl: "https://example.org/events",
 };
 const candidate = {
@@ -55,8 +66,11 @@ const response = (data: unknown, status = 200) => ({
   ok: status === 200,
   json: async () => data,
 });
-const page = (posting?: string) =>
-  posting ? PostingPage({ params: Promise.resolve({ posting }) }) : ApplyPage();
+const page = (path?: string) => {
+  if (!path) return ApplyPage();
+  const [posting, job] = path.split("/");
+  return PostingByPathPage({ params: Promise.resolve({ posting, job }) });
+};
 const save = () =>
   fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
 
@@ -79,15 +93,15 @@ it("offers deep links for open roles and hands off only to the requested applica
   const { container, rerender } = render(await page());
   expect(
     await screen.findByRole("link", { name: /research assistant/i }),
-  ).toHaveAttribute("href", "/apply/" + role.id);
+  ).toHaveAttribute("href", "/apply/" + role.applicationPath);
   expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
     "href",
-    "/apply/" + other.id,
+    "/apply/" + other.applicationPath,
   );
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 
   profile.mockClear();
-  rerender(await page(role.id.toUpperCase()));
+  rerender(await page(role.applicationPath.toUpperCase()));
   const link = await screen.findByRole("link", { name: /open application/i });
   expect(link).toHaveAttribute("href", role.applicationUrl);
   expect(link).toHaveAttribute("target", "_blank");
@@ -98,7 +112,7 @@ it("offers deep links for open roles and hands off only to the requested applica
 
 it("keeps the public destination available to signed-out visitors", async () => {
   mockSession.mockReturnValue({ user: null, loading: false });
-  render(await page(role.id));
+  render(await page(role.applicationPath));
   expect(
     await screen.findByRole("link", { name: /open application/i }),
   ).toHaveAttribute("href", role.applicationUrl);
@@ -119,11 +133,12 @@ it("shows a saved UTMIST receipt even when the role now uses an external form", 
     if (String(path).startsWith("/api/recruitment/applications?")) return receipt(path, init);
     return existing(path, init);
   });
-  render(await page(role.id));
+  render(await page(role.applicationPath));
 
-  expect(await screen.findByText("Confirmation prior-utm-receipt")).toBeInTheDocument();
+  expect(await screen.findByText("Application received")).toBeInTheDocument();
+  expect(screen.queryByText(/prior-utm-receipt/)).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: /open application/i })).toHaveAttribute("href", role.applicationUrl);
-  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${role.id}`,
+  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${encodeURIComponent(role.applicationPath)}`,
     expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
   expect(profile).not.toHaveBeenCalled();
 });
@@ -147,7 +162,7 @@ it("removes the destination when the selected role closes and offers another ope
     postings.mockResolvedValue(
       response([other, { ...role, closesAt: "2026-01-01T00:01:00Z" }]),
     );
-    render(await page(role.id));
+    render(await page(role.applicationPath));
     expect(
       await screen.findByRole("link", { name: /open application/i }),
     ).toHaveAttribute("href", role.applicationUrl);
@@ -158,7 +173,7 @@ it("removes the destination when the selected role closes and offers another ope
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /event lead/i })).toHaveAttribute(
       "href",
-      "/apply/" + other.id,
+      "/apply/" + other.applicationPath,
     );
   } finally {
     jest.useRealTimers();
@@ -171,7 +186,7 @@ it.each([
   "https://user@example.org/",
 ])("withholds unsafe application link %s", async (applicationUrl) => {
   postings.mockResolvedValue(response([{ ...role, applicationUrl }]));
-  const { container } = render(await page(role.id));
+  const { container } = render(await page(role.applicationPath));
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(container.querySelector("a[target='_blank']")).toBeNull();
 });
@@ -306,8 +321,9 @@ it("submits saved fields and answers once, preserving the draft through a failed
       return init?.method === "POST" ? submit(init) : Promise.resolve(response(null));
     return existing(path, init);
   });
-  render(await page(role.id));
+  render(await page(role.applicationPath));
   const button = await screen.findByRole("button", { name: "Submit application" });
+  expect(screen.getByLabelText(/résumé/i)).not.toBeRequired();
   expect(screen.queryByRole("link", { name: /open application/i })).not.toBeInTheDocument();
   const name = screen.getByDisplayValue(candidate.name);
   fireEvent.change(name, { target: { value: "Unsaved name" } });
@@ -330,8 +346,22 @@ it("submits saved fields and answers once, preserving the draft through a failed
     email: candidate.email, education: {school: "Example University", fieldOfStudy: "Statistics", graduationYear: "2028"},
   });
   expect(body.answers).toEqual([{questionId: "why", answer: "My answer"}]);
-  expect(body.posting).toEqual(native);
+  expect(body.posting).toEqual(expect.objectContaining({ id: native.id, applicationUrl: null }));
+  expect(body.posting).not.toHaveProperty("applicationPath");
   expect(init.body.has("resume")).toBe(false);
+});
+
+it("requires a PDF when the posting makes a résumé mandatory", async () => {
+  postings.mockResolvedValue(response([{ ...role, applicationUrl: null, resumeRequired: true }]));
+  render(await page(role.applicationPath));
+  const button = await screen.findByRole("button", { name: "Submit application" });
+  expect(screen.getByLabelText(/résumé \(required pdf/i)).toBeRequired();
+  fireEvent.change(screen.getByRole("textbox", { name: /why research/i }), {
+    target: { value: "My answer" },
+  });
+  fireEvent.submit(button.closest("form")!);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Attach a PDF résumé");
+  expect(global.fetch).not.toHaveBeenCalledWith("/api/recruitment/applications", expect.objectContaining({ method: "POST" }));
 });
 
 it("recovers a saved receipt for a closed posting without showing a submission form", async () => {
@@ -345,10 +375,10 @@ it("recovers a saved receipt for a closed posting without showing a submission f
     if (String(path).startsWith("/api/recruitment/applications?")) return receipt(path, init);
     return existing(path, init);
   });
-  render(await page(role.id));
+  render(await page(role.applicationPath));
   expect(await screen.findByText("Application received")).toBeInTheDocument();
-  expect(screen.getByText("Confirmation closed-role-receipt")).toBeInTheDocument();
-  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${role.id}`,
+  expect(screen.queryByText(/closed-role-receipt/)).not.toBeInTheDocument();
+  expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${encodeURIComponent(role.applicationPath)}`,
     expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
   expect(screen.queryByRole("button", { name: "Submit application" })).not.toBeInTheDocument();
   expect(profile).not.toHaveBeenCalled();
@@ -367,7 +397,7 @@ it("shows the receipt when an in-flight submission succeeds after the role close
         return pending.promise;
       return existing(path, init);
     });
-    render(await page(role.id));
+    render(await page(role.applicationPath));
     const button = await screen.findByRole("button", { name: "Submit application" });
     fireEvent.change(screen.getByRole("textbox", { name: /why research/i }), {
       target: { value: "My answer" },
@@ -382,8 +412,16 @@ it("shows the receipt when an in-flight submission succeeds after the role close
     await act(async () => pending.resolve(response({
       id: "deadline-receipt", submittedAt: "2026-01-01T00:00:59Z",
     }) as Response));
-    expect(screen.getByText("Confirmation deadline-receipt")).toBeInTheDocument();
+    expect(screen.getByText("Application received")).toBeInTheDocument();
+    expect(screen.queryByText(/deadline-receipt/)).not.toBeInTheDocument();
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("redirects existing posting UUID URLs to the published path", async () => {
+  mockPostingLink.mockResolvedValueOnce({ data: { id: role.id, applicationPath: role.applicationPath } });
+  await expect(PostingPage({ params: Promise.resolve({ posting: role.id }) })).rejects.toThrow("redirect");
+  expect(mockRedirect).toHaveBeenCalledWith("/apply/" + role.applicationPath);
+  expect(mockPostingLink).toHaveBeenCalledWith(role.id);
 });

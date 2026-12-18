@@ -97,12 +97,13 @@ it("uses the posting window view only in a database preview and never substitute
   mockClient.mockResolvedValue(query);
   query.returns.mockResolvedValueOnce({ data: [{
     id: "new", title: "Database role", department: { name: "Academics" }, summary: "Details",
+    applicationPath: "academics/database-role",
   }] });
   expect(await readCareerListings(cms, true)).toEqual({ open: [{
     id: "new", title: "Database role", description: "Details", department: "Academics",
-    applicationUrl: "/apply/new",
+    applicationUrl: "/apply/academics/database-role",
   }], closed: [] });
-  expect(query.from).toHaveBeenCalledWith("open_recruitment_postings");
+  expect(query.from).toHaveBeenCalledWith("open_recruitment_postings_with_resume_requirement");
   query.returns.mockResolvedValueOnce({ data: [] });
   expect(await readCareerListings(cms, true)).toEqual({ open: [], closed: [] });
   query.returns.mockResolvedValueOnce({ error: { code: "unavailable" } });

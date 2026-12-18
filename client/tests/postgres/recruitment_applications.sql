@@ -8,6 +8,8 @@ select pg_temp.expect(not has_function_privilege(current_user,
   and not has_function_privilege(current_user,'public.recruitment_receipt(uuid,uuid)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_applications(uuid[],uuid,uuid[])', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_review_page(uuid[],jsonb,integer,boolean)', 'EXECUTE')
+  and not has_function_privilege(current_user,'public.claim_recruitment_application_confirmation(uuid,uuid,text)', 'EXECUTE')
+  and not has_function_privilege(current_user,'public.mark_recruitment_application_confirmation_sent(uuid)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_resume(uuid[],uuid)', 'EXECUTE'),
   'no browser-supplied identity or grants');
 
@@ -17,6 +19,9 @@ declare
   candidate uuid := '00000000-0000-4000-8000-000000000001';
   owner_ids uuid[] := '{00000000-0000-4000-8000-000000000005}';
   other_ids uuid[] := '{00000000-0000-4000-8000-000000000003}';
+  optional_job uuid;
+  optional_snapshot jsonb;
+  optional_app uuid;
   job uuid;
   app uuid;
   role_snapshot jsonb;
@@ -27,11 +32,29 @@ declare
   invalid jsonb;
   pdf text := encode('%PDF-1.7 test %%EOF'::bytea, 'base64');
 begin
+  select id into optional_job from public.create_recruitment_posting(owner_ids, jsonb_build_object(
+    'title','Optional resume role','description','Details','summary','Summary',
+    'departmentId',owner_ids[1],'applicationUrl',null,'closesAt',now()+interval '1 day'));
+  select to_jsonb(j) into strict optional_snapshot from public.open_recruitment_postings j where j.id=optional_job;
+  begin
+    select id into strict optional_app from public.submit_recruitment_application(
+      candidate,optional_job,profile,optional_snapshot,'[]',null) where created;
+    perform pg_temp.expect(
+      public.recruitment_applications(owner_ids,optional_app)#>'{0,posting}' = optional_snapshot,
+      'an optional role accepts a submission from a client without the resume setting');
+    raise sqlstate 'PT001' using message = 'Roll back the compatibility test submission';
+  exception when sqlstate 'PT001' then null; end;
+
   select id into job from public.create_recruitment_posting(owner_ids, jsonb_build_object(
     'title','Native role','description','Details','summary','Summary','departmentId',owner_ids[1],
-    'applicationUrl',null,'closesAt',now()+interval '1 day',
+    'applicationUrl',null,'resumeRequired',true,'closesAt',now()+interval '1 day',
     'questions','[{"id":"why","prompt":"Why this role?","required":true}]'::jsonb));
-  select to_jsonb(j) into strict role_snapshot from public.open_recruitment_postings j where j.id=job;
+  select to_jsonb(j) - 'applicationPath' into strict role_snapshot from public.open_recruitment_postings_with_resume_requirement j where j.id=job;
+  perform pg_temp.expect((role_snapshot->>'resumeRequired')::boolean, 'published native role requires a resume');
+  begin
+    perform public.submit_recruitment_application(candidate,job,profile,role_snapshot,answers,null);
+    raise exception 'A required resume was omitted';
+  exception when sqlstate 'PT422' then null; end;
   foreach invalid in array array['[]'::jsonb, '[{"questionId":"wrong","answer":"Test"}]',
     '[{"questionId":"why","answer":"  "}]','[{"questionId":"why","answer":1}]'] loop
     begin
@@ -53,10 +76,12 @@ begin
   perform public.edit_recruitment_posting(job,owner_ids,'{"status":"open"}');
   select id into strict app from public.submit_recruitment_application(candidate,job,profile,role_snapshot,answers,pdf)
     where created;
-  perform public.edit_recruitment_posting(job,owner_ids,'{"description":"Updated details"}');
+  perform public.edit_recruitment_posting(job,owner_ids,'{"description":"Updated details","resume_required":false}');
   perform pg_temp.expect(
-    (select description = 'Updated details' from public.open_recruitment_postings where id = job)
-      and public.recruitment_applications(owner_ids,app)#>>'{0,posting,description}' = 'Details',
+    (select description = 'Updated details' and not "resumeRequired"
+      from public.open_recruitment_postings_with_resume_requirement where id = job)
+      and public.recruitment_applications(owner_ids,app)#>>'{0,posting,description}' = 'Details'
+      and public.recruitment_applications(owner_ids,app)#>>'{0,posting,resumeRequired}' = 'true',
     'a live posting can change while its submitted posting snapshot is preserved');
   perform public.edit_recruitment_posting(job,owner_ids,'{"status":"closed"}');
   perform pg_temp.expect((select id=app and not created from public.submit_recruitment_application(
@@ -73,6 +98,10 @@ begin
     jsonb_array_length(public.recruitment_applications(owner_ids))=1,
     'one application with original responses and private attachment');
   perform pg_temp.expect(
+    public.recruitment_review_application_id(owner_ids, 'review-' || left(encode(sha256(uuid_send(app)), 'hex'), 24)) = app
+      and public.recruitment_review_application_id(other_ids, 'review-' || left(encode(sha256(uuid_send(app)), 'hex'), 24)) is null,
+    'review references preserve department access rules');
+  perform pg_temp.expect(
     public.recruitment_review_page(owner_ids, '{}', 1, true)#>>'{rows,0,id}' = app::text and
     (public.recruitment_review_page(other_ids, '{}', 1, true)->>'total')::int = 0,
     'service role can read the paginated queue within the supplied grants');
@@ -81,6 +110,27 @@ reset role;
 update public."user" set name='Changed later';
 update public."Applicants" set notes='Limited to this team' where profile_snapshot is not null;
 set local role service_role;
+do $$
+declare
+  app record;
+  payload jsonb;
+begin
+  select id, "userID", answers into strict app from public."Applicants" where profile_snapshot is not null;
+  perform pg_temp.expect(public.claim_recruitment_application_confirmation(
+    '00000000-0000-4000-8000-000000000002', app.id, 'candidate@example.invalid') is null
+    and public.claim_recruitment_application_confirmation(app."userID", app.id, 'other@example.invalid') is null,
+    'claim requires the submission owner and matching verified email');
+  payload := public.claim_recruitment_application_confirmation(app."userID", app.id, 'candidate@example.invalid');
+  perform pg_temp.expect(payload#>>'{profile,name}' = 'New name' and payload->'answers' = app.answers
+    and payload#>>'{hasResume}' = 'true' and not (payload ? 'resume_pdf'),
+    'email uses the saved application after profile edits and excludes the PDF');
+  perform pg_temp.expect(public.claim_recruitment_application_confirmation(app."userID", app.id, 'candidate@example.invalid') is null,
+    'an active delivery attempt is not claimed again');
+  perform public.mark_recruitment_application_confirmation_sent(app.id);
+  perform pg_temp.expect((select confirmation_email_status = 'sent' from public."Applicants" where id = app.id)
+    and public.claim_recruitment_application_confirmation(app."userID", app.id, 'candidate@example.invalid') is null,
+    'a sent confirmation cannot be claimed again');
+end $$;
 select pg_temp.expect((select
   public.recruitment_applications(ids,app)#>>'{0,candidate,name}'='New name' and
   public.recruitment_applications(ids)#>>'{0,note}' is null and

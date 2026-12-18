@@ -60,12 +60,17 @@ export function SubmissionForm({
         return;
       }
       body.set("resume", resume);
+    } else if (posting.resumeRequired) {
+      setError("Attach a PDF résumé to apply for this position.");
+      return;
     }
     const { id, name, email, year, phone, education } = profile;
+    const postingSnapshot = { ...posting };
+    delete postingSnapshot.applicationPath;
     body.set(
       "application",
       JSON.stringify({
-        posting,
+        posting: postingSnapshot,
         answers,
         profile: {
           id,
@@ -139,11 +144,12 @@ export function SubmissionForm({
           </label>
         ))}
         <label className="grid min-w-0 gap-2 font-medium">
-          Résumé (optional PDF, up to 2 MB)
+          Résumé ({posting.resumeRequired ? "required" : "optional"} PDF, up to 2 MB)
           <input
             type="file"
             accept="application/pdf,.pdf"
             name="resume"
+            required={posting.resumeRequired}
             className="ui-focus w-full min-w-0 rounded-xl border border-[var(--recruitment-border)] bg-white p-3 text-sm font-normal file:me-3 file:cursor-pointer file:rounded-full file:bg-secondary file:px-4 file:py-2 file:text-white"
           />
         </label>

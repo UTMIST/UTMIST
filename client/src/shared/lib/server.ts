@@ -1,7 +1,8 @@
 // src/shared/lib/server.ts — server-only platform API
 export {
   applicationReceipt, submitRecruitmentApplication, readGrantedApplications, readGrantedResume, readGrantedReviewPage,
-  createGrantedPosting, editGrantedPosting, listGrantedPositions } from "./supabase/recruitment";
+  createGrantedPosting, editGrantedPosting, listGrantedPositions, readRecruitmentPostingLink,
+  readGrantedApplicationId, claimApplicationConfirmation, markApplicationConfirmationSent } from "./supabase/recruitment";
 export { createClient } from "./supabase/server";
 export { updateSession } from "./supabase/middleware";
 export * from "./auth/guards";

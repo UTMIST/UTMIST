@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   ApplicationStage,
@@ -44,6 +45,7 @@ const posting = z
     closesAt: z.string(),
     status: z.literal(PostingStatus.Open),
     applicationUrl: z.null(),
+    resumeRequired: z.boolean().optional(),
     questions: z.array(question),
     department: z.object({ id: z.string().uuid(), name: z.string() }).strict(),
   })
@@ -75,6 +77,14 @@ export const submission = z
       ),
   );
 
+export const confirmationSnapshot = z.object({
+  profile,
+  posting,
+  answers: z.array(answer),
+  hasResume: z.boolean(),
+  submittedAt: z.string().datetime({ offset: true }),
+});
+
 export async function submitApplication(
   input: SubmitApplicationInput,
   expected: z.infer<typeof submission>,
@@ -92,6 +102,11 @@ export async function submitApplication(
     throw new RecruitmentAdapterError(
       RecruitmentErrorCode.Conflict,
       "Your profile or the position changed. Refresh and review before submitting.",
+    );
+  if (error?.code === "PT422")
+    throw new RecruitmentAdapterError(
+      RecruitmentErrorCode.Validation,
+      "Attach a PDF résumé to apply for this position.",
     );
   checkDatabaseError(error);
   if (!data?.id || !data.submittedAt)
@@ -139,7 +154,11 @@ function reviewerView(row: z.infer<typeof rowSchema>): ReviewerApplicationView {
               ? ApplicationStage.InterviewScheduled
               : ApplicationStage.Applied;
   const postingId = recruitmentId("posting", posting.id);
+  const reviewReference = createHash("sha256")
+    .update(Buffer.from(row.id.replaceAll("-", ""), "hex"))
+    .digest("hex").slice(0, 24);
   return {
+    reviewReference: "review-" + reviewReference,
     application: {
       id: recruitmentId("application", row.id),
       stage,

@@ -8,6 +8,7 @@ const engineering = { id: "dept-1", name: "Engineering" };
 const academics = { id: "dept-2", name: "Academics" };
 const posting = {
   id: "database-id", title: "Database role", department: engineering, status: "open",
+  applicationPath: "engineering/database-role",
   opensAt: "2026-11-01T00:00:00Z", closesAt: "2027-01-01T00:00:00Z",
 };
 const details = {
@@ -72,6 +73,8 @@ it("keeps non-question edits after an application arrives while a recruiter is e
   fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
   const form = within(screen.getByRole("form", { name: "Edit position" }));
   fireEvent.change(form.getByLabelText("Description"), { target: { value: "Updated description" } });
+  expect(form.getByLabelText("Résumé")).toHaveValue("optional");
+  fireEvent.change(form.getByLabelText("Résumé"), { target: { value: "required" } });
   fireEvent.change(form.getByLabelText("Question 1"), { target: { value: "Updated prompt?" } });
   http.mockResolvedValueOnce(response(null, 409)).mockResolvedValueOnce(response(locked));
   fireEvent.click(form.getByRole("button", { name: "Save changes" }));
@@ -87,14 +90,16 @@ it("keeps non-question edits after an application arrives while a recruiter is e
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response(locked));
   fireEvent.click(form.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(screen.queryByRole("form", { name: "Edit position" })).not.toBeInTheDocument());
-  expect(JSON.parse(http.mock.calls[3][1].body)).toEqual({ description: "Updated description" });
+  expect(JSON.parse(http.mock.calls[3][1].body)).toEqual({ description: "Updated description", resumeRequired: true });
 });
 
 it("shows counts and editing for both granted departments and restores focus after a confirmed edit", async () => {
   render(<DatabasePositions />);
   const status = await screen.findByRole("switch", { name: "Applications open for Database role" });
   expect(screen.getByRole("link", { name: "View posting for Database role" }))
-    .toHaveAttribute("href", "/apply/database-id");
+    .toHaveAttribute("href", "/apply/engineering/database-role");
+  expect(screen.getByRole("link", { name: "View applicants for Database role" }))
+    .toHaveAttribute("href", "/applicants?posting=engineering%2Fdatabase-role");
   expect(screen.queryByLabelText("Reviewer scope")).not.toBeInTheDocument();
   expect(screen.getByRole("switch", { name: "Applications open for Second role" })).toBeEnabled();
   expect(screen.getByLabelText("Close date for Second role")).toBeEnabled();
@@ -130,7 +135,7 @@ it("sends only allowed creation fields and never resubmits a successful insert a
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
   const form = within(screen.getByRole("form", { name: "New position" }));
-  expect(form.getAllByRole("option")).toHaveLength(2);
+  expect(within(form.getByLabelText("Department")).getAllByRole("option")).toHaveLength(2);
   const method = form.getByRole("switch", { name: "Use an external application form", checked: false });
   expect(form.getByLabelText("Application URL")).toBeDisabled();
   fireEvent.click(method);
@@ -195,6 +200,8 @@ it("creates a native position with the remaining prompts and their required flag
   const fields = { Title: "New role", Description: "Details", Summary: "Brief", "Close date (UTC)": "2027-02-01" };
   for (const [label, value] of Object.entries(fields))
     fireEvent.change(form.getByLabelText(label), { target: { value } });
+  expect(form.getByLabelText("Résumé")).toHaveValue("optional");
+  fireEvent.change(form.getByLabelText("Résumé"), { target: { value: "required" } });
   fireEvent.click(form.getByRole("button", { name: "Add question" }));
   fireEvent.click(form.getByRole("button", { name: "Add question" }));
   fireEvent.change(form.getByLabelText("Question 2"), { target: { value: "Portfolio?" } });
@@ -210,6 +217,7 @@ it("creates a native position with the remaining prompts and their required flag
   await waitFor(() => expect(http).toHaveBeenCalledTimes(3));
   expect(JSON.parse(http.mock.calls[1][1].body)).toMatchObject({
     applicationUrl: null,
+    resumeRequired: true,
     questions: [{id: expect.any(String), prompt: "Portfolio?", required: false}],
   });
 });

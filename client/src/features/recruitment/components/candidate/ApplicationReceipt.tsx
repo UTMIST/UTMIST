@@ -52,7 +52,6 @@ export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title
         Submitted{title && ` for ${title}`} on {new Date(receipt.submittedAt).toLocaleDateString("en-CA")}.
         Later profile changes won’t affect this submission.
       </p>
-      <p className="text-sm text-muted-foreground">Confirmation {receipt.id}</p>
       <PillLink compact href="/apply">All open roles</PillLink>
     </section>
   );

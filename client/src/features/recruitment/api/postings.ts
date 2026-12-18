@@ -92,6 +92,7 @@ export async function editPosting(request: Request, context: Context) {
       opens_at: patch.opensAt,
       closes_at: patch.closesAt,
       application_url: patch.applicationUrl,
+      resume_required: patch.resumeRequired,
     });
     checkDatabaseError(error);
     if (!data) return recruitmentJson({ error: "Posting not found." }, 404);

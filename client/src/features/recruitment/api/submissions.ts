@@ -1,24 +1,26 @@
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
 import {
   applicationReceipt,
   createClient,
   isRecruitmentPreviewEnabled,
   isWebsiteOrigin,
+  readRecruitmentPostingLink,
 } from "@/shared/lib/server";
 import { validateName, validatePhoneNumber } from "@/shared/lib";
 import { recruitmentId } from "@/features/recruitment/types";
-import { postingIdSchema } from "@/features/recruitment/adapters/data-schema";
+import { postingKeySchema } from "@/features/recruitment/adapters/data-schema";
 import {
   submission,
   submitApplication,
 } from "@/features/recruitment/adapters/application-data";
 import { checkDatabaseError } from "@/features/recruitment/adapters/candidate-posting-data";
+import { scheduleApplicationConfirmation } from "@/features/recruitment/email/confirmation";
 import { recruitmentFailure, recruitmentJson } from "./responses";
 
 async function candidateRequest(
   request: Request,
-  action: (id: string) => Promise<Response>,
+  action: (user: User) => Promise<Response>,
 ) {
   if (!(await isRecruitmentPreviewEnabled()))
     return recruitmentJson({ error: "Not found." }, 404);
@@ -42,21 +44,29 @@ async function candidateRequest(
         { error: "Account changed. Refresh to continue." },
         409,
       );
-    return await action(user.id);
+    return await action(user);
   } catch (error) {
     return recruitmentFailure(error);
   }
 }
 
 export function receipt(request: Request) {
-  return candidateRequest(request, async (id) => {
-    const posting = postingIdSchema.safeParse(
+  return candidateRequest(request, async (user) => {
+    const posting = postingKeySchema.safeParse(
       new URL(request.url).searchParams.get("posting"),
     );
     if (!posting.success)
       return recruitmentJson({ error: "Invalid posting." }, 400);
-    const { data, error } = await applicationReceipt(id, posting.data);
+    let postingId = posting.data;
+    if (postingId.includes("/")) {
+      const { data, error } = await readRecruitmentPostingLink(postingId);
+      checkDatabaseError(error);
+      if (!data) return recruitmentJson(null);
+      postingId = data.id;
+    }
+    const { data, error } = await applicationReceipt(user.id, postingId);
     checkDatabaseError(error);
+    if (data) scheduleApplicationConfirmation(user, data.id);
     return recruitmentJson(data);
   });
 }
@@ -89,7 +99,8 @@ async function resumePdf(file: FormDataEntryValue) {
 }
 
 export function submit(request: Request) {
-  return candidateRequest(request, async (id) => {
+  return candidateRequest(request, async (user) => {
+    const { id } = user;
     if (Number(request.headers.get("content-length")) > maxPdf + 1024 * 1024)
       return recruitmentJson({ error: "Application too large." }, 413);
     const form = await request.formData().catch(() => null);
@@ -140,6 +151,7 @@ export function submit(request: Request) {
       parsed.data,
       pdf,
     );
+    scheduleApplicationConfirmation(user, result.id);
     return recruitmentJson(result, result.created ? 201 : 200);
   });
 }

@@ -232,6 +232,9 @@ export interface Posting {
   id: PostingId;
   /** A null destination uses the UTMIST application form. */
   applicationUrl: string | null;
+  /** Applies to UTMIST forms. Older postings and snapshots default to optional. */
+  resumeRequired?: boolean;
+  applicationPath?: string;
   department: DepartmentSummary;
   title: string;
   summary: string;
@@ -335,6 +338,7 @@ export interface CandidateApplicationView {
 }
 
 export interface ReviewerApplicationView {
+  reviewReference?: string;
   application: ApplicationRecord;
   candidate: CandidateProfile;
   posting: Posting;

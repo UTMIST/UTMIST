@@ -23,6 +23,11 @@ import {
 } from "@/app/(frontend)/api/recruitment/postings/[id]/route";
 
 jest.mock("server-only", () => ({}), { virtual: true });
+const mockAfter = jest.fn<void, [() => Promise<void>]>();
+jest.mock("next/server", () => ({
+  ...jest.requireActual("next/server"),
+  after: (task: () => Promise<void>) => mockAfter(task),
+}));
 jest.mock("@/shared/lib/server", () => ({
   createClient: jest.fn(),
   isRecruitmentPreviewEnabled: jest.fn(),
@@ -163,7 +168,7 @@ it("uses the window-filtered public view for both posting routes", async () => {
   http.mockResolvedValueOnce(Response.json([]));
   expect((await readPosting(request("GET"), ctx)).status).toBe(404);
   for (const [url] of http.mock.calls) {
-    expect(new URL(url).pathname).toBe("/rest/v1/open_recruitment_postings");
+    expect(new URL(url).pathname).toBe("/rest/v1/open_recruitment_postings_with_resume_requirement");
   }
   expect(new URL(http.mock.calls[1][0]).searchParams.get("id")).toBe(
     "eq." + id,
@@ -360,6 +365,89 @@ const row = {
   note:"=SUM(1,2)",decision:null,interview:"PENDING",
 };
 
+it("emails the stored application to the verified account after submission succeeds", async () => {
+  process.env.RESEND_API_KEY = "test-resend-key";
+  process.env.RECRUITMENT_FROM_EMAIL = "UTMIST Recruitment <recruitment@example.org>";
+  identity.mockResolvedValueOnce({ data: { user: {
+    ...currentUser, email: profileSnapshot.email, email_confirmed_at: "2026-12-16T10:00:00Z",
+  } }, error: null });
+  http.mockResolvedValueOnce(Response.json({ ...saved, created: true }))
+    .mockResolvedValueOnce(Response.json({
+      profile: { ...profileSnapshot, name: "Saved Applicant" }, posting: native,
+      answers: [{ questionId: "why", answer: "Saved answer with <b>literal markup</b> and **literal asterisks**" }], hasResume: true, submittedAt: saved.submittedAt,
+    }))
+    .mockResolvedValueOnce(Response.json({ id: "provider-email" }))
+    .mockResolvedValueOnce(Response.json(null));
+
+  const result = await submit(formRequest());
+  expect(result.status).toBe(201);
+  expect(await result.json()).toEqual({ ...saved, created: true });
+  expect(http).toHaveBeenCalledTimes(1);
+  expect(mockAfter).toHaveBeenCalledTimes(1);
+  await mockAfter.mock.calls[0][0]();
+
+  const [claimUrl, claim] = http.mock.calls[1];
+  expect(new URL(claimUrl).pathname).toBe("/rest/v1/rpc/claim_recruitment_application_confirmation");
+  expect(JSON.parse(claim.body)).toEqual({ candidate_id: id, application_id: saved.id, verified_email: profileSnapshot.email });
+  const [providerUrl, delivery] = http.mock.calls[2];
+  expect(providerUrl).toBe("https://api.resend.com/emails");
+  expect(delivery.headers["Idempotency-Key"]).toBe(`recruitment-confirmation/${saved.id}`);
+  const message = JSON.parse(delivery.body);
+  expect(message).toMatchObject({ to: [profileSnapshot.email], from: process.env.RECRUITMENT_FROM_EMAIL });
+  expect(message.subject).toEqual(expect.any(String));
+  for (const expected of [
+    "Saved Applicant", profileSnapshot.email, "PEY", "School", "Math", "2028", "Why?", "Saved answer", "PDF attached",
+  ])
+    expect(message.text).toContain(expected);
+  expect(message.text).not.toMatch(/private response|\{\{/);
+  expect(message.text).not.toContain(saved.id);
+  expect(message.html).toContain("<strong>Submitted Profile</strong>");
+  expect(message.html).toContain("<strong>Application Answers</strong>");
+  expect(message.html).toContain("(UTMIST)<br>\nContacts: <a href=");
+  expect(message.html).toContain("Saved answer with &lt;b&gt;literal markup&lt;/b&gt;");
+  expect(message.html).toContain("**literal asterisks**");
+  expect(message.text).not.toContain("**Submitted Profile**");
+  expect(message.html).not.toContain("<b>literal markup</b>");
+  expect(message).not.toHaveProperty("attachments");
+  expect(new URL(http.mock.calls[3][0]).pathname).toBe("/rest/v1/rpc/mark_recruitment_application_confirmation_sent");
+});
+
+it("skips confirmation email when the authenticated address has not been verified", async () => {
+  process.env.RESEND_API_KEY = "test-resend-key";
+  process.env.RECRUITMENT_FROM_EMAIL = "recruitment@example.org";
+  identity.mockResolvedValueOnce({ data: { user: { ...currentUser, email: profileSnapshot.email } }, error: null });
+  http.mockResolvedValueOnce(Response.json({ ...saved, created: true }));
+  expect((await submit(formRequest())).status).toBe(201);
+  expect(mockAfter).not.toHaveBeenCalled();
+  expect(http).toHaveBeenCalledTimes(1);
+});
+
+it("retries delivery from the receipt and leaves rejected email eligible for a later attempt", async () => {
+  process.env.RESEND_API_KEY = "test-resend-key";
+  process.env.RECRUITMENT_FROM_EMAIL = "recruitment@example.org";
+  identity.mockResolvedValueOnce({ data: { user: {
+    ...currentUser, email: profileSnapshot.email, email_confirmed_at: "2026-12-16T10:00:00Z",
+  } }, error: null });
+  http.mockResolvedValueOnce(Response.json([saved]))
+    .mockResolvedValueOnce(Response.json({
+      profile: profileSnapshot, posting: native, answers, hasResume: false, submittedAt: saved.submittedAt,
+    }))
+    .mockResolvedValueOnce(Response.json({ message: "Provider unavailable" }, { status: 503 }));
+  const log = jest.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const result = await receipt(new Request("https://example.org?posting=" + other, {
+      headers: { "X-Expected-User-Id": id },
+    }));
+    expect(await result.json()).toEqual(saved);
+    await mockAfter.mock.calls[0][0]();
+    expect(http).toHaveBeenCalledTimes(3);
+    expect(new URL(http.mock.calls[2][0]).hostname).toBe("api.resend.com");
+    expect(log).toHaveBeenCalledWith("Recruitment confirmation email delivery failed.");
+  } finally {
+    log.mockRestore();
+  }
+});
+
 it("requires the flag, verified candidate, matching account and same origin",async()=>{
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValueOnce(false);
   expect((await submit(formRequest())).status).toBe(404);
@@ -385,6 +473,36 @@ it("rejects invalid answers, extra privileges and mislabeled or oversized attach
     new File(["%PDF-1.7",new Uint8Array(2*1024*1024),"%%EOF"],"cv.pdf",{type:"application/pdf"}),
   ]) expect((await submit(formRequest({},file))).status).toBe(400);
   expect(http).not.toHaveBeenCalled();
+});
+
+it("returns a résumé validation error from the database requirement", async () => {
+  http.mockResolvedValueOnce(Response.json({ code: "PT422", message: "Resume required" }, { status: 422 }));
+  const posting = { ...native, resumeRequired: true };
+  const response = await submit(formRequest({ posting }));
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: "Attach a PDF résumé to apply for this position." });
+  expect(JSON.parse(http.mock.calls[0][1].body)).toMatchObject({ expected_posting: posting, pdf_base64: null });
+});
+
+it("looks up a candidate's receipt by the published posting path", async () => {
+  http.mockResolvedValueOnce(Response.json({ id: other, applicationPath: "engineering/role" }))
+    .mockResolvedValueOnce(Response.json([saved]));
+  const result = await receipt(new Request("https://example.org?posting=engineering%2Frole", {
+    headers: { "X-Expected-User-Id": id },
+  }));
+  expect(await result.json()).toEqual(saved);
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ posting_key: "engineering/role" });
+  expect(JSON.parse(http.mock.calls[1][1].body)).toEqual({ candidate_id: id, posting_id: other });
+});
+
+it("resolves review links only within the reviewer's current department scope", async () => {
+  jest.mocked(getAdminUser).mockResolvedValue({ id, departmentIds: [other] });
+  http.mockResolvedValueOnce(Response.json(null));
+  const reviewKey = "review-1234567890abcdef12345678";
+  const result = await readReview(request("GET"), { params: Promise.resolve({ id: reviewKey }) });
+  expect(result.status).toBe(404);
+  expect(http).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({ department_ids: [other], review_key: reviewKey });
 });
 
 it("returns no ID or private response on failure, then one stable receipt on retries",async()=>{

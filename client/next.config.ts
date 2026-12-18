@@ -3,6 +3,9 @@ import { withPayload } from "@payloadcms/next/withPayload";
 import createWithVercelToolbar from "@vercel/toolbar/plugins/next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/recruitment/applications": ["./src/features/recruitment/email/application-confirmation.md"],
+  },
   images: {
     remotePatterns: [
       {

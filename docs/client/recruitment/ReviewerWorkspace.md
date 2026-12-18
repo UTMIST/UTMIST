@@ -19,7 +19,7 @@ staff.
 [DatabaseReviews](../../../client/src/features/recruitment/components/reviewer/DatabaseReviews.tsx)
 binds the UI to the signed-in account. The server checks current Misty
 Recruitment grants for every list, detail, CSV and PDF request.
-The `posting` parameter filters rows by position. The server ignores reviewer
+The `posting` parameter uses the position’s public path to filter rows. The server ignores reviewer
 and department parameters when determining access. Switching accounts
 clears loaded data. Failed requests never load sample records.
 
@@ -72,8 +72,8 @@ The server rechecks department roles on each request. Only authorized
 departments appear, including those with no postings. Each role permits
 viewing applicant counts, creating positions and updating deadlines and
 status. Use **Edit** on a position to update its title, summary, description,
-and existing external link or UTMIST questions. Questions lock as soon as an
-application arrives. Drafts are excluded.
+and existing external link or UTMIST questions and résumé requirement. Questions
+lock as soon as an application arrives. Drafts are excluded.
 
 Open postings closing within 30 days are grouped under Scheduled to close.
 The status switch slides as its posting moves to the matching group and
@@ -83,7 +83,8 @@ enabled the switch and group update immediately.
 The New position form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, and closing date.
-New postings default to **Apply on UTMIST**. Add up to 20 questions
+New postings default to **Apply on UTMIST**. Choose whether the PDF résumé is optional
+or required. Add up to 20 questions
 and mark each required or optional. Turn on **Use an external application
 form** to enter a required HTTPS URL. The candidate page then shows an
 **Open application** button. Creation publishes the position immediately. Deadlines use

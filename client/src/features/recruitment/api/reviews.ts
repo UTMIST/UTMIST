@@ -3,6 +3,7 @@ import {
   getAdminUser,
   isRecruitmentPreviewEnabled,
   isWebsiteOrigin,
+  readGrantedApplicationId,
   readGrantedResume,
 } from "@/shared/lib/server";
 import { grantedApplications, grantedReviewPage } from "@/features/recruitment/adapters/application-data";
@@ -18,6 +19,14 @@ import {
 
 type Context = { params: Promise<{ id: string }> };
 const missing = () => recruitmentJson({ error: "Application not found." }, 404);
+
+async function reviewApplicationId(departments: string[], id: string) {
+  if (z.string().uuid().safeParse(id).success) return id;
+  if (!/^review-[a-f0-9]{24}$/.test(id)) return null;
+  const { data, error } = await readGrantedApplicationId(departments, id);
+  checkDatabaseError(error);
+  return data;
+}
 
 async function reviewRequest(
   request: Request,
@@ -73,9 +82,9 @@ export function listReviews(request: Request) {
 
 export function readReview(request: Request, context: Context) {
   return reviewRequest(request, async (departments) => {
-    const { id } = await context.params;
-    if (!z.string().uuid().safeParse(id).success) return missing();
-    const [row] = await grantedApplications(departments, { applicationId: id });
+    const applicationId = await reviewApplicationId(departments, (await context.params).id);
+    if (!applicationId) return missing();
+    const [row] = await grantedApplications(departments, { applicationId });
     return row ? recruitmentJson(row) : missing();
   });
 }
@@ -94,8 +103,8 @@ function download(body: BodyInit, filename: string, type: string) {
 
 export function readResume(request: Request, context: Context) {
   return reviewRequest(request, async (departments) => {
-    const { id } = await context.params;
-    if (!z.string().uuid().safeParse(id).success) return missing();
+    const id = await reviewApplicationId(departments, (await context.params).id);
+    if (!id) return missing();
     const { data, error } = await readGrantedResume(departments, id);
     checkDatabaseError(error);
     return data
