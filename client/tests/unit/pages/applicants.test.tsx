@@ -398,4 +398,26 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
 
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
   });
+
+  it("links uploaded resumes to their download route when the queue is read-only", async () => {
+    const fixture = createTestAdapter();
+    render(<ApplicantsDashboard adapter={{
+      listReviewerApplications: async (query) =>
+        (await fixture.listReviewerApplications(query)).map((view) => ({
+          ...view,
+          candidate: {
+            ...view.candidate,
+            resumeUploadedAt: view.candidate.name === "Alice Candidate" ? view.application.submittedAt : undefined,
+          },
+        })),
+    }} />);
+
+    const alice = (await screen.findByText("Alice Candidate")).closest("tr")!;
+    expect(within(alice).getByRole("link", { name: /download resume for Alice Candidate/ }))
+      .toHaveAttribute("href", "/api/recruitment/reviews/application-alice/resume");
+
+    const casey = screen.getByText("Casey Candidate").closest("tr")!;
+    expect(within(casey).getByText("No file")).toBeInTheDocument();
+    expect(within(casey).queryByRole("link", { name: /download resume/ })).not.toBeInTheDocument();
+  });
 });

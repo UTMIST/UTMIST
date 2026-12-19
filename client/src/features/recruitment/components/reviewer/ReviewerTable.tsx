@@ -29,6 +29,8 @@ const time = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZone: "UTC",
 });
+// Only the database view has a resume route; fixture rows stay plain text, as in ReviewerDetailPanel.
+const resumePill = "whitespace-nowrap min-[1180px]:inline-block min-[1180px]:min-w-24 min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5";
 const stageHeadings: Partial<Record<ApplicationStage, string>> = {
   [ApplicationStage.InReview]: "In Review",
   [ApplicationStage.InterviewScheduled]: "Interview Scheduled",
@@ -148,9 +150,19 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
               <td className="reviewer-row-details-end text-sm">
                 <span className="text-muted-foreground min-[1180px]:sr-only">Resume </span>
                 <span aria-hidden="true" className="text-muted-foreground min-[1180px]:hidden">· </span>
-                <span className="whitespace-nowrap text-[var(--recruitment-teal)] min-[1180px]:inline-block min-[1180px]:min-w-24 min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5">
-                  {candidate.resumeUploadedAt ? "On file" : "No file"}
-                </span>
+                {!candidate.resumeUploadedAt ? (
+                  <span className={`${resumePill} text-muted-foreground`}>No file</span>
+                ) : controls.adapter.transitionApplication ? (
+                  <span className={`${resumePill} text-[var(--recruitment-teal)]`}>On file</span>
+                ) : (
+                  <a
+                    download
+                    href={`/api/recruitment/reviews/${encodeURIComponent(view.reviewReference ?? application.id)}/resume`}
+                    className={`${resumePill} ui-focus text-[var(--recruitment-teal)] underline-offset-2 hover:underline`}
+                  >
+                    On file<span className="sr-only">, download resume for {candidate.name}</span>
+                  </a>
+                )}
               </td>
               <td>
                 {controls.adapter.transitionApplication ? <StageControl view={view} {...controls} /> : <StageBadge stage={stage} />}
