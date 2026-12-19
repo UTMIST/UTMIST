@@ -30,8 +30,8 @@ export function ReviewerWorkspace({
   children,
 }: ReviewerWorkspaceProps) {
   const misty = current === "applications"
-    ? { src: "/recruitment/misty-crescent.png", width: 756, height: 790 }
-    : { src: "/recruitment/misty-star.png", width: 498, height: 608 };
+    ? { src: "/recruitment/misty/misty-crescent.png", width: 756, height: 790 }
+    : { src: "/recruitment/misty/misty-star.png", width: 498, height: 608 };
   const filtersId = useId();
   const [showFilters, setShowFilters] = useState(true);
   const filterAction = showFilters ? "Hide filters" : "Show filters";

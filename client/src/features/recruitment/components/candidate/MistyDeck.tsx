@@ -78,7 +78,8 @@ export function MistyDeck() {
 
 function MistyCardFace({ index, active, back = false }: { index: number; active: boolean; back?: boolean }) {
   const card = cards[index];
-  const asset = "/recruitment/" + card.name.toLowerCase();
+  const name = card.name.toLowerCase();
+  const asset = `/recruitment/${name}/${name}`;
 
   return (
     // WebKit can paint the mirrored face on top when both faces share a plane.
@@ -88,7 +89,7 @@ function MistyCardFace({ index, active, back = false }: { index: number; active:
         {index === 0 && (
           <Image
             unoptimized
-            src="/recruitment/dreamer-base.svg"
+            src="/recruitment/dreamer/dreamer-base.svg"
             alt=""
             width={281.899}
             height={301.011}

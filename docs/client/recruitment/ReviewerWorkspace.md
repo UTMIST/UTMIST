@@ -56,7 +56,7 @@ a loading message. A signed-in visitor without verified access sees the public
 site navigation and footer. The footer stays at the bottom of the viewport
 when the page content is short.
 
-The Positions loading view stays in place until the initial request returns.
+The Applications and Positions loading views stay in place until their initial requests return.
 The API checks the account and grants again. A denial removes the workspace.
 The Open and Closed tabs show up to 25 matching positions per page with
 numbered page controls shared with Applications. The positions request supplies the
@@ -74,7 +74,7 @@ program and résumé filters and shows how many are active. The desktop toggle
 and divider sit on the sidebar edge, and the content snaps to its new width
 when toggled. The mobile toggle stays in the toolbar. Misty appears beside the
 last desktop summary card. Applications uses `misty-crescent.png` and Positions
-uses `misty-star.png`.
+uses `misty-star.png`, both in `client/public/recruitment/misty/`.
 
 `ReviewerTableGroup` aligns group headings, row spacing, and links. On narrow
 screens, application cards put the submission time and résumé status above

@@ -114,7 +114,8 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);
 
-    expect(screen.getByText(/loading applications/i)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Checking department access");
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
 
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
     expect(screen.getByText("Casey Candidate")).toBeInTheDocument();

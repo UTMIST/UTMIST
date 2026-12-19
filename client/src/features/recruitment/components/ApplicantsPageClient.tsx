@@ -16,7 +16,7 @@ import {
 import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/types/review-queue";
 import { ExportApplications } from "./reviewer/ExportApplications";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
-import { ReviewerLoadingStatus } from "./reviewer/ReviewerLoadingStatus";
+import { ReviewerAccessLoading, ReviewerLoadingStatus } from "./reviewer/ReviewerLoadingStatus";
 import { ReviewerPagination } from "./reviewer/ReviewerPagination";
 import {
   ReviewerFilters,
@@ -97,6 +97,7 @@ export default function ApplicantsPageClient({
     readonly { id: PostingId; title: string; departmentId: DepartmentId }[]
   >([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const activeReviewer = useMemo(
@@ -171,6 +172,7 @@ export default function ApplicantsPageClient({
       } finally {
         if (active) {
           setIsLoading(false);
+          setInitialLoadComplete(true);
         }
       }
     }
@@ -263,6 +265,8 @@ export default function ApplicantsPageClient({
       value: pageInfo?.accepted ?? applications.filter(({ application }) => application.stage === ApplicationStage.Accepted).length,
     },
   ].map(({ label, value }) => ({ label, value: isLoading || loadError ? "—" : value }));
+
+  if (!initialLoadComplete) return <ReviewerAccessLoading />;
 
   return (
     <ReviewerWorkspace
