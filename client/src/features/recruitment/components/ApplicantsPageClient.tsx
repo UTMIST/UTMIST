@@ -272,6 +272,7 @@ export default function ApplicantsPageClient({
       metrics={metrics}
       sidebar={
         <ReviewerFilters
+          clearBesideApply
           onApply={() => applyFilters(draft)}
           onReset={handleResetFilters}
           reviewerScope={showReviewerSwitcher && reviewers.length > 1 && !reviewerId && (

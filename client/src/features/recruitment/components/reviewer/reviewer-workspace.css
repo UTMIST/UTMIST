@@ -55,14 +55,13 @@
     grid-template-columns: var(--reviewer-filter-edge) minmax(0, 1fr);
   }
 
-  .reviewer-workspace-layout:has(> .reviewer-workspace[data-filters-hidden]) {
-    --reviewer-filter-edge: 2rem;
-    --reviewer-filters-expanded: 0;
+  .reviewer-workspace-layout:has(> .reviewer-workspace) {
     max-width: 100%;
   }
 
-  .reviewer-filter-panel {
-    margin-inline-start: min(0px, (1440px - 100vw) / 4);
+  .reviewer-workspace-layout:has(> .reviewer-workspace[data-filters-hidden]) {
+    --reviewer-filter-edge: 2rem;
+    --reviewer-filters-expanded: 0;
   }
 
   .reviewer-workspace::before {

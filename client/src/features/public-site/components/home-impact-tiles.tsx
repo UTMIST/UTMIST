@@ -64,8 +64,8 @@ export default function HomeImpactTiles({ impact }: { impact: Omit<HomePageConte
                         <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
                         {presentation && <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />}
                       </span>
-                      <span className="home-impact-number block text-secondary">{stat.number}</span>
-                      <span className="mt-2 min-h-10 text-sm font-medium leading-5 sm:min-h-5">{presentation?.title ?? stat.description}</span>
+                      <span className="home-impact-number block wrap-anywhere text-secondary">{stat.number}</span>
+                      <span className="mt-2 min-h-10 wrap-anywhere text-sm font-medium leading-5 sm:min-h-5">{presentation?.title ?? stat.description}</span>
                     </>
                   );
                   const tileClass = "flex h-full min-w-0 flex-col p-3 sm:p-4";

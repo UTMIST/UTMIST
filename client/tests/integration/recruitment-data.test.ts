@@ -587,6 +587,7 @@ it("scopes detail, download, list and CSV to fresh grants and neutralizes spread
   }))
     .mockResolvedValueOnce(Response.json([row]))
     .mockResolvedValueOnce(Response.json(Buffer.from("pdf").toString("base64")))
+    .mockResolvedValueOnce(Response.json([row]))
     .mockResolvedValueOnce(Response.json([row]));
   const queue = new Request("https://example.org?search=Jordan&year=pey&hasResume=true&page=2&sort=newest");
   const list=await listReviews(queue);
@@ -596,7 +597,7 @@ it("scopes detail, download, list and CSV to fresh grants and neutralizes spread
   expect(JSON.stringify(page)).not.toMatch(/private response|SUM/);
   expect(await (await readReview(read,ctx)).json()).toMatchObject({application:{answers},internalNote:row.note});
   const file=await readResume(read,ctx);
-  expect(file.headers.get("Content-Disposition")).toMatch(/attachment/);
+  expect(file.headers.get("Content-Disposition")).toContain('filename="Jordan_Example_resume.pdf"');
   expect(await file.text()).toEqual("pdf");
   const csv=await exportReviews(request("POST",[other,id]));
   const text=await csv.text();
@@ -607,7 +608,8 @@ it("scopes detail, download, list and CSV to fresh grants and neutralizes spread
   expect(http.mock.calls.map(([,init])=>JSON.parse(init.body))).toEqual([
     {department_ids:[id],filters:{search:"Jordan",program:"",years:["pey"],hasResume:true},page_number:2,oldest_first:false},
     {department_ids:[id],application_id:id},
-    {department_ids:[id],application_id:id}, {department_ids:[id],export_ids:[other,id]},
+    {department_ids:[id],application_id:id}, {department_ids:[id],application_id:id},
+    {department_ids:[id],export_ids:[other,id]},
   ]);
   expect(String(http.mock.calls[0][0])).toContain("/rpc/recruitment_review_page");
   jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[other]});

@@ -90,10 +90,11 @@ export function readReview(request: Request, context: Context) {
 }
 
 function download(body: BodyInit, filename: string, type: string) {
+  const asciiFilename = filename.normalize("NFKD").replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
   return new Response(body, {
     headers: {
       "Content-Type": type,
-      "Content-Disposition": 'attachment; filename="' + filename + '"',
+      "Content-Disposition": `attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodeURIComponent(filename).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`,
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "sandbox; default-src 'none'",
       "Cache-Control": "private, no-store",
@@ -107,13 +108,15 @@ export function readResume(request: Request, context: Context) {
     if (!id) return missing();
     const { data, error } = await readGrantedResume(departments, id);
     checkDatabaseError(error);
-    return data
-      ? download(
-          new Uint8Array(Buffer.from(data, "base64")),
-          "resume.pdf",
-          "application/pdf",
-        )
-      : missing();
+    if (!data) return missing();
+    const [row] = await grantedApplications(departments, { applicationId: id });
+    if (!row) return missing();
+    const name = row.candidate.name.trim().replace(/[^\p{L}\p{M}\p{N}-]+/gu, "_").replace(/^_+|_+$/g, "");
+    return download(
+      new Uint8Array(Buffer.from(data, "base64")),
+      name ? `${name}_resume.pdf` : "resume.pdf",
+      "application/pdf",
+    );
   });
 }
 

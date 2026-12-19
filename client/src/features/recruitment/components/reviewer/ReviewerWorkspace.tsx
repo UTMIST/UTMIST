@@ -117,14 +117,21 @@ export function ReviewerFilters({
   children,
   reviewerScope,
   disabled = false,
+  clearBesideApply = false,
 }: {
   onApply: () => void;
   onReset: () => void;
   children: ReactNode;
   reviewerScope?: ReactNode;
   disabled?: boolean;
+  clearBesideApply?: boolean;
 }) {
   const headingId = useId();
+  const clearButton = (
+    <button type="button" onClick={onReset} disabled={disabled} className="ui-focus shrink-0 text-sm font-medium text-secondary hover:underline disabled:opacity-50">
+      Clear all
+    </button>
+  );
   return (
     <form
       aria-labelledby={headingId}
@@ -133,17 +140,16 @@ export function ReviewerFilters({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="reviewer-card-heading">Filter By</h2>
-        <button type="button" onClick={onReset} disabled={disabled} className="ui-focus text-sm font-medium text-secondary hover:underline disabled:opacity-50">
-          Clear all
-        </button>
+        {!clearBesideApply && clearButton}
       </div>
 
       {disabled ? <fieldset disabled className="contents">{children}</fieldset> : children}
 
-      <div className={reviewerFilterGroup}>
-        <PillButton compact type="submit" disabled={disabled} className="w-full justify-between">
+      <div className="flex items-center gap-3 border-t border-[var(--recruitment-rule)] pt-3.5">
+        <PillButton compact type="submit" disabled={disabled} className="min-w-0 flex-1 justify-between">
           Apply filters
         </PillButton>
+        {clearBesideApply && clearButton}
       </div>
       {reviewerScope && <div className={reviewerFilterGroup + " text-sm font-medium"}>{reviewerScope}</div>}
     </form>

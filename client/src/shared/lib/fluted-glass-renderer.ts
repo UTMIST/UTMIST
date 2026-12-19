@@ -116,6 +116,11 @@ export function createFlutedGlassRenderer(
   let currentStrength = 0;
   let sceneWidth = 1;
   let sceneHeight = 1;
+  const viewportMeasure = geometryScale === "viewport" ? document.createElement("div") : null;
+  if (viewportMeasure) {
+    viewportMeasure.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;height:100vh;height:100svh;width:0";
+    surface.appendChild(viewportMeasure);
+  }
 
   const canAnimate = () =>
     !paused && visible && !document.hidden && !lost && !disposed;
@@ -159,7 +164,7 @@ export function createFlutedGlassRenderer(
     if (lost || disposed) return;
     const { width, height } = surface.getBoundingClientRect();
     const referenceHeight = geometryScale === "viewport"
-      ? Math.max(window.innerHeight, 1)
+      ? Math.max(viewportMeasure?.getBoundingClientRect().height || window.innerHeight, 1) * (window.innerWidth < 768 ? 0.7 : 1)
       : Math.max(height, 1);
     sceneWidth = width / referenceHeight;
     sceneHeight = height / referenceHeight;
@@ -233,6 +238,7 @@ export function createFlutedGlassRenderer(
       canvas.removeEventListener("webglcontextlost", onContextLost);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", syncAnimation);
+      viewportMeasure?.remove();
       canvas.dataset.ready = "false";
       releaseResources();
     },

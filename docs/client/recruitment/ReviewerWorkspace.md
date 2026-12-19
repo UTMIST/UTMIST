@@ -35,7 +35,8 @@ clears loaded data. Failed requests never load sample records.
   time, oldest first by default. The live list shows read-only status.
 - `ApplicantProfileClient` and `ReviewerDetailPanel` open the saved profile,
   posting, answers, resume and any existing internal note. Downloading the
-  PDF requires a fresh department check. It has no public file URL.
+  PDF requires a fresh department check. It has no public file URL and downloads
+  as `First_Last_resume.pdf`, using the applicant's saved name.
 - `ExportApplications` sends the current page’s IDs in visible order. The server
   rechecks access and exports the intersection of the requested IDs and
   authorized rows. The CSV includes name, email, department, position, UTC

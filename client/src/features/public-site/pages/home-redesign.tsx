@@ -33,9 +33,9 @@ export default async function RedesignedHome() {
         aside={(
           <dl className="home-hero-statistics mx-auto grid w-full max-w-[640px] grid-cols-3 gap-4 lg:max-w-none lg:grid-cols-1 lg:gap-7">
             {impact.statistics.slice(0, 3).map((stat, index) => (
-              <div key={stat.id ?? index} className="home-stat-marker relative flex flex-col items-center text-center lg:max-w-[190px] lg:items-start lg:pl-6 lg:text-left">
-                <dt className="home-caption order-2 mt-2">{stat.description}</dt>
-                <dd className="home-stat-number text-[clamp(2rem,3.2vw,3rem)] leading-none tracking-[-0.06em]">{stat.number}</dd>
+              <div key={stat.id ?? index} className="home-stat-marker relative flex min-w-0 flex-col items-center text-center lg:max-w-[190px] lg:items-start lg:pl-6 lg:text-left">
+                <dt className="home-caption order-2 mt-2 max-w-full wrap-anywhere">{stat.description}</dt>
+                <dd className="home-stat-number max-w-full wrap-anywhere text-[clamp(2rem,3.2vw,3rem)] leading-none tracking-[-0.06em]">{stat.number}</dd>
               </div>
             ))}
           </dl>
