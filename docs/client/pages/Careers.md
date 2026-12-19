@@ -56,14 +56,14 @@ dates. Roles without either date remain open. Each listing shows its title,
 department name, optional division and up to two lines of summary. Longer
 summaries end with an ellipsis on the card.
 
-The redesigned page lists every open role under **Open Positions**. Visitors can
-filter by department and position, and sort by title or due date when
-deadlines are available. **Due date (ascending)** shows the nearest deadline
+The redesigned page lists every open role under **Open Positions**. The bar
+above the cards holds department and position filters and a sort menu for title
+or due date when deadlines are available. **Due date (ascending)** shows the nearest deadline
 first. **Due date (descending)** shows the farthest deadline first. Both put
 undated roles last. Database postings default to ascending due date. CMS and
 bundled listings start in their configured order.
 
-For CMS and static listings, **Apply Now** for open roles and **View form** for
+For CMS and static listings, **Apply now** for open roles and **View form** for
 closed roles open the configured HTTP(S) application URL in a new tab using the
 shared `PillLink`.
 Following the link does not create an applicant profile or
@@ -76,9 +76,12 @@ the closed section is omitted.
 [`careers-content.ts`](../../../client/src/features/careers/lib/careers-content.ts)
 defines department descriptions, icons, optional destinations, typical hiring
 periods, application steps, and default questions. A department only shows
-**Learn more** when it has a related page. The general-membership note links to
-the UTMIST Discord server. The timeline gives general guidance and does not determine
-whether a role is open.
+**Learn more** when it has a related page. The general-membership note uses the
+same Discord link as the footer from **Website → Site settings → Social links**.
+Publish an entry labeled **Discord** to set its destination when the CMS
+source is enabled. Careers uses the shared defaults outside the CMS rollout
+and omits the link if published settings leave out Discord. The timeline gives
+general guidance and does not determine whether a role is open.
 
 Nonempty published FAQ entries replace the default set in order. The static
 page and published pages without questions use the default set. The shared

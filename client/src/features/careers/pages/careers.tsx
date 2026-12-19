@@ -16,7 +16,7 @@ import {
   readCareersPage,
 } from "@/features/careers/lib/careers-page";
 import LegacyCareersPage from "@/features/careers/pages/legacy-careers";
-import { isRecruitmentPreviewEnabled, isWebRedesignEnabled } from "@/shared/lib/server";
+import { isRecruitmentPreviewEnabled, isWebRedesignEnabled, readSiteSocialLinks } from "@/shared/lib/server";
 import {
   Button, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
@@ -25,10 +25,11 @@ export default async function CareersPage() {
   const recruitment = await isRecruitmentPreviewEnabled();
   if (!recruitment && !(await isWebRedesignEnabled())) return <LegacyCareersPage />;
 
-  const content = await readCareersPage();
+  const [content, socialLinks] = await Promise.all([readCareersPage(), readSiteSocialLinks()]);
   const listings = await readCareerListings(content.careerListings, recruitment);
   const { open, closed } = listings ?? { open: [], closed: [] };
   const questions = content.faq?.length ? content.faq : careerFaq;
+  const discordUrl = socialLinks.find(({ label }) => label.toLowerCase() === "discord")?.url;
 
   return (
     <main className="careers-redesign ui-surface font-eigen-body" data-ui-tone="light">
@@ -51,7 +52,7 @@ export default async function CareersPage() {
         aria-labelledby="careers-story-title"
       >
         <div>
-          <h2 id="careers-story-title" className="ui-section-heading">Make things happen</h2>
+          <h2 id="careers-story-title" className="ui-section-heading">Make Things Happen</h2>
           <p className="mt-5 text-base/relaxed sm:text-lg/relaxed">
             Join a community of students who share your interest in machine intelligence.
             Build your skills and help shape the future of UTMIST.
@@ -103,7 +104,7 @@ export default async function CareersPage() {
         <SectionIntro
           className="mx-auto max-w-[60rem]"
           headingId="departments-title"
-          title="Find your place at UTMIST"
+          title="Find Your Place at UTMIST"
           description="Explore our ten departments, from technical projects and research to community building and creative work."
         />
         <div className="mt-8 grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-5">
@@ -145,11 +146,16 @@ export default async function CareersPage() {
         )}
         <p className="mx-auto mt-9 max-w-2xl text-center text-base/relaxed text-pretty italic sm:text-lg/relaxed">
           Don’t see something you like? You don&apos;t need to be an executive to be part of UTMIST.
-          Participate in our programs, events, and community by{" "}
-          <a href="https://discord.com/invite/88mSPw8" className="ui-focus font-semibold text-secondary underline underline-offset-4">
-            joining our Discord server
-          </a>{" "}
-          as a general member!
+          Participate in our programs, events, and community
+          {discordUrl && (
+            <>
+              {" "}by{" "}
+              <a href={discordUrl} className="ui-focus font-semibold text-secondary underline underline-offset-4">
+                joining our Discord server
+              </a>
+            </>
+          )}
+          {" "}as a general member!
         </p>
       </Section>
 

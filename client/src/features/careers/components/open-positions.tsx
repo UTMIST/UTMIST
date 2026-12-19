@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import PositionList from "@/features/careers/components/position-list";
 import type { CareerListing } from "@/features/careers/lib/careers-page";
 import { NativeSelect, PillButton } from "@/shared/ui";
 
 const emptyFilters = { department: "", title: "" };
-const filterGroup = "space-y-2 border-t border-[var(--border-brand)] pt-3.5";
 const filterSelect = "border-[var(--border-brand)] text-muted-foreground";
 const sortLabels = {
   default: "Default order",
@@ -30,7 +29,6 @@ export default function OpenPositions({ positions, recruitment }: {
   positions: CareerListing[];
   recruitment: boolean;
 }) {
-  const filterHeadingId = useId();
   const [draft, setDraft] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
   const hasDeadlines = positions.some(({ closesAt }) => Boolean(closesAt));
@@ -55,56 +53,49 @@ export default function OpenPositions({ positions, recruitment }: {
   }
 
   return (
-    <div className="mt-7 grid items-start gap-5 md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="mt-7">
       <form
-        aria-labelledby={filterHeadingId}
-        className="flex min-w-0 flex-col gap-3.5 rounded-xl bg-[var(--accent)] p-5"
+        aria-label="Filter and sort positions"
+        className="grid min-w-0 items-end gap-4 rounded-xl bg-[var(--accent)] p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.2fr)_auto]"
         onSubmit={(event) => { event.preventDefault(); setFilters(draft); }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={filterHeadingId} className="text-xl leading-tight font-semibold tracking-tight">Filter by</h3>
+        <label className="block min-w-0 text-sm font-medium">
+          <span className="block ps-3">Department</span>
+          <NativeSelect containerClassName="mt-1 block" className={filterSelect} value={draft.department}
+            onChange={(event) => setDraft({ department: event.target.value, title: "" })}>
+            <option value="">Any department</option>
+            {departments.map((department) => <option key={department} value={department}>{department}</option>)}
+          </NativeSelect>
+        </label>
+        <label className="block min-w-0 text-sm font-medium">
+          <span className="block ps-3">Position</span>
+          <NativeSelect containerClassName="mt-1 block" className={filterSelect} value={draft.title}
+            onChange={(event) => setDraft({ ...draft, title: event.target.value })}>
+            <option value="">Any position</option>
+            {titles.map((title) => <option key={title} value={title}>{title}</option>)}
+          </NativeSelect>
+        </label>
+        <label className="block min-w-0 text-sm font-medium">
+          <span className="block ps-3">Sort positions</span>
+          <NativeSelect containerClassName="mt-1 block" className={filterSelect} value={sort}
+            onChange={(event) => setSort(event.target.value as SortOrder)}>
+            {sortOptions.map((option) => <option key={option} value={option}>{sortLabels[option]}</option>)}
+          </NativeSelect>
+        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-3 md:justify-end lg:col-span-1">
+          <PillButton compact type="submit" className="h-10">Apply filters</PillButton>
           <button type="button" onClick={clearFilters} className="ui-focus text-sm font-medium text-secondary hover:underline">
             Clear all
           </button>
         </div>
-        <div className={filterGroup}>
-          <label className="block font-medium">
-            Department
-            <NativeSelect containerClassName="mt-1 block" className={filterSelect} value={draft.department}
-              onChange={(event) => setDraft({ department: event.target.value, title: "" })}>
-              <option value="">Any department</option>
-              {departments.map((department) => <option key={department} value={department}>{department}</option>)}
-            </NativeSelect>
-          </label>
-          <label className="block font-medium">
-            Position
-            <NativeSelect containerClassName="mt-1 block" className={filterSelect} value={draft.title}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}>
-              <option value="">Any position</option>
-              {titles.map((title) => <option key={title} value={title}>{title}</option>)}
-            </NativeSelect>
-          </label>
-        </div>
-        <div className={filterGroup}>
-          <PillButton compact type="submit" className="w-full justify-between">Apply filters</PillButton>
-        </div>
       </form>
 
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p role="status" className="text-sm text-muted-foreground">
-            {visiblePositions.length} {visiblePositions.length === 1 ? "position" : "positions"}
-          </p>
-          <NativeSelect aria-label="Sort positions" value={sort}
-            onChange={(event) => setSort(event.target.value as SortOrder)}
-            className="bg-[var(--accent)] ps-5 text-sm font-medium">
-            {sortOptions.map((option) => <option key={option} value={option}>{sortLabels[option]}</option>)}
-          </NativeSelect>
-        </div>
-        {visiblePositions.length > 0
-          ? <PositionList positions={visiblePositions} recruitment={recruitment} className="mt-4" />
-          : <p className="mt-4 text-muted-foreground">No open positions match these filters.</p>}
-      </div>
+      <p role="status" className="mt-5 text-sm text-muted-foreground">
+        {visiblePositions.length} {visiblePositions.length === 1 ? "position" : "positions"}
+      </p>
+      {visiblePositions.length > 0
+        ? <PositionList positions={visiblePositions} recruitment={recruitment} className="mt-4" />
+        : <p className="mt-4 text-muted-foreground">No open positions match these filters.</p>}
     </div>
   );
 }

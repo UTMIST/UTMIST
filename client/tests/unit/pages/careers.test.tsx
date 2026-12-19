@@ -5,6 +5,7 @@ const mockReadCareersPage = jest.fn();
 const mockReadCareerListings = jest.fn();
 const mockIsWebRedesignEnabled = jest.fn();
 const mockRecruitment = jest.fn();
+const mockReadSiteSocialLinks = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
   readCareerListings: (...args: unknown[]) => mockReadCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
@@ -19,6 +20,7 @@ jest.mock('@/features/careers/lib/careers-content', () => ({
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockIsWebRedesignEnabled(),
   isRecruitmentPreviewEnabled: () => mockRecruitment(),
+  readSiteSocialLinks: () => mockReadSiteSocialLinks(),
 }));
 jest.mock('@/shared/ui/fluted-glass-background', () => ({
   FlutedGlassBackground: () => <div data-testid="careers-glass-backdrop" />,
@@ -32,6 +34,7 @@ describe('Careers Page', () => {
     mockRecruitment.mockResolvedValue(false);
     mockIsWebRedesignEnabled.mockClear();
     mockIsWebRedesignEnabled.mockResolvedValue(true);
+    mockReadSiteSocialLinks.mockResolvedValue([]);
     mockReadCareerListings.mockImplementation((listings: unknown[]) => ({
       open: listings,
       closed: [],
@@ -54,6 +57,22 @@ describe('Careers Page', () => {
         },
       ],
     });
+  });
+
+  it('links the membership note to the Discord entry in Site settings', async () => {
+    mockReadSiteSocialLinks.mockResolvedValueOnce([
+      { label: 'GitHub', url: 'https://github.com/UTMIST' },
+      { label: 'DISCORD', url: 'https://discord.com/invite/new-invite' },
+    ]);
+    const { getByRole } = render(await CareersPage());
+    expect(getByRole('link', { name: 'joining our Discord server' }))
+      .toHaveAttribute('href', 'https://discord.com/invite/new-invite');
+  });
+
+  it('keeps the membership note when Site settings has no Discord link', async () => {
+    const { getByText, queryByRole } = render(await CareersPage());
+    expect(getByText(/as a general member/)).toBeInTheDocument();
+    expect(queryByRole('link', { name: 'joining our Discord server' })).not.toBeInTheDocument();
   });
 
   it('keeps unavailable listings separate from an empty catalog', async () => {

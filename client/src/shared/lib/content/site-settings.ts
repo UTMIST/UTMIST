@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { z } from "zod";
 import { readCmsContent } from "./cms";
 import { normalizePublishedRecordLink } from "./links";
@@ -29,11 +30,12 @@ const payloadSiteSettingsReader = createContentReader(async () => {
   return settings?._status === "published" ? settings : null;
 });
 
-export function readSiteSocialLinks() {
-  return readCmsContent({
+// The footer and Careers share one snapshot of Site settings per request.
+export const readSiteSocialLinks = cache(() =>
+  readCmsContent({
     definition: { key: siteSettingsKey, schema: socialLinksSchema },
     fallback: defaultSocialLinks,
     reader: payloadSiteSettingsReader,
     fallbackOnError: "always",
-  });
-}
+  }),
+);

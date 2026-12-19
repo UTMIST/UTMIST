@@ -16,7 +16,7 @@ export default function LegacyCareersPage() {
       />
       <div className="career-section">
         <div className="career-card">
-          <h2 className="career-card-title">Hands on ML Experience</h2>
+          <h2 className="career-card-title">Hands-On ML Experience</h2>
           <div className="career-card-row">
             <Image src={blueTick} alt="" width={20} height={20} />
             <p className="career-card-description">
@@ -86,7 +86,7 @@ export default function LegacyCareersPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Apply Now
+              Apply now
             </a>
           </article>
         ))}

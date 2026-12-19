@@ -38,10 +38,11 @@ export default function PositionList({ positions, closed = false, recruitment = 
               href={position.applicationUrl}
               target={recruitment ? undefined : "_blank"}
               tone={closed ? "light" : "accent"}
+              compact={!closed}
               ariaLabel={`${closed ? "View form for" : "Apply for"} ${position.title}${recruitment ? "" : " (opens in a new tab)"}`}
-              className="max-sm:flex-1 max-sm:justify-between"
+              className={`max-sm:flex-1 max-sm:justify-between${closed ? "" : " h-12 ps-4 pe-1.5"}`}
             >
-              {closed ? "View form" : "Apply Now"}
+              {closed ? "View form" : "Apply now"}
             </PillLink>
           </div>
         </article>
