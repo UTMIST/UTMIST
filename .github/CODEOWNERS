@@ -55,14 +55,14 @@
 /client/src/app/(frontend)/api/umami/ @angelayzheng
 /client/src/styles/ @angelayzheng
 
-# Recruitment — Yanzhen Chen
-/client/src/features/recruitment/ @YheChen
-/client/src/app/(frontend)/apply/ @YheChen
-/client/src/app/(frontend)/applicants/ @YheChen
-/client/src/app/(frontend)/admin/ @YheChen
-/client/src/app/(frontend)/api/applications/ @YheChen
-/client/src/app/(frontend)/api/apply/ @YheChen
-/client/src/app/(frontend)/api/drive_upload/ @YheChen
+# Recruitment — Angela Zheng
+/client/src/features/recruitment/ @angelayzheng
+/client/src/app/(frontend)/apply/ @angelayzheng
+/client/src/app/(frontend)/applicants/ @angelayzheng
+/client/src/app/(frontend)/admin/ @angelayzheng
+/client/src/app/(frontend)/api/applications/ @angelayzheng
+/client/src/app/(frontend)/api/apply/ @angelayzheng
+/client/src/app/(frontend)/api/drive_upload/ @angelayzheng
 
 # Careers — Jenny Bian
 /client/src/features/careers/ @pusheen5000000
