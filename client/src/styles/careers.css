@@ -1,5 +1,4 @@
 @import "@fontsource/instrument-sans/latin-600.css";
-@import "@fontsource/instrument-sans/latin-700.css";
 
 .careers-redesign :is(h2, h3, h4) {
   font-family: inherit;

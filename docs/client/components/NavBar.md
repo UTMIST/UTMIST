@@ -38,8 +38,8 @@ navigation and palette.
 The redesigned navbar keeps the full 44px target while insetting the hover
 fill by 5px at the top and bottom. An open submenu keeps its trigger highlighted
 and its chevron pointed up. Keyboard focus has a separate inset outline.
-A dot marks the link whose destination matches the current pathname, including
-links inside open submenus. That link uses `aria-current="page"`. The About
+Bold text marks the link whose destination matches the current pathname,
+including links inside open submenus. That link uses `aria-current="page"`. The About
 fragment does not mark the homepage as current.
 
 Events and its chevron are one link to `/events`. Hover, keyboard focus, or

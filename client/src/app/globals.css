@@ -5,6 +5,7 @@
 @import "@fontsource/instrument-sans/latin-400-italic.css";
 @import "@fontsource/instrument-sans/latin-500.css";
 @import "@fontsource/instrument-sans/latin-500-italic.css";
+@import "@fontsource/instrument-sans/latin-700.css";
 @import "tailwindcss";
 @import "../shared/ui/primitives.css";
 @import "./overscroll.css";

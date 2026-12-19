@@ -19,13 +19,8 @@
   outline-offset: -4px;
 }
 
-.redesigned-navbar-links [aria-current="page"]::after {
-  content: "";
-  @apply ml-2 inline-block size-1 rounded-full bg-white align-middle;
-  box-shadow: 0 0 6px rgb(255 255 255 / 60%);
-}
-.redesigned-navbar-item[aria-current="page"]::after {
-  @apply lg:absolute lg:bottom-[5px] lg:left-1/2 lg:ml-0 lg:-translate-x-1/2;
+.redesigned-navbar-links [aria-current="page"] {
+  @apply font-bold;
 }
 
 @media (prefers-reduced-motion: no-preference) {
