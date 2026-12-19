@@ -116,19 +116,17 @@ export function ReviewerFilters({
   onReset,
   children,
   reviewerScope,
-  disabled = false,
   clearBesideApply = false,
 }: {
   onApply: () => void;
   onReset: () => void;
   children: ReactNode;
   reviewerScope?: ReactNode;
-  disabled?: boolean;
   clearBesideApply?: boolean;
 }) {
   const headingId = useId();
   const clearButton = (
-    <button type="button" onClick={onReset} disabled={disabled} className="ui-focus shrink-0 text-sm font-medium text-secondary hover:underline disabled:opacity-50">
+    <button type="button" onClick={onReset} className="ui-focus shrink-0 text-sm font-medium text-secondary hover:underline">
       Clear all
     </button>
   );
@@ -143,10 +141,10 @@ export function ReviewerFilters({
         {!clearBesideApply && clearButton}
       </div>
 
-      {disabled ? <fieldset disabled className="contents">{children}</fieldset> : children}
+      {children}
 
       <div className="flex items-center gap-3 border-t border-[var(--recruitment-rule)] pt-3.5">
-        <PillButton compact type="submit" disabled={disabled} className="min-w-0 flex-1 justify-between">
+        <PillButton compact type="submit" className="min-w-0 flex-1 justify-between">
           Apply filters
         </PillButton>
         {clearBesideApply && clearButton}
