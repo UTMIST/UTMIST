@@ -67,6 +67,7 @@ insert into public."Applicants" ("jobID","userID")
 \ir ../../supabase/migrations/20261217040000_recruitment_position_edit_details.sql
 \ir ../../supabase/migrations/20261218020000_recruitment_application_updates.sql
 \ir ../../supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql
+\ir ../../supabase/migrations/20261218040000_normalize_recruitment_review_statuses.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$

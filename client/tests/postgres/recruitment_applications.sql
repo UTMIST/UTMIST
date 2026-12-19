@@ -8,6 +8,7 @@ select pg_temp.expect(not has_function_privilege(current_user,
   and not has_function_privilege(current_user,'public.recruitment_receipt(uuid,uuid)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_applications(uuid[],uuid,uuid[])', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_review_page(uuid[],jsonb,integer,boolean)', 'EXECUTE')
+  and not has_function_privilege(current_user,'public.recruitment_review_status(text,text)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.claim_recruitment_application_confirmation(uuid,uuid,text)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.mark_recruitment_application_confirmation_sent(uuid)', 'EXECUTE')
   and not has_function_privilege(current_user,'public.recruitment_resume(uuid[],uuid)', 'EXECUTE'),
@@ -145,6 +146,7 @@ declare
   owner_ids uuid[] := '{00000000-0000-4000-8000-000000000005}';
   other_ids uuid[] := '{00000000-0000-4000-8000-000000000003}';
   candidate uuid;
+  later_app uuid;
   first_page jsonb;
   second_page jsonb;
   filtered jsonb;
@@ -194,7 +196,8 @@ begin
   insert into public."Applicants" ("userID", "jobID", profile_snapshot, posting_snapshot, answers, created_at)
   values (candidate, sample."jobID", sample.profile_snapshot || jsonb_build_object('id', candidate, 'name', 'Later candidate'),
     sample.posting_snapshot || jsonb_build_object('title', renamed_title), sample.answers,
-    sample.created_at + interval '26 seconds');
+    sample.created_at + interval '26 seconds')
+  returning id into later_app;
 
   filtered := public.recruitment_review_page(owner_ids, '{"search":"research coordinator"}', 1, false);
   perform pg_temp.expect((filtered->>'total')::int = 27
@@ -203,6 +206,37 @@ begin
     'the current title finds applications from before and after the rename');
   filtered := public.recruitment_review_page(owner_ids, jsonb_build_object('search', sample.posting_snapshot->>'title'), 1, true);
   perform pg_temp.expect((filtered->>'total')::int = 26, 'the original title still finds matching snapshots');
+
+  update public."Applicants" set acceptance_status = 'Pending', interview_status = 'Finished' where id = sample.id;
+  update public."Applicants" set acceptance_status = ' Accepted ', interview_status = 'Scheduled' where id = later_app;
+  update public."Applicants" set acceptance_status = 'Waitlisted', interview_status = 'Not Scheduled'
+    where "jobID" = sample."jobID" and profile_snapshot->>'name' = 'Queue candidate 1';
+  update public."Applicants" set acceptance_status = 'unknown', interview_status = 'unknown'
+    where "jobID" = sample."jobID" and profile_snapshot->>'name' = 'Queue candidate 2';
+  update public."Applicants" set interview_status = 'Scheduled'
+    where "jobID" = sample."jobID" and profile_snapshot->>'name' = 'Queue candidate 3';
+
+  first_page := public.recruitment_review_page(owner_ids, '{}', 1, true);
+  perform pg_temp.expect((first_page->>'total')::int = 27 and (first_page->>'interview')::int = 2
+    and (first_page->>'accepted')::int = 1
+    and first_page#>>'{rows,0,interview}' = 'COMPLETED'
+    and first_page#>'{rows,0,decision}' = 'null'::jsonb
+    and first_page#>>'{rows,1,decision}' = 'WAITLISTED'
+    and first_page#>>'{rows,1,interview}' = 'PENDING'
+    and first_page#>'{rows,2,decision}' = 'null'::jsonb
+    and first_page#>>'{rows,2,interview}' = 'PENDING',
+    'legacy and unknown status values keep the queue valid and contribute the correct counts');
+  filtered := public.recruitment_review_page(owner_ids, '{"stage":"interviewed"}', 1, true);
+  perform pg_temp.expect((filtered->>'total')::int = 1 and filtered#>>'{rows,0,id}' = sample.id::text,
+    'the stage filter recognizes legacy finished interviews');
+  filtered := public.recruitment_review_page(owner_ids, '{"stage":"accepted"}', 1, true);
+  perform pg_temp.expect((filtered->>'total')::int = 1 and filtered#>>'{rows,0,id}' = later_app::text
+    and filtered#>>'{rows,0,interview}' = 'SCHEDULED',
+    'a final decision takes precedence over a scheduled interview');
+  perform pg_temp.expect(
+    public.recruitment_applications(owner_ids,sample.id)#>>'{0,interview}' = 'COMPLETED'
+    and public.recruitment_applications(owner_ids,null,array[later_app])#>>'{0,decision}' = 'ACCEPTED',
+    'details and exports use the same statuses as the queue');
 end $$;
 delete from public."Applicants" where profile_snapshot is not null;
 select pg_temp.expect(not exists(select from public."Applicants" where resume_pdf is not null), 'attachment deleted');

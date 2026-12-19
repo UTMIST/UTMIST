@@ -99,9 +99,20 @@ The [desktop](../assets/recruitment/reviewer-desktop.png) and
 [mobile](../assets/recruitment/reviewer-mobile.png) design references show the
 reviewer layout before typography was aligned with the shared site styles.
 
-The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, stage-grouped tables, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens; rows stack into cards on narrow screens. Only stages represented in the filtered response appear, with counts derived from that same response. Applicant detail uses the same typography and card treatment, showing the submitted profile alongside answers. Shared palette tokens live in `components/recruitment-theme.ts`.
+The queue uses [the Figma reviewer dashboard](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=336-713) for its lavender sidebar, summary cards, stage-grouped tables, pill actions, Instrument Sans typography, and Misty artwork. The sidebar stacks above results on smaller screens. Rows stack into cards on narrow screens. Stage tables and their counts reflect the rows on the current page. Applicant detail uses the same typography and card treatment, showing the submitted profile alongside answers. Shared palette tokens live in `components/recruitment-theme.ts`.
 
-Summary counts describe the currently loaded, department-scoped results; the total becomes “Matching applications” when filters apply. Loading and failed requests show a dash instead of a misleading count. Interview counts include scheduled and completed interviews. These are computed locally from the adapter response, with no additional database access.
+The live queue uses the **Total applications**, **Interview**, and **Accepted**
+counts returned by the `recruitment_review_page` database function. The function
+counts all matching, department-scoped applications before limiting the page to
+25 rows. The total becomes **Matching applications** when filters apply.
+Loading and failed requests show a dash. The Interview count covers applications
+in the scheduled and completed interview stages.
+
+The queue, detail, and export database reads normalize legacy statuses without
+editing saved applications. Decisions are matched without regard to case.
+**Finished** maps to a completed interview, and **Not Scheduled** maps to
+pending. Unknown decisions and interview statuses are treated as unset and
+pending respectively.
 
 The frontend layout supplies the shared navbar. The queue uses the public
 site's Instrument Sans, section headings, and muted text for secondary
