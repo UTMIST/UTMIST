@@ -13,7 +13,7 @@ export function ReviewerLoadingStatus({ children, className }: { children: React
 
 export function ReviewerAccessLoading({ positions = false }: { positions?: boolean } = {}) {
   return (
-    <div data-reviewer-view={positions ? "positions" : undefined}
+    <div data-reviewer-view={positions ? "positions" : "applications"}
       className="px-5 py-8 lg:col-start-2 lg:row-start-2 lg:px-9 xl:px-[68px]">
       <ReviewerLoadingStatus>Checking department access…</ReviewerLoadingStatus>
     </div>

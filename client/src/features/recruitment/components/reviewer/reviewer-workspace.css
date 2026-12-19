@@ -55,7 +55,7 @@
     grid-template-columns: var(--reviewer-filter-edge) minmax(0, 1fr);
   }
 
-  .reviewer-workspace-layout:has(> .reviewer-workspace) {
+  .reviewer-workspace-layout:has(> [data-reviewer-view]) {
     max-width: 100%;
   }
 
