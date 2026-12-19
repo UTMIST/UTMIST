@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { ReviewerWorkspaceNav } from "@/features/recruitment/components/reviewer/ReviewerWorkspaceNav";
+import "@/features/recruitment/components/reviewer/reviewer-workspace.css";
 
 export default function ApplicantsLayout({ children }: { children: ReactNode }) {
   return (

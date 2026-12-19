@@ -6,7 +6,6 @@ import { useUser } from "@/shared/lib/client";
 import { PillButton } from "@/shared/ui";
 import { PositionsAccessLoading } from "./PositionsAccessLoading";
 import { PositionsWorkspace, type PositionRow } from "./PositionsPageClient";
-import { ReviewerWorkspaceNav } from "./ReviewerWorkspaceNav";
 
 interface Snapshot {
   now: string;
@@ -100,18 +99,15 @@ function StaffPositions({ userId }: { userId: string }) {
     return <p className="col-span-full p-6">No matching hiring departments.</p>;
 
   return (
-    <>
-      <ReviewerWorkspaceNav positionsAuthorized />
-      <PositionsWorkspace
-        key={JSON.stringify(snapshot?.departments ?? [])}
-        loading={!snapshot}
-        now={snapshot ? Date.parse(snapshot.now) : 0}
-        departments={snapshot?.departments ?? []}
-        editableDepartmentIds={snapshot?.departments.map((d) => d.id) ?? []}
-        positions={snapshot?.positions ?? []}
-        onCreate={(fields) => save(fields)}
-        onChange={(id, changes) => save(changes, id)}
-      />
-    </>
+    <PositionsWorkspace
+      key={JSON.stringify(snapshot?.departments ?? [])}
+      loading={!snapshot}
+      now={snapshot ? Date.parse(snapshot.now) : 0}
+      departments={snapshot?.departments ?? []}
+      editableDepartmentIds={snapshot?.departments.map((d) => d.id) ?? []}
+      positions={snapshot?.positions ?? []}
+      onCreate={(fields) => save(fields)}
+      onChange={(id, changes) => save(changes, id)}
+    />
   );
 }

@@ -2,7 +2,6 @@ import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import { Menu, SlidersHorizontal } from "lucide-react";
 import { PillButton } from "@/shared/ui";
-import { cn } from "@/shared/lib";
 import { recruitmentTheme } from "../recruitment-theme";
 import "./reviewer-workspace.css";
 
@@ -30,7 +29,9 @@ export function ReviewerWorkspace({
   actions,
   children,
 }: ReviewerWorkspaceProps) {
-  const isApplications = current === "applications";
+  const misty = current === "applications"
+    ? { src: "/recruitment/misty-crescent.png", width: 756, height: 790 }
+    : { src: "/recruitment/misty-star.png", width: 498, height: 608 };
   const filtersId = useId();
   const [showFilters, setShowFilters] = useState(true);
   const filterAction = showFilters ? "Hide filters" : "Show filters";
@@ -39,6 +40,7 @@ export function ReviewerWorkspace({
     <main
       style={recruitmentTheme}
       data-ui-tone="light"
+      data-reviewer-view={current}
       data-filters-hidden={showFilters ? undefined : ""}
       className="reviewer-workspace grid min-w-0 grid-cols-1 font-eigen-body lg:relative lg:col-span-full lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid"
     >
@@ -55,23 +57,12 @@ export function ReviewerWorkspace({
                   <p className="mt-3 text-3xl font-medium tracking-tight text-secondary tabular-nums">{value}</p>
                 </div>
                 {index === metrics.length - 1 && (
-                  <div
-                    aria-hidden="true"
-                    className={cn("pointer-events-none absolute -bottom-3 end-0 hidden h-[clamp(4.5rem,7vw,6.5rem)] origin-bottom-right overflow-hidden mix-blend-multiply lg:block xl:-end-2",
-                      isApplications
-                        ? "aspect-[149.443/156.944] rounded-full"
-                        : "aspect-[5/6] scale-[0.93]")}
-                  >
-                    {/* The two Misty drawings occupy different regions of the same image. */}
-                    <Image
-                      src="/recruitment/misty-moon.png"
-                      width={3225}
-                      height={2306}
-                      sizes={isApplications ? "(min-width: 1486px) 367px, 25vw" : "(min-width: 1486px) 509px, 34vw"}
-                      alt=""
-                      className={`absolute max-w-none ${isApplications ? "top-[-91.38%] left-[-106.3%] h-[251.7%] w-[369.68%]" : "top-[-165.91%] left-[-469.09%] h-[349.39%] w-[586.36%]"}`}
-                    />
-                  </div>
+                  <Image
+                    {...misty}
+                    sizes="(min-width: 1486px) 104px, (min-width: 1024px) 7vw, 1px"
+                    alt=""
+                    className="pointer-events-none absolute -bottom-3 end-0 z-10 hidden h-[clamp(4.5rem,7vw,6.5rem)] w-auto lg:block xl:-end-2"
+                  />
                 )}
               </div>
             ))}

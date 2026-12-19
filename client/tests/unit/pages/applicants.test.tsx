@@ -22,9 +22,11 @@ import {
 // these tests cover the client dashboard it renders.
 import ApplicantsDashboard from "@/features/recruitment/components/ApplicantsPageClient";
 
+const mockPathname = jest.fn(() => "/applicants");
+
 jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/applicants",
+  usePathname: () => mockPathname(),
 }));
 
 function createTestAdapter() {
@@ -34,6 +36,8 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  beforeEach(() => mockPathname.mockReturnValue("/applicants"));
+
   it("shows reviewer links in the workspace below the site navigation", async () => {
     render(<ApplicantsLayout><ApplicantsDashboard adapter={createTestAdapter()} /></ApplicantsLayout>);
     await screen.findByRole("link", { name: "Alice Candidate" });
@@ -45,6 +49,17 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("href", "/applicants/positions");
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the workspace navigation mounted when switching tabs", () => {
+    const { rerender } = render(<ApplicantsLayout>Application content</ApplicantsLayout>);
+    const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
+    expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
+
+    mockPathname.mockReturnValue("/applicants/positions");
+    rerender(<ApplicantsLayout>Position content</ApplicantsLayout>);
+    expect(screen.getByRole("navigation", { name: "Reviewer workspace" })).toBe(nav);
+    expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
   });
 
   it("preserves the selected reviewer on detail links", async () => {

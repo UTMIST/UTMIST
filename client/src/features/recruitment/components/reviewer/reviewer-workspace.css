@@ -1,6 +1,47 @@
 @import "@fontsource/instrument-sans/latin-600.css";
 @reference "tailwindcss";
 
+@media (prefers-reduced-motion: no-preference) {
+  .reviewer-application-fields {
+    --reviewer-application-transition-duration: 300ms;
+  }
+
+  .reviewer-application-fields:not([hidden]) {
+    animation: reviewer-reveal-application-fields var(--reviewer-application-transition-duration) var(--ease-out) both;
+  }
+
+  .reviewer-loading-status,
+  .reviewer-workspace,
+  .reviewer-detail {
+    animation: reviewer-fade-in 180ms var(--ease-out) both;
+  }
+}
+
+@keyframes reviewer-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes reviewer-reveal-application-fields {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* The loading fallback keeps the indicator visible while access is checked. */
+.reviewer-workspace-layout:not(:has(> [data-reviewer-view="positions"])) > [data-reviewer-nav="positions"] {
+  position: absolute;
+  visibility: hidden;
+}
+
+[data-reviewer-nav="positions"] .reviewer-nav-indicator {
+  transform: translateX(100%);
+}
+
+.reviewer-detail .reviewer-detail-heading {
+  line-height: 1.05;
+}
+
 .reviewer-filter-panel {
   display: grid;
   grid-template: 1fr / minmax(0, 1fr);
@@ -127,7 +168,7 @@
   }
 }
 
-@media (width < 25rem) {
+@media (width < 30rem) {
   .reviewer-positions-table tbody tr {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -169,7 +210,7 @@
   }
 
   .reviewer-positions-table th:first-child {
-    --reviewer-column-adjustment: 11%;
+    --reviewer-column-adjustment: 8%;
   }
 
   .reviewer-positions-table th:nth-child(2) {

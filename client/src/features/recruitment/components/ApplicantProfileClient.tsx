@@ -16,6 +16,7 @@ import {
   type ReviewerId,
 } from "@/features/recruitment/types";
 import { ReviewerDetailPanel } from "@/features/recruitment/components/reviewer/ReviewerDetailPanel";
+import { ReviewerLoadingStatus } from "@/features/recruitment/components/reviewer/ReviewerLoadingStatus";
 import {
   DEFAULT_FIXTURE_REVIEWER_ID,
   describeReviewerError,
@@ -140,20 +141,17 @@ export default function ApplicantProfileClient({
       data-ui-tone="light"
       className={`reviewer-detail ${recruitmentTypography} mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:col-span-full lg:row-start-2 lg:py-14`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="ui-section-heading text-[var(--recruitment-blue)]">
+      <div className="grid items-center justify-items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <h1 className="ui-section-heading reviewer-detail-heading min-w-0 text-[var(--recruitment-blue)]">
           Applicant Review
         </h1>
         <PillLink compact href={backHref} direction="left">Back to applicants</PillLink>
       </div>
 
       {isLoading ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-[var(--border)] bg-white p-8 text-center text-sm text-[var(--muted-foreground)] shadow-sm"
-        >
+        <ReviewerLoadingStatus className="justify-center rounded-2xl border border-border bg-white p-8 shadow-sm">
           Loading applicant details...
-        </div>
+        </ReviewerLoadingStatus>
       ) : loadError || !view ? (
         <div
           role="alert"

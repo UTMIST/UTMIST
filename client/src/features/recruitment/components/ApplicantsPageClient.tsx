@@ -16,6 +16,7 @@ import {
 import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/types/review-queue";
 import { ExportApplications } from "./reviewer/ExportApplications";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
+import { ReviewerLoadingStatus } from "./reviewer/ReviewerLoadingStatus";
 import {
   ReviewerFilters,
   ReviewerWorkspace,
@@ -494,12 +495,9 @@ export default function ApplicantsPageClient({
       )}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="p-8 text-center text-sm text-muted-foreground"
-        >
+        <ReviewerLoadingStatus className="justify-center p-8">
           Loading applications...
-        </div>
+        </ReviewerLoadingStatus>
       ) : applications.length === 0 ? (
         <div
           role="status"

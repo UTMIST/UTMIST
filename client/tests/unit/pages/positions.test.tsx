@@ -43,7 +43,7 @@ it("hydrates permitted rows without adding a sample reviewer or enabling edits",
   expect(screen.queryByText("Platform Developer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Close date for Workshop Developer")).toBe(deadline);
   expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Close position: Workshop Developer" })).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "Status for Workshop Developer" })).toBeDisabled();
 });
 
 it("filters scoped positions and links to the role without a query string", () => {
@@ -59,5 +59,8 @@ it("filters scoped positions and links to the role without a query string", () =
     .toHaveAttribute("href", "/apply/engineering/infrastructure-developer");
   expect(screen.queryByRole("link", { name: "View posting for Platform Developer" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-  expect(screen.getByRole("link", { name: "View posting for Platform Developer" })).toBeInTheDocument();
+  const open = within(screen.getByRole("table", { name: "Open positions" }));
+  expect(open.getByRole("link", { name: "View posting for Platform Developer" })).toBeInTheDocument();
+  expect(open.getByRole("link", { name: "View posting for Infrastructure Developer" })).toBeInTheDocument();
+  expect(screen.queryByRole("table", { name: /Scheduled to Close/i })).not.toBeInTheDocument();
 });

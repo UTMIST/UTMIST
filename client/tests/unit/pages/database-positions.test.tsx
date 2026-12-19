@@ -54,16 +54,12 @@ it("shows only access loading until the session matches, then displays controls 
 
   const { rerender } = render(<DatabasePositions userId="one" />);
   expect(screen.getByRole("status")).toHaveTextContent("Checking department access");
-  expect(screen.queryByRole("navigation", { name: "Reviewer workspace" })).not.toBeInTheDocument();
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
   expect(http).not.toHaveBeenCalled();
 
   mockSession.mockReturnValue({ user: { id: "one" }, loading: false });
   rerender(<DatabasePositions userId="one" />);
   expect(screen.getByRole("status")).toHaveTextContent("Loading positions");
-  const nav = within(screen.getByRole("navigation", { name: "Reviewer workspace" }));
-  expect(nav.getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
-  expect(nav.getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("form", { name: "Filter By" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
   expect(screen.getByRole("tab", { name: /^Open/ })).toBeDisabled();
@@ -142,13 +138,13 @@ it("keeps non-question edits after an application arrives while a recruiter is e
 
 it("moves positions between the Open and Closed tabs after the server confirms each change", async () => {
   render(<DatabasePositions userId="one" />);
-  const status = await screen.findByRole("button", { name: "Close position: Database role" });
+  const status = await screen.findByRole("combobox", { name: "Status for Database role" });
   expect(screen.getByRole("link", { name: "View posting for Database role" }))
     .toHaveAttribute("href", "/apply/engineering/database-role");
   expect(screen.getByRole("link", { name: "View applicants for Database role" }))
     .toHaveAttribute("href", "/applicants?posting=engineering%2Fdatabase-role");
   expect(screen.queryByLabelText("Reviewer scope")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Close position: Second role" })).toBeEnabled();
+  expect(screen.getByRole("combobox", { name: "Status for Second role" })).toBeEnabled();
   expect(screen.getByLabelText("Close date for Second role")).toBeEnabled();
   expect(within(screen.getByRole("region", { name: "Position summary" })).getByText("5")).toBeInTheDocument();
   const pending = Promise.withResolvers<ReturnType<typeof response>>();
@@ -158,12 +154,13 @@ it("moves positions between the Open and Closed tabs after the server confirms e
       workspace.positions[1],
     ],
   }));
+  expect(status).toHaveValue("Open");
   status.focus();
-  fireEvent.click(status);
+  fireEvent.change(status, { target: { value: "Closed" } });
   expect(status).toBeInTheDocument();
   expect(status).toBeDisabled();
   await act(async () => pending.resolve(response({ id: posting.id })));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Close position: Database role" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("combobox", { name: "Status for Database role" })).not.toBeInTheDocument());
   const openTab = screen.getByRole("tab", { name: /^Open/, selected: true });
   expect(openTab).toHaveTextContent(/Open\s*1/);
   expect(openTab).toHaveFocus();
@@ -177,13 +174,14 @@ it("moves positions between the Open and Closed tabs after the server confirms e
   const closedTab = screen.getByRole("tab", { name: /^Closed/, selected: true });
   expect(closedTab).toHaveFocus();
   const reopen = within(screen.getByRole("table", { name: "Closed positions" }))
-    .getByRole("button", { name: "Reopen position: Database role" });
+    .getByRole("combobox", { name: "Status for Database role" });
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response(workspace));
-  fireEvent.click(reopen);
+  expect(reopen).toHaveValue("Closed");
+  fireEvent.change(reopen, { target: { value: "Open" } });
   await waitFor(() => expect(reopen).not.toBeInTheDocument());
   expect(closedTab).toHaveAttribute("aria-selected", "true");
   fireEvent.click(openTab);
-  expect(screen.getByRole("button", { name: "Close position: Database role" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Status for Database role" })).toBeInTheDocument();
   expect(http).toHaveBeenNthCalledWith(4, "/api/recruitment/postings/database-id", expect.objectContaining({
     method: "PATCH", body: JSON.stringify({ status: "open" }),
   }));
@@ -235,7 +233,7 @@ it("keeps a lapsed posting closed when its deadline is extended", async () => {
   await availableCreateButton();
   fireEvent.click(screen.getByRole("tab", { name: /^Closed/ }));
   const date = await screen.findByLabelText("Close date for Database role");
-  expect(screen.getByRole("button", { name: "Reopen position: Database role" })).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "Status for Database role" })).toBeDisabled();
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response({
     ...lapsed, positions: [{
       posting: { ...posting, closesAt: "2027-04-11T23:59:59.999Z", status: "closed" }, applicantCount: 2,
@@ -243,7 +241,7 @@ it("keeps a lapsed posting closed when its deadline is extended", async () => {
   }));
   fireEvent.change(date, { target: { value: "2027-04-11" } });
   expect(JSON.parse(http.mock.calls[1][1].body)).toEqual({ closesAt: "2027-04-11T23:59:59.999Z", status: "closed" });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Reopen position: Database role" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Status for Database role" })).toBeEnabled());
 });
 
 it("discards rows and drafts and waits for a new server authorization after an account change", async () => {
@@ -253,7 +251,6 @@ it("discards rows and drafts and waits for a new server authorization after an a
   rerender(<DatabasePositions userId="one" />);
   expect(screen.queryByText("Database role")).not.toBeInTheDocument();
   expect(screen.queryByRole("form", { name: "New Position" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("navigation", { name: "Reviewer workspace" })).not.toBeInTheDocument();
   expect(http).toHaveBeenCalledTimes(1);
 
   http.mockResolvedValueOnce(response({ ...workspace, positions: [], departments: [academics] }));
