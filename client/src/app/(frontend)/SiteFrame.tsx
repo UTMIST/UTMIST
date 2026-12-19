@@ -17,8 +17,9 @@ export function SiteFrame({ children, redesign, recruitment, socialLinks }: {
 }) {
   const pathname = usePathname();
   const enabled = redesign || (recruitment && /^\/(careers|apply|applicants)(?:\/|$)/.test(pathname));
+  const isEigenAI = pathname === "/eigenai" || pathname.startsWith("/eigenai/");
   return (
-    <div className={pathname === "/applicants" || pathname === "/applicants/positions" ? "flex min-h-dvh flex-col [&>footer]:mt-auto" : "contents"}>
+    <div className={isEigenAI ? "contents" : "flex min-h-dvh flex-col [&>footer]:mt-auto"}>
       <HideOnEigenAI><Navbar redesignEnabled={enabled} /></HideOnEigenAI>
       <WebRedesignProvider enabled={enabled}>{children}</WebRedesignProvider>
       <HideOnEigenAI><SiteFooter redesignEnabled={enabled} socialLinks={socialLinks} /></HideOnEigenAI>
