@@ -294,7 +294,7 @@ export default function ApplicantsPageClient({
           )}
         >
           <div className={group}>
-            <h3>Department and position</h3>
+            <h3>Department and Position</h3>
             <label className="block font-medium">
               Department
               <NativeSelect
@@ -384,7 +384,7 @@ export default function ApplicantsPageClient({
           </div>
           <div role="group" aria-labelledby="filter-year" className={group}>
             <h3 id="filter-year">
-              Year of study
+              Year of Study
             </h3>
             {YEAR_OPTIONS.map((year) => (
               <label
@@ -409,7 +409,7 @@ export default function ApplicantsPageClient({
             ))}
           </div>
           <div className={group}>
-            <h3>Academic background</h3>
+            <h3>Academic Background</h3>
             <label htmlFor="filter-program" className="block font-medium">
               Discipline / program
             </label>

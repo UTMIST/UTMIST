@@ -191,7 +191,7 @@ function CandidatePortalContent({
         >
           <SectionIntro
             headingId="profile-title"
-            title="Candidate profile"
+            title="Candidate Profile"
             description="Review your saved details below. Submit your application at the end of this page."
           />
           {loading ? (

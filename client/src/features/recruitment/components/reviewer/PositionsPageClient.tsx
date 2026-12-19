@@ -25,6 +25,12 @@ import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
 const groups = ["Open", "Scheduled to close", "Scheduled to open", "Closed"] as const;
 type PositionGroup = (typeof groups)[number];
+const groupHeadings: Record<PositionGroup, string> = {
+  Open: "Open",
+  "Scheduled to close": "Scheduled to Close",
+  "Scheduled to open": "Scheduled to Open",
+  Closed: "Closed",
+};
 const day = 24 * 60 * 60 * 1000;
 const emptyFilters = {
   department: "",
@@ -234,7 +240,7 @@ export function PositionsWorkspace({
   return (
     <ReviewerWorkspace
       current="positions"
-      title="Job openings"
+      title="Job Openings"
       summaryLabel="Position summary"
       metrics={[
         { label: "Total applicants", value: filtered.some((row) => row.applicantCount === null) ? "—" : total },
@@ -247,7 +253,7 @@ export function PositionsWorkspace({
           onReset={clearFilters}
         >
           <div className={borderedGroup}>
-            <h3>Department and position</h3>
+            <h3>Department and Position</h3>
             <label className="block font-medium">
               Department
               <NativeSelect containerClassName="mt-1 block" className={control} value={draft.department}
@@ -267,7 +273,7 @@ export function PositionsWorkspace({
             </label>
           </div>
           <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
-            <h3 id="position-status-filter">Application status</h3>
+            <h3 id="position-status-filter">Application Status</h3>
             {groups.map((group) => (
               <label key={group} className="flex items-center gap-2.5 leading-[22px]">
                 <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
@@ -332,7 +338,7 @@ export function PositionsWorkspace({
             onSubmit={createPosition}
             className="rounded-2xl border border-[var(--recruitment-rule)] bg-[var(--recruitment-surface)] p-4 sm:p-6"
           >
-            <h2 id="new-position-heading" className="reviewer-card-heading">New position</h2>
+            <h2 id="new-position-heading" className="reviewer-card-heading">New Position</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-x-5">
               <label className={positionLabel}>
                 Title
@@ -372,7 +378,7 @@ export function PositionsWorkspace({
         <form key={editing.posting.id} id="edit-position" aria-labelledby="edit-position-heading"
           onSubmit={(event) => editPosition(event, editing.posting, editDetails)}
           className="rounded-2xl border border-[var(--recruitment-rule)] bg-[var(--recruitment-surface)] p-4 sm:p-6">
-          <h2 id="edit-position-heading" className="reviewer-card-heading">Edit position</h2>
+          <h2 id="edit-position-heading" className="reviewer-card-heading">Edit Position</h2>
           <fieldset disabled={saving} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-x-5">
             <label className={positionLabel}>
               Title
@@ -391,7 +397,7 @@ export function PositionsWorkspace({
               <>
                 <ResumeRequirementField required={editDetails.resumeRequired} />
                 <fieldset disabled={editDetails.questionsLocked} className="space-y-3 sm:col-span-2">
-                  <legend className="font-medium">Application questions</legend>
+                  <legend className="font-medium">Application Questions</legend>
                   {editDetails.questionsLocked && <p className="text-sm">Questions are locked after applications arrive.</p>}
                   <QuestionFields key={String(editDetails.questionsLocked)}
                     initialQuestions={editDetails.questions} locked={editDetails.questionsLocked} />
@@ -418,13 +424,13 @@ export function PositionsWorkspace({
 
           return (
             <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-              <ReviewerTableGroup title={group} count={rows.length} itemName="positions" className="min-w-[40rem]">
+              <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions" className="min-w-[40rem]">
                 <thead>
                   <tr>
                     <th scope="col">Position</th>
                     <th scope="col">Applicants</th>
-                    <th scope="col">Applications open</th>
-                    <th scope="col">Close date (UTC)</th>
+                    <th scope="col">Applications Open</th>
+                    <th scope="col">Close Date (UTC)</th>
                     <th scope="col">Posting</th>
                   </tr>
                 </thead>

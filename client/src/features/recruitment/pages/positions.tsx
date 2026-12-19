@@ -5,23 +5,23 @@ import { DatabasePositions } from "@/features/recruitment/components/reviewer/Da
 
 const notices = {
   unlinked: {
-    title: "Link your Misty account",
+    title: "Link Your Misty Account",
     message: "Open your profile and verify your Misty email. Then return here to check your department access.",
   },
   inactive: {
-    title: "Your Misty account is inactive",
+    title: "Your Misty Account Is Inactive",
     message: "Ask a Misty administrator to check your membership before you try again.",
   },
   denied: {
-    title: "Department access required",
+    title: "Department Access Required",
     message: "Ask your department’s Misty admin for the Recruitment role to manage positions and review applications.",
   },
   unavailable: {
-    title: "Misty access unavailable",
+    title: "Misty Access Unavailable",
     message: "We couldn’t verify your recruitment permissions. Try again in a moment. If this continues, ask the platform team to check the Misty recruitment service.",
   },
   profile: {
-    title: "Your profile is unavailable",
+    title: "Your Profile Is Unavailable",
     message: "We couldn’t match your website profile to this session. Check your profile, then try again.",
   },
 };

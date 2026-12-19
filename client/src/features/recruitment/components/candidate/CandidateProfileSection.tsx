@@ -40,7 +40,7 @@ export function CandidateProfileSection({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 id="candidate-profile-heading">
-            {onSaveProfile && "01  /  "}About you
+            {onSaveProfile && "01  /  "}About You
           </h3>
         </div>
         {onSaveProfile && (

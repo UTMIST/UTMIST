@@ -49,7 +49,7 @@ it("ignores a forged reviewer URL and never falls back to fixture data", async (
   expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
   rerender(await ApplicantProfilePage());
   expect(
-    await screen.findByText("Unable to load applicant"),
+    await screen.findByText("Unable to Load Applicant"),
   ).toBeInTheDocument();
   expect(http).toHaveBeenLastCalledWith(
     "/api/recruitment/reviews/application",

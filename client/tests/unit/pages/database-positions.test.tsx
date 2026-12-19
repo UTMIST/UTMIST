@@ -38,7 +38,7 @@ afterEach(() => { global.fetch = originalFetch; });
 it("prefills a live posting and saves only the edited fields", async () => {
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
-  const form = within(screen.getByRole("form", { name: "Edit position" }));
+  const form = within(screen.getByRole("form", { name: "Edit Position" }));
   expect(form.getByLabelText("Title")).toHaveValue(posting.title);
   expect(form.getByLabelText("Title")).toHaveFocus();
   expect(form.getByLabelText("Description")).toHaveValue(details.description);
@@ -49,7 +49,7 @@ it("prefills a live posting and saves only the edited fields", async () => {
   }));
   fireEvent.click(form.getByRole("button", { name: "Save changes" }));
 
-  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit position" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit Position" })).not.toBeInTheDocument());
   expect(http).toHaveBeenNthCalledWith(2, "/api/recruitment/postings/database-id", expect.objectContaining({
     method: "PATCH", body: JSON.stringify({ summary: "Updated summary" }),
   }));
@@ -71,7 +71,7 @@ it("keeps non-question edits after an application arrives while a recruiter is e
   http.mockReset().mockResolvedValueOnce(response(nativeWorkspace));
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
-  const form = within(screen.getByRole("form", { name: "Edit position" }));
+  const form = within(screen.getByRole("form", { name: "Edit Position" }));
   fireEvent.change(form.getByLabelText("Description"), { target: { value: "Updated description" } });
   expect(form.getByLabelText("Résumé")).toHaveValue("optional");
   fireEvent.change(form.getByLabelText("Résumé"), { target: { value: "required" } });
@@ -89,7 +89,7 @@ it("keeps non-question edits after an application arrives while a recruiter is e
 
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response(locked));
   fireEvent.click(form.getByRole("button", { name: "Save changes" }));
-  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit position" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Edit Position" })).not.toBeInTheDocument());
   expect(JSON.parse(http.mock.calls[3][1].body)).toEqual({ description: "Updated description", resumeRequired: true });
 });
 
@@ -134,7 +134,7 @@ it("removes stale positions on revocation and reloads only the remaining permitt
 it("sends only allowed creation fields and never resubmits a successful insert after refresh fails", async () => {
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
-  const form = within(screen.getByRole("form", { name: "New position" }));
+  const form = within(screen.getByRole("form", { name: "New Position" }));
   expect(within(form.getByLabelText("Department")).getAllByRole("option")).toHaveLength(2);
   const method = form.getByRole("switch", { name: "Use an external application form", checked: false });
   expect(form.getByLabelText("Application URL")).toBeDisabled();
@@ -184,7 +184,7 @@ it("discards rows and drafts immediately on account changes and sign-out", async
   http.mockResolvedValueOnce(response({ ...workspace, positions: [], departments: [academics] }));
   rerender(<DatabasePositions />);
   expect(screen.queryByText("Database role")).not.toBeInTheDocument();
-  expect(screen.queryByRole("form", { name: "New position" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("form", { name: "New Position" })).not.toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "New position" })).toBeEnabled();
   expect(http.mock.calls[1][1].headers["X-Expected-User-Id"]).toBe("two");
   mockSession.mockReturnValue({ user: null });
@@ -196,7 +196,7 @@ it("discards rows and drafts immediately on account changes and sign-out", async
 it("creates a native position with the remaining prompts and their required flags", async () => {
   render(<DatabasePositions />);
   fireEvent.click(await screen.findByRole("button", { name: "New position" }));
-  const form = within(screen.getByRole("form", { name: "New position" }));
+  const form = within(screen.getByRole("form", { name: "New Position" }));
   const fields = { Title: "New role", Description: "Details", Summary: "Brief", "Close date (UTC)": "2027-02-01" };
   for (const [label, value] of Object.entries(fields))
     fireEvent.change(form.getByLabelText(label), { target: { value } });

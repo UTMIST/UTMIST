@@ -96,7 +96,7 @@ export function ReviewerFilters({
       className="relative row-start-2 mx-5 my-6 flex min-w-0 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:m-0 lg:rounded-none lg:p-8 lg:before:absolute lg:before:inset-y-0 lg:before:right-full lg:before:w-screen lg:before:bg-[var(--recruitment-surface)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="reviewer-card-heading">Filter by</h2>
+        <h2 id={headingId} className="reviewer-card-heading">Filter By</h2>
         <button type="button" onClick={onReset} className="ui-focus text-sm font-medium text-secondary hover:underline">
           Clear all
         </button>

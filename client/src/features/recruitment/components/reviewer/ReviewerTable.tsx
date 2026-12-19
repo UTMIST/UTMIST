@@ -29,6 +29,10 @@ const time = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZone: "UTC",
 });
+const stageHeadings: Partial<Record<ApplicationStage, string>> = {
+  [ApplicationStage.InReview]: "In Review",
+  [ApplicationStage.InterviewScheduled]: "Interview Scheduled",
+};
 
 interface TableProps {
   stage: ApplicationStage;
@@ -98,16 +102,16 @@ function StageControl({
 }
 
 export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
-  const label = APPLICATION_STAGE_LABELS[stage];
+  const heading = stageHeadings[stage] ?? APPLICATION_STAGE_LABELS[stage];
   return (
-    <ReviewerTableGroup title={label} count={rows.length} itemName="applications" className="block min-[1180px]:table">
+    <ReviewerTableGroup title={heading} count={rows.length} itemName="applications" className="block min-[1180px]:table">
       <thead className="max-[1180px]:sr-only">
         <tr>
           <th scope="col">Applicant</th>
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
-          <th scope="col">{controls.adapter.transitionApplication ? "Change status" : "Status"}</th>
-          <th scope="col" className="whitespace-nowrap">Full application</th>
+          <th scope="col">{controls.adapter.transitionApplication ? "Change Status" : "Status"}</th>
+          <th scope="col" className="whitespace-nowrap">Full Application</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border bg-white max-[1180px]:block">

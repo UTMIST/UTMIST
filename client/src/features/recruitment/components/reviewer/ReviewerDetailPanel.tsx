@@ -118,7 +118,7 @@ export function ReviewerDetailPanel({
 
         {!readOnly && <div className="mt-6 border-t border-[var(--border)] pt-5">
           <h3 className="text-sm font-semibold text-gray-900">
-            Stage controls
+            Stage Controls
           </h3>
           {availableTransitions.length === 0 ? (
             <p className="mt-2 text-sm text-[var(--muted-foreground)]">
@@ -147,7 +147,7 @@ export function ReviewerDetailPanel({
                   >
                     {isPending
                       ? `Updating...`
-                      : `Move to ${APPLICATION_STAGE_LABELS[nextStage]}`}
+                      : `Move to ${APPLICATION_STAGE_LABELS[nextStage].toLowerCase()}`}
                   </PillButton>
                 );
               })}
@@ -183,7 +183,7 @@ export function ReviewerDetailPanel({
             id="candidate-details-heading"
             className="text-base font-semibold text-gray-900"
           >
-            Candidate profile
+            Candidate Profile
           </h3>
           <dl className="mt-4 space-y-2.5 text-sm [&_dt]:shrink-0 [&_dd]:min-w-0 [&_dd]:text-end">
             <div className="flex justify-between gap-4">
@@ -239,7 +239,7 @@ export function ReviewerDetailPanel({
             id="interview-context-heading"
             className="text-base font-semibold text-gray-900"
           >
-            Interview &amp; stage history
+            Interview &amp; Stage History
           </h3>
           {interview ? (
             <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
@@ -283,7 +283,7 @@ export function ReviewerDetailPanel({
           id="application-responses-heading"
           className="text-base font-semibold text-gray-900"
         >
-          Application responses
+          Application Responses
         </h3>
         {posting.questions.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted-foreground)]">
@@ -321,7 +321,7 @@ export function ReviewerDetailPanel({
             id="reviewer-notes-heading"
             className="text-base font-semibold text-gray-900"
           >
-            Reviewer notes
+            Reviewer Notes
           </h3>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             Internal to {posting.department.name} reviewers. Notes are never

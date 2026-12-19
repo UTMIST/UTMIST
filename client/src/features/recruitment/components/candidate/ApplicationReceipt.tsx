@@ -47,7 +47,7 @@ export type ApplicationReceiptState = ReturnType<typeof useApplicationReceipt>;
 export function ApplicationReceipt({ receipt, title }: { receipt: Receipt; title?: string }) {
   return (
     <section role="status" className="space-y-3 rounded-2xl bg-white p-6 wrap-anywhere">
-      <h2 className="ui-section-heading">Application received</h2>
+      <h2 className="ui-section-heading">Application Received</h2>
       <p>
         Submitted{title && ` for ${title}`} on {new Date(receipt.submittedAt).toLocaleDateString("en-CA")}.
         Later profile changes won’t affect this submission.

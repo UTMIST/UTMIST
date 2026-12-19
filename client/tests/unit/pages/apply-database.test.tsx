@@ -99,7 +99,7 @@ it("loads only the requested posting and hands off to its external application",
   expect(screen.getByRole("link", { name: "All open roles" })).toHaveAttribute("href", "/careers#open-positions");
   expect(link).toHaveAttribute("href", role.applicationUrl);
   expect(link).toHaveAttribute("target", "_blank");
-  expect(screen.queryByRole("region", { name: "Candidate profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Candidate Profile" })).not.toBeInTheDocument();
   await waitFor(() => expect(screen.queryByText("Checking application…")).not.toBeInTheDocument());
   expect(screen.queryByRole("button", { name: "Check for a submission" })).not.toBeInTheDocument();
   expect(container.querySelector("form")).toBeNull();
@@ -133,7 +133,7 @@ it("shows a saved UTMIST receipt even when the role now uses an external form", 
   });
   render(await page(role.applicationPath));
 
-  expect(await screen.findByText("Application received")).toBeInTheDocument();
+  expect(await screen.findByText("Application Received")).toBeInTheDocument();
   expect(screen.queryByText(/prior-utm-receipt/)).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: /apply externally/i })).toHaveAttribute("href", role.applicationUrl);
   expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${encodeURIComponent(role.applicationPath)}`,
@@ -319,7 +319,7 @@ it("submits saved fields and answers once, preserving the draft through a failed
   render(await page(role.applicationPath));
   const button = await screen.findByRole("button", { name: "Submit application" });
   const apply = screen.getByRole("link", { name: "Apply on UTMIST" });
-  const profilePanel = screen.getByRole("region", { name: "Candidate profile" });
+  const profilePanel = screen.getByRole("region", { name: "Candidate Profile" });
   expect(apply).toHaveAttribute("href", `#${profilePanel.id}`);
   expect(profilePanel).toHaveAttribute("tabindex", "-1");
   expect(screen.getByLabelText(/résumé/i)).not.toBeRequired();
@@ -333,9 +333,9 @@ it("submits saved fields and answers once, preserving the draft through a failed
   fireEvent.click(button);
   expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
   expect(answer).toHaveValue("My answer");
-  expect(screen.queryByText("Application received")).toBeNull();
+  expect(screen.queryByText("Application Received")).toBeNull();
   fireEvent.click(button);
-  await screen.findByText("Application received");
+  await screen.findByText("Application Received");
   expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
   const init = submit.mock.calls[1][0];
   expect(init.headers["X-Expected-User-Id"]).toBe(candidate.id);
@@ -375,7 +375,7 @@ it("recovers a saved receipt for a closed posting without showing a submission f
     return existing(path, init);
   });
   render(await page(role.applicationPath));
-  expect(await screen.findByText("Application received")).toBeInTheDocument();
+  expect(await screen.findByText("Application Received")).toBeInTheDocument();
   expect(screen.queryByText(/closed-role-receipt/)).not.toBeInTheDocument();
   expect(receipt).toHaveBeenCalledWith(`/api/recruitment/applications?posting=${encodeURIComponent(role.applicationPath)}`,
     expect.objectContaining({ headers: { "X-Expected-User-Id": candidate.id } }));
@@ -404,12 +404,12 @@ it("shows the receipt when an in-flight submission succeeds after the role close
 
     await act(async () => jest.advanceTimersByTime(60_000));
     expect(screen.queryByRole("button", { name: /submitting/i })).not.toBeInTheDocument();
-    expect(screen.queryByText("Application received")).not.toBeInTheDocument();
+    expect(screen.queryByText("Application Received")).not.toBeInTheDocument();
 
     await act(async () => pending.resolve(response({
       id: "deadline-receipt", submittedAt: "2026-01-01T00:00:59Z",
     }) as Response));
-    expect(screen.getByText("Application received")).toBeInTheDocument();
+    expect(screen.getByText("Application Received")).toBeInTheDocument();
     expect(screen.queryByText(/deadline-receipt/)).not.toBeInTheDocument();
   } finally {
     jest.useRealTimers();

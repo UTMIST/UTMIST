@@ -75,12 +75,12 @@ status. Use **Edit** on a position to update its title, summary, description,
 and existing external link or UTMIST questions and résumé requirement. Questions
 lock as soon as an application arrives. Drafts are excluded.
 
-Open postings closing within 30 days are grouped under Scheduled to close.
+Open postings closing within 30 days are grouped under **Scheduled to Close**.
 The status switch slides as its posting moves to the matching group and
 retains keyboard focus when the row stays visible. With reduced motion
 enabled the switch and group update immediately.
 
-The New position form uses the shared input and pill button styles. Its fields
+The **New Position** form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, and closing date.
 New postings default to **Apply on UTMIST**. Choose whether the PDF résumé is optional
