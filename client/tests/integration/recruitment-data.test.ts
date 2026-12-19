@@ -613,7 +613,7 @@ it("scopes detail, download, list and CSV to fresh grants and neutralizes spread
   ]);
   expect(String(http.mock.calls[0][0])).toContain("/rpc/recruitment_review_page");
   jest.mocked(getAdminUser).mockResolvedValue({id,departmentIds:[other]});
-  http.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json(null));
+  http.mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json(null)).mockResolvedValueOnce(Response.json([]));
   expect((await readReview(read,ctx)).status).toBe(404);
   expect((await readResume(read,ctx)).status).toBe(404);
   jest.mocked(getAdminUser).mockResolvedValue(null);

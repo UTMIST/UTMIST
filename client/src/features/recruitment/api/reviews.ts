@@ -106,11 +106,12 @@ export function readResume(request: Request, context: Context) {
   return reviewRequest(request, async (departments) => {
     const id = await reviewApplicationId(departments, (await context.params).id);
     if (!id) return missing();
-    const { data, error } = await readGrantedResume(departments, id);
+    const [{ data, error }, [row]] = await Promise.all([
+      readGrantedResume(departments, id),
+      grantedApplications(departments, { applicationId: id }),
+    ]);
     checkDatabaseError(error);
-    if (!data) return missing();
-    const [row] = await grantedApplications(departments, { applicationId: id });
-    if (!row) return missing();
+    if (!data || !row) return missing();
     const name = row.candidate.name.trim().replace(/[^\p{L}\p{M}\p{N}-]+/gu, "_").replace(/^_+|_+$/g, "");
     return download(
       new Uint8Array(Buffer.from(data, "base64")),
