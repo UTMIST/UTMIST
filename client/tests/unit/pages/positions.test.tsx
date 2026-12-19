@@ -19,7 +19,9 @@ function workspace(reviewer = engineering, editable = true) {
       <PositionsWorkspace
         now={Date.parse("2026-11-01T15:00:00.000Z")}
         departments={departments}
-        positions={adapter.listReviewerPostings(reviewer.id)}
+        positions={adapter.listReviewerPostings(reviewer.id).map(({ posting, applicantCount }) => ({
+          applicantCount, posting: { ...posting, applicationPath: `engineering/${posting.id}` },
+        }))}
         editableDepartmentIds={editable ? reviewer.departmentIds : []}
         onCreate={jest.fn()}
         onChange={jest.fn()}
@@ -41,15 +43,12 @@ it("hydrates permitted rows without adding a sample reviewer or enabling edits",
   expect(screen.queryByText("Platform Developer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Close date for Workshop Developer")).toBe(deadline);
   expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
-  expect(screen.getByRole("switch", { name: "Applications open for Workshop Developer" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Close position: Workshop Developer" })).toBeDisabled();
 });
 
 it("filters scoped positions and links to the role without a query string", () => {
   render(workspace());
-  const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
-  expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
-  expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
-  const filters = screen.getByRole("form", { name: "Filter by" });
+  const filters = screen.getByRole("form", { name: "Filter By" });
   fireEvent.click(within(filters).getByLabelText("Scheduled to close"));
   fireEvent.click(within(filters).getByRole("button", { name: "Apply filters" }));
 
@@ -57,7 +56,7 @@ it("filters scoped positions and links to the role without a query string", () =
   expect(within(summary).getByText("Scheduled to close").parentElement?.parentElement)
     .toHaveTextContent(/Scheduled to close\s*1/);
   expect(screen.getByRole("link", { name: "View posting for Infrastructure Developer" }))
-    .toHaveAttribute("href", "/apply/infrastructure-developer");
+    .toHaveAttribute("href", "/apply/engineering/infrastructure-developer");
   expect(screen.queryByRole("link", { name: "View posting for Platform Developer" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
   expect(screen.getByRole("link", { name: "View posting for Platform Developer" })).toBeInTheDocument();

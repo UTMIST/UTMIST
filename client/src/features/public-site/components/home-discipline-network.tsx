@@ -5,7 +5,7 @@ import { inView } from "framer-motion";
 import { BookMarked, BrainCircuit, Cog, Globe2, MapPinned, Network, Puzzle } from "lucide-react";
 
 import { Button } from "@/shared/ui";
-import { homeMotion } from "@/features/public-site/lib/home-motion";
+import { homeMotion } from "@/shared/ui/client";
 
 const disciplines = [
   { id: "math", label: "Math", icon: BrainCircuit, x: 10, y: 12 },

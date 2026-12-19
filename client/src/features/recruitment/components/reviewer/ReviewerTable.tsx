@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { StageBadge } from "./StageBadge";
 import { NativeSelect } from "@/shared/ui";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import {
@@ -28,11 +29,15 @@ const time = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZone: "UTC",
 });
+const stageHeadings: Partial<Record<ApplicationStage, string>> = {
+  [ApplicationStage.InReview]: "In Review",
+  [ApplicationStage.InterviewScheduled]: "Interview Scheduled",
+};
 
 interface TableProps {
   stage: ApplicationStage;
   rows: readonly ReviewerApplicationView[];
-  adapter: RecruitmentAdapter;
+  adapter: Partial<Pick<RecruitmentAdapter, "transitionApplication">>;
   reviewerId: ReviewerId;
   onChanged: () => void;
 }
@@ -49,7 +54,7 @@ function StageControl({
   const actions = getReviewerStageActions(stage);
   const selectedLabel = pending ? "Saving…" : APPLICATION_STAGE_LABELS[stage];
   async function changeStage(next: ApplicationStage) {
-    if (!actions.includes(next) || pending) return;
+    if (!adapter.transitionApplication || !actions.includes(next) || pending) return;
     setPending(true);
     setError("");
     try {
@@ -97,22 +102,23 @@ function StageControl({
 }
 
 export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
-  const label = APPLICATION_STAGE_LABELS[stage];
+  const heading = stageHeadings[stage] ?? APPLICATION_STAGE_LABELS[stage];
   return (
-    <ReviewerTableGroup title={label} count={rows.length} itemName="applications">
+    <ReviewerTableGroup title={heading} count={rows.length} itemName="applications">
       <thead>
         <tr>
           <th scope="col">Applicant</th>
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
-          <th scope="col">Change status</th>
+          <th scope="col">{controls.adapter.transitionApplication ? "Change status" : "Status"}</th>
           <th scope="col">Review</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border bg-white">
         {rows.map((view) => {
           const { application, candidate, posting } = view;
-          const detailHref = `/applicants/${encodeURIComponent(application.id)}?reviewer=${encodeURIComponent(controls.reviewerId)}`;
+          const detailHref = `/applicants/${encodeURIComponent(view.reviewReference ?? application.id)}` +
+            (controls.adapter.transitionApplication ? `?reviewer=${encodeURIComponent(controls.reviewerId)}` : "");
           const submitted = new Date(application.submittedAt);
           return (
             <tr
@@ -147,7 +153,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                 </span>
               </td>
               <td>
-                <StageControl view={view} {...controls} />
+                {controls.adapter.transitionApplication ? <StageControl view={view} {...controls} /> : <StageBadge stage={stage} />}
               </td>
               <td className="reviewer-row-review text-center">
                 <ReviewerTableLink href={detailHref} label={`View application for ${candidate.name}`} />

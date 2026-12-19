@@ -1,5 +1,4 @@
 @import "@fontsource/instrument-sans/latin-600.css";
-@import "@fontsource/instrument-sans/latin-700.css";
 @reference "tailwindcss";
 
 .candidate-application :is(h2, h3) {
@@ -13,9 +12,8 @@
 
 .candidate-application .candidate-role-heading {
   font-size: clamp(2rem, 5vw, 4rem);
-  line-height: 1.2;
-  /* Keep descenders inside the area painted by the gradient. */
-  padding-block-end: 0.08em;
+  line-height: 1.16;
+  padding-block-end: 0.1em;
   background: linear-gradient(90deg, var(--foreground), var(--recruitment-action));
   background-clip: text;
   color: transparent;

@@ -1,10 +1,11 @@
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockReadCareersPage = jest.fn();
 const mockReadCareerListings = jest.fn();
 const mockIsWebRedesignEnabled = jest.fn();
 const mockRecruitment = jest.fn();
+const mockReadSiteSocialLinks = jest.fn();
 jest.mock('@/features/careers/lib/careers-page', () => ({
   readCareerListings: (...args: unknown[]) => mockReadCareerListings(...args),
   readCareersPage: () => mockReadCareersPage(),
@@ -19,6 +20,7 @@ jest.mock('@/features/careers/lib/careers-content', () => ({
 jest.mock('@/shared/lib/server', () => ({
   isWebRedesignEnabled: () => mockIsWebRedesignEnabled(),
   isRecruitmentPreviewEnabled: () => mockRecruitment(),
+  readSiteSocialLinks: () => mockReadSiteSocialLinks(),
 }));
 jest.mock('@/shared/ui/fluted-glass-background', () => ({
   FlutedGlassBackground: () => <div data-testid="careers-glass-backdrop" />,
@@ -32,6 +34,7 @@ describe('Careers Page', () => {
     mockRecruitment.mockResolvedValue(false);
     mockIsWebRedesignEnabled.mockClear();
     mockIsWebRedesignEnabled.mockResolvedValue(true);
+    mockReadSiteSocialLinks.mockResolvedValue([]);
     mockReadCareerListings.mockImplementation((listings: unknown[]) => ({
       open: listings,
       closed: [],
@@ -56,6 +59,22 @@ describe('Careers Page', () => {
     });
   });
 
+  it('links the membership note to the Discord entry in Site settings', async () => {
+    mockReadSiteSocialLinks.mockResolvedValueOnce([
+      { label: 'GitHub', url: 'https://github.com/UTMIST' },
+      { label: 'DISCORD', url: 'https://discord.com/invite/new-invite' },
+    ]);
+    const { getByRole } = render(await CareersPage());
+    expect(getByRole('link', { name: 'joining our Discord server' }))
+      .toHaveAttribute('href', 'https://discord.com/invite/new-invite');
+  });
+
+  it('keeps the membership note when Site settings has no Discord link', async () => {
+    const { getByText, queryByRole } = render(await CareersPage());
+    expect(getByText(/as a general member/)).toBeInTheDocument();
+    expect(queryByRole('link', { name: 'joining our Discord server' })).not.toBeInTheDocument();
+  });
+
   it('keeps unavailable listings separate from an empty catalog', async () => {
     mockReadCareerListings.mockResolvedValueOnce(null);
     const { getByRole, queryByRole } = render(await CareersPage());
@@ -66,8 +85,19 @@ describe('Careers Page', () => {
   it('uses the recruitment catalog with only MISTMatch enabled', async () => {
     mockRecruitment.mockResolvedValue(true);
     mockIsWebRedesignEnabled.mockResolvedValue(false);
-    render(await CareersPage());
+    const closesAt = '2027-01-15T12:00:00Z';
+    mockReadCareerListings.mockReturnValueOnce({
+      open: [
+        { id: 'lead', title: 'Team lead', department: 'Engineering', applicationUrl: '/apply/engineering/team-lead', closesAt },
+        { id: 'research', title: 'Study group', department: 'Academics', applicationUrl: '/apply/academics/study-group', closesAt },
+      ],
+      closed: [],
+    });
+    const { getByRole, container } = render(await CareersPage());
     expect(mockReadCareerListings).toHaveBeenLastCalledWith(expect.any(Array), true);
+    expect(getByRole('link', { name: 'Apply for Team lead' })).toHaveAttribute('href', '/apply/engineering/team-lead');
+    expect(getByRole('link', { name: 'Apply for Study group' })).toHaveAttribute('href', '/apply/academics/study-group');
+    expect(container.querySelectorAll(`time[datetime="${closesAt}"]`)).toHaveLength(2);
   });
 
   it('links each position to its application URL', async () => {
@@ -93,6 +123,7 @@ describe('Careers Page', () => {
 
     const { queryByTestId, container } = render(await CareersPage());
     expect(queryByTestId('careers-glass-backdrop')).not.toBeInTheDocument();
+    expect(container.querySelector('#open-positions')).toHaveAccessibleName('Open Positions');
     expect(container.querySelector('article a[target="_blank"]')).toBeInTheDocument();
     expect(mockReadCareersPage).not.toHaveBeenCalled();
   });
@@ -117,7 +148,8 @@ describe('Careers Page', () => {
     expect(unlinked?.querySelector('a')).toBeNull();
   });
 
-  it('separates academic opportunities from other openings without repeating any listing', async () => {
+  it('lists academic roles with other openings and applies and clears filters', async () => {
+    const user = userEvent.setup();
     mockReadCareersPage.mockResolvedValueOnce({
       introduction: { heading: 'Careers', description: 'Join UTMIST' },
       careerListings: [
@@ -125,12 +157,51 @@ describe('Careers Page', () => {
         { id: 2, title: 'Team lead', department: 'Engineering', applicationUrl: 'https://apply.example.com/lead' },
       ],
     });
-    const { container } = render(await CareersPage());
-    const links = container.querySelectorAll('a[href^="https://apply.example.com/"]');
-    expect(links).toHaveLength(2);
-    expect(links[0]).toHaveAttribute('href', 'https://apply.example.com/lead');
-    expect(links[1]).toHaveAttribute('href', 'https://apply.example.com/study');
-    expect(links[0].closest('section')).not.toBe(links[1].closest('section'));
+    const { getByRole, queryByRole } = render(await CareersPage());
+    const positions = within(getByRole('region', { name: 'Open Positions' }));
+    expect(queryByRole('heading', { name: 'Academic Opportunities' })).not.toBeInTheDocument();
+    expect(positions.getAllByRole('link', { name: /^Apply for/ })).toHaveLength(2);
+
+    await user.selectOptions(positions.getByRole('combobox', { name: 'Department' }), 'Academics');
+    const title = positions.getByRole('combobox', { name: 'Position' });
+    expect(within(title).queryByRole('option', { name: 'Team lead' })).not.toBeInTheDocument();
+    await user.selectOptions(title, 'Study group');
+    expect(positions.getAllByRole('link', { name: /^Apply for/ })).toHaveLength(2);
+    await user.click(positions.getByRole('button', { name: 'Apply filters' }));
+    expect(positions.getByRole('link', { name: /Study group/ })).toBeInTheDocument();
+    expect(positions.queryByRole('link', { name: /Team lead/ })).not.toBeInTheDocument();
+
+    await user.click(positions.getByRole('button', { name: 'Clear all' }));
+    expect(positions.getAllByRole('link', { name: /^Apply for/ })).toHaveLength(2);
+    expect(title).toHaveValue('');
+
+    await user.selectOptions(title, 'Team lead');
+    await user.click(positions.getByRole('button', { name: 'Apply filters' }));
+    expect(positions.getByRole('link', { name: /Team lead/ })).toBeInTheDocument();
+    expect(positions.queryByRole('link', { name: /Study group/ })).not.toBeInTheDocument();
+  });
+
+  it('sorts by deadline or title and keeps undated positions after dated ones', async () => {
+    const user = userEvent.setup();
+    mockReadCareerListings.mockReturnValueOnce({
+      open: [
+        { id: 1, title: 'Team lead', department: 'Engineering', applicationUrl: 'https://apply.example.com/lead', closesAt: '2027-02-15T12:00:00Z' },
+        { id: 2, title: 'Study group', department: 'Academics', applicationUrl: 'https://apply.example.com/study', closesAt: '2027-01-15T12:00:00Z' },
+        { id: 3, title: 'Analyst', department: 'Engineering', applicationUrl: 'https://apply.example.com/analyst' },
+      ],
+      closed: [],
+    });
+    const { getByRole } = render(await CareersPage());
+    const positions = within(getByRole('region', { name: 'Open Positions' }));
+    const sort = positions.getByRole('combobox', { name: 'Sort positions' });
+    const titles = () => positions.getAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
+
+    await user.selectOptions(sort, within(sort).getByRole('option', { name: 'Due date (ascending)' }));
+    expect(titles()).toEqual(['Study group', 'Team lead', 'Analyst']);
+    await user.selectOptions(sort, within(sort).getByRole('option', { name: 'Due date (descending)' }));
+    expect(titles()).toEqual(['Team lead', 'Study group', 'Analyst']);
+    await user.selectOptions(sort, 'alphabetical');
+    expect(titles()).toEqual(['Analyst', 'Study group', 'Team lead']);
   });
 
   it('starts published FAQs collapsed and puts them in the same disclosure group', async () => {

@@ -22,7 +22,9 @@ import { Navbar } from "@/shared/ui/client";
 The redesigned navbar overlays any [PublicSiteHero](PublicSiteHero.md) and
 keeps that placement while the Home or Sponsors hero is loading. The frontend
 root provides the same positioning reference on both pages. A page without a
-hero keeps an in-flow dark header. Equal outer grid columns keep desktop links centered between
+hero uses an in-flow header with the [fluted-glass backdrop](FlutedGlassBackground.md)
+cropped to the navbar height. The navbar stays still when the browser requests
+reduced motion. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`
@@ -38,9 +40,9 @@ navigation and palette.
 The redesigned navbar keeps the full 44px target while insetting the hover
 fill by 5px at the top and bottom. An open submenu keeps its trigger highlighted
 and its chevron pointed up. Keyboard focus has a separate inset outline.
-A dot marks the link whose destination matches the current pathname, including
-links inside open submenus. That link uses `aria-current="page"`. The About
-fragment does not mark the homepage as current.
+Bold text marks the link whose destination matches the current pathname,
+including links inside open submenus. That link uses `aria-current="page"`.
+About links to `/` and appears bold on the homepage.
 
 Events and its chevron are one link to `/events`. Hover, keyboard focus, or
 ArrowDown reveals EigenAI. On touch, the first tap reveals the submenu and the

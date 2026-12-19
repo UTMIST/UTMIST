@@ -32,7 +32,7 @@ export function AcademicSessionCard({ session }: { session: AcademicSession }) {
   });
 
   return (
-    <article aria-labelledby={`${session.id}-title`} className="academic-session overflow-hidden rounded-[10px] border border-black/40 bg-white motion-safe:transition-transform motion-safe:hover:-translate-y-1" data-track={session.track}>
+    <article aria-labelledby={`${session.id}-title`} className="academic-session overflow-hidden rounded-[10px] border border-black/40 bg-white motion-safe:transition-transform motion-safe:hover:-translate-y-1" data-track={session.track} data-home-reveal>
       <div className="academic-session-heading relative px-4 pb-3 pt-10 text-white">
         <div className="absolute top-3 right-3">
           <span className="rounded-full border border-white/60 px-3 py-0.5 text-xs">{session.track}</span>

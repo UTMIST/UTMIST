@@ -17,7 +17,7 @@ export default function CommunityPhotos() {
   const [paused, setPaused] = useState(false);
 
   return (
-    <div role="group" aria-label="UTMIST community photos" className="relative overflow-hidden py-4 sm:py-6">
+    <div role="group" aria-label="UTMIST community photos" data-home-reveal className="relative overflow-hidden py-4 sm:py-6">
       <div className="careers-reel" data-paused={paused}>
         {/* A second, decorative copy keeps the loop seamless across viewport sizes. */}
         {[false, true].map((duplicate) => (

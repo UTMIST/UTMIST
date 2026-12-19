@@ -58,6 +58,7 @@
     "keen-slider": "^6.8.6",
     "next": "^16.5.1",
     "payload": "^3.89.0",
+    "pdf-lib": "1.17.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-chartjs-2": "^5.3.1",

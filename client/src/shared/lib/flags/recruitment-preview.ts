@@ -2,7 +2,6 @@ import "server-only";
 
 import { cache } from "react";
 import { evaluateFlag } from "./server";
-import { isWebRedesignEnabled } from "./web-redesign";
 
 function isPreviewEnvironment() {
   const environment = process.env.VERCEL_ENV;
@@ -14,7 +13,3 @@ function isPreviewEnvironment() {
 export const isRecruitmentPreviewEnabled = cache(async () =>
   isPreviewEnvironment() && evaluateFlag("MISTMatch"),
 );
-
-export async function isRecruitmentDemoEnabled() {
-  return isPreviewEnvironment() && isWebRedesignEnabled();
-}

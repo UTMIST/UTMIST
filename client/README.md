@@ -71,7 +71,7 @@ The [frontend API](src/app/(frontend)/api/) runs in the same Next.js process.
 | `POST /api/apply` | [Validate application fields](src/features/recruitment/api/apply.ts). A successful response does not persist the submission. |
 | `/api/recruitment/profile`, `/api/recruitment/postings`, `/api/recruitment/positions` | [Candidate profiles, public jobs and department-scoped staff operations](../docs/client/recruitment/Contracts.md#candidate-profiles-and-live-postings) |
 | `GET /api/applications` | [Filter and paginate sample records](src/features/recruitment/api/applications.ts) for reviewers within their departments |
-| `POST /api/drive_upload` | [Upload a signed-in user's résumé to Google Drive](src/features/recruitment/api/drive-upload.ts) |
+| `POST /api/drive_upload` | [Upload a signed-in user's resume to Google Drive](src/features/recruitment/api/drive-upload.ts) |
 | `GET /api/umami/overview` | [Analytics for the admin dashboard](../docs/client/pages/Admin.md) |
 
 The [candidate flow](../docs/client/recruitment/CandidateApplication.md) and

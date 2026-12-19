@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { AcademicsContent } from "@/shared/lib";
 import { ContentContainer, Disclosure, PillLink, PublicSiteHero, Section } from "@/shared/ui";
+import { PageScrollEffects } from "@/shared/ui/client";
 import { AcademicSessionCard } from "@/features/public-site/components/academic-session-card";
 import { academicsArchivePath } from "@/features/public-site/data/academics";
 import "@/styles/academics.css";
@@ -12,7 +13,7 @@ function Divider() {
 
 export default function AcademicsRedesign({ content }: { content: AcademicsContent }) {
   return (
-    <main className="academics-page ui-surface bg-white font-eigen-body text-black [overflow-wrap:anywhere]" data-academics="redesign">
+    <PageScrollEffects className="academics-page ui-surface bg-white font-eigen-body text-black [overflow-wrap:anywhere]" data-academics="redesign">
       <PublicSiteHero headingId="academics-title" theme="f2f"
         eyebrow={content.hero.eyebrow}
         title={<>{content.hero.title}<br className="hidden sm:block" /> {content.hero.titleContinuation}</>}
@@ -25,14 +26,14 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       <section id="program" aria-labelledby="program-heading" className="scroll-mt-8 py-24 lg:pb-18 lg:pt-28">
         <ContentContainer className="max-w-[1100px]">
           <div className="grid items-center gap-16 md:grid-cols-2 md:gap-14">
-            <div className="relative">
+            <div data-home-reveal className="relative">
               <h2 id="program-heading" className="mb-7 text-[32px] font-medium leading-tight tracking-tight">{content.introduction.heading}</h2>
               <div className="max-w-[459px] space-y-6 text-lg leading-[1.25] lg:text-xl">
                 <p>{content.introduction.description}</p>
                 <p><strong>Foundations Track:</strong> {content.introduction.foundationsDescription}<br /><strong>Frontiers Track:</strong> {content.introduction.frontiersDescription}</p>
               </div>
             </div>
-            <div className="academic-collage relative mx-auto w-full max-w-[459px] pt-24 pb-10">
+            <div data-home-reveal className="academic-collage relative mx-auto w-full max-w-[459px] pt-24 pb-10">
               <div aria-hidden="true" className="academic-square absolute top-0 right-[30%] bg-[var(--academic-mint)]" />
               <div className="relative aspect-[459/270] overflow-hidden rounded-[20px]">
                 <Image src={content.introduction.image} alt={content.introduction.imageAlt} fill sizes="(max-width: 767px) 90vw, 459px" className="object-cover object-[50%_82%]" />
@@ -56,7 +57,7 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       <section aria-labelledby="workshops-heading" className="pt-20 lg:pt-24">
         <ContentContainer className="max-w-[1100px]">
           <div className="grid items-start gap-10 pb-20 md:grid-cols-[300px_1fr] md:gap-12 xl:gap-[175px]">
-            <div className="md:col-start-2 md:row-start-1">
+            <div data-home-reveal className="md:col-start-2 md:row-start-1">
               <h2 id="workshops-heading" className="mb-7 text-[32px] font-medium leading-tight tracking-tight">{content.workshops.heading}</h2>
               <p className="text-lg leading-[1.25] whitespace-pre-line lg:text-xl">{content.workshops.description}</p>
               {content.workshops.notice && <p className="mt-5 text-sm leading-relaxed text-[var(--academic-deep)]" role="note">{content.workshops.notice} <Link href={academicsArchivePath} className="underline underline-offset-4">Visit the 2025 archive for published materials.</Link></p>}
@@ -76,9 +77,11 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
             <section key={topic.id} aria-labelledby={`${topic.id}-heading`} className="academic-topic py-7" data-level={Math.min(index, 4)}>
               <ContentContainer className="relative max-w-[1040px]">
                 <div className="academic-topic-marker academic-square absolute top-0 hidden md:block" aria-hidden="true" />
-                <p className="mb-1 text-base leading-tight lg:text-xl">{topic.label}</p>
-                <h3 id={`${topic.id}-heading`} className="mb-5 text-[30px] font-medium leading-tight tracking-[-0.04em] lg:text-[33px]">{topic.title}</h3>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div data-home-reveal>
+                  <p className="mb-1 text-base leading-tight lg:text-xl">{topic.label}</p>
+                  <h3 id={`${topic.id}-heading`} className="mb-5 text-[30px] font-medium leading-tight tracking-[-0.04em] lg:text-[33px]">{topic.title}</h3>
+                </div>
+                <div data-home-stagger="row" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {topic.sessions.map((session) => <AcademicSessionCard key={session.id} session={session} />)}
                 </div>
               </ContentContainer>
@@ -88,10 +91,11 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       </section>
 
       <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-faq-heading" className="py-24 lg:py-32">
-        <h2 id="academics-faq-heading" className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
+        <h2 id="academics-faq-heading" data-home-reveal className="mb-10 text-[32px] font-medium tracking-tight">{content.faqHeading}</h2>
         <div className="space-y-4">
           {content.faqs.map((faq) => <Disclosure
             key={faq.id}
+            data-home-reveal
             id={`faq-${faq.id}`}
             label={faq.question}
             className="academic-faq rounded-[10px] border border-black/40"
@@ -109,10 +113,10 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
       <Divider />
 
       <Section contentClassName="max-w-[1100px]" aria-labelledby="academics-team-heading" className="pt-20 pb-28 lg:pt-24 lg:pb-36">
-        <h2 id="academics-team-heading" className="mb-4 text-[32px] font-medium tracking-tight">{content.teamHeading}</h2>
-        {content.teamNotice && <p className="mb-12 text-sm text-[var(--academic-deep)]">{content.teamNotice}</p>}
-        <ul className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 lg:grid-cols-4">
-          {content.team.map((person) => <li key={person.id} className="relative rounded-[10px] border border-black/40 bg-white">
+        <h2 id="academics-team-heading" data-home-reveal className="mb-4 text-[32px] font-medium tracking-tight">{content.teamHeading}</h2>
+        {content.teamNotice && <p data-home-reveal className="mb-12 text-sm text-[var(--academic-deep)]">{content.teamNotice}</p>}
+        <ul data-home-stagger="row" className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 lg:grid-cols-4">
+          {content.team.map((person) => <li key={person.id} data-home-reveal className="relative rounded-[10px] border border-black/40 bg-white">
             <div className="academic-person-photo relative h-[171px] rounded-t-[9px]">
               <Image src={person.image ?? "/academics-redesign/team-placeholder.png"} alt="" width={179} height={196} sizes="179px" className={`absolute bottom-0 left-1/2 w-[179px] max-w-full -translate-x-1/2 ${person.image ? "h-[196px] object-cover object-top" : "h-auto"}`} />
               {person.isDirector && <span className="absolute right-2 top-2 flex size-10 items-center justify-center rounded border border-black/40 bg-[var(--academic-mint)]/80" aria-hidden="true">
@@ -126,6 +130,6 @@ export default function AcademicsRedesign({ content }: { content: AcademicsConte
           </li>)}
         </ul>
       </Section>
-    </main>
+    </PageScrollEffects>
   );
 }

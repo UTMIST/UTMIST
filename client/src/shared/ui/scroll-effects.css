@@ -1,4 +1,4 @@
-/* Entrance motion uses translate so it composes with existing hover transforms. */
+/* Entrance motion uses translate so it can compose with transform. */
 @media (prefers-reduced-motion: no-preference) {
   [data-page-scroll-effects] { --home-reveal-distance: var(--home-reveal-mobile-distance); }
   [data-page-scroll-effects] [data-home-reveal-state="waiting"] {

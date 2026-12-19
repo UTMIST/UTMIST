@@ -1,35 +1,62 @@
 # Candidate profile and application UI
 
-The [apply route](../../../client/src/features/recruitment/pages/apply.tsx)
-selects the candidate experience on the server. Production always uses
-`LegacyApplicationForm`. Its [submission handler](../../../client/src/features/recruitment/api/apply.ts)
-validates fields and returns a response without saving an application.
-
-In development and on Preview deployments, the
-[recruitment preview](../flags.md#recruitment-preview) has three modes.
-
-| Web-Redesign | MISTMatch | `/apply` |
-| --- | --- | --- |
-| Off | Off | Legacy form |
-| On | Off | In-memory Video Editor demo |
-| Either | On | Open postings and the signed-in member’s profile from Supabase |
+The bare `/apply` path redirects to `/careers#open-positions` in every
+environment. Careers is the entry point for applications. The
+[recruitment preview](../flags.md#recruitment-preview) enables individual role
+pages in development and on protected Preview deployments.
 
 ## Database preview
 
+Browse open positions on `/careers#open-positions`. Each posting links to
+`/apply/<department>/<job-name>`, where
 [CandidatePortal](../../../client/src/features/recruitment/components/candidate/CandidatePortal.tsx)
-loads `GET /api/recruitment/postings`. On `/apply`, pick an open role to visit
-`/apply/<uuid>`. A link from Careers selects the same role. The page
+loads that one role with `GET /api/recruitment/postings?posting=<path>`.
+Duplicate paths gain a numeric suffix such as `-2`. A published path stays
+stable after title changes and closing. Older UUID links redirect to the
+published path. The page
 shows the department, deadline in Toronto time, summary and description.
-If the posting is missing or closes while the page is open, the page offers
-the remaining roles or a link to Careers. Failed requests have a retry action.
+If the posting is missing or closes while the page is open, **All open roles**
+links back to Careers. Failed requests have a retry action.
 The database preview never substitutes sample data.
 
-Anyone can open the posting’s validated HTTPS `applicationUrl` in a new tab.
-The external form handles application questions and submission. The website
-only saves profile edits and shows no submission confirmation or history.
+For an external posting, **Apply externally** opens the validated HTTPS link
+in a new tab. The posting page omits the candidate profile and submission
+forms. For a UTMIST posting, sign in, complete and save the profile once,
+then answer the role’s questions in
+[SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
+Attach a PDF up to 2 MiB if the posting requires a resume or you want to include one,
+then select **Submit application**. Any
+unsaved profile changes disable submission. The confirmation shows the
+submission date. Signed-in applicants can reopen the job link
+for their confirmation after the role closes or switches to an external form.
+
+When email delivery is configured, applicants receive a copy of the saved profile
+and answers at their matching verified account email. The message states whether
+a PDF was attached. The PDF stays in the application.
+
+Edit the [confirmation email template](../../../client/src/features/recruitment/email/application-confirmation.md)
+to change the subject or copy. Keep the first line as `Subject: …`, followed by a
+blank line. The `{{…}}` placeholders fill in submitted values. Use Markdown
+`**bold**` for bold text in the HTML email. The HTML version also renders HTTPS
+Markdown links and preserves line breaks. A plain-text copy accompanies it.
+The `![UTMIST](cid:utmist-logo)` line places the embedded UTMIST logo in the HTML signature.
+
+The candidate profile saves first and last names separately. For older profiles,
+the first word of the account name fills the first name field and the rest fills
+the last name field. Applicants can correct either field before saving. Applicants
+who use one name can leave the last name blank on the standard form.
+
+The submission includes the combined name, account email, optional phone, year, school,
+field of study and expected graduation year as displayed on the form.
+Only the file selected on this application is attached. Profile edits and
+later uploads leave previous submissions unchanged. An interrupted request
+keeps answers and the file in the current tab for retry. A changed posting
+or saved profile requires refreshing and reviewing the current values.
+See [Contracts](Contracts.md#applications-and-attachments) for persistence
+and download access.
 
 [CandidateProfileEditor](../../../client/src/features/recruitment/components/candidate/CandidateProfileEditor.tsx)
-loads `GET /api/recruitment/profile` independently of the posting list. Signed-out
+loads `GET /api/recruitment/profile` after an open UTMIST posting is found. Signed-out
 visitors can sign in at `/auth`. Signed-in candidates use the shared
 `CandidateProfileSection` to edit their name, phone, year, school, field of study
 and expected graduation year. Email is read-only. Saving requires a name, year,
@@ -49,7 +76,8 @@ draft available for retry.
 
 ## Fixture preview
 
-`CandidateApplicationFlow` accepts optional `adapter`, `candidateId`, and
+`CandidateApplicationFlow` provides an isolated fixture for component tests
+and accepts optional `adapter`, `candidateId`, and
 `initialPostingId` props. The default demo uses the Video Editor posting from
 the recruitment catalog and an isolated in-memory candidate session. Changes
 last for the lifetime of the adapter. Use synthetic data only.
@@ -83,7 +111,7 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
 ## Video Editor sample
 
 - `candidate/video-editor-fixture.ts` adds the Content posting and questions
-  to the catalog shared by the candidate and reviewer previews.
+  to the demo catalog shared by the candidate and reviewer tests.
   `VideoEditorDescription.tsx` renders the department introduction,
   responsibilities, and qualifications.
 - `CandidateProfileSection.tsx` combines the sample's first and last names
@@ -97,4 +125,4 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
   Candidates may select up to three interests and enter up to 200 words
   for the motivation essay.
 - The file picker checks a local PDF, DOC or DOCX file up to 10 MB. Neither
-  the file nor its name is submitted. Live résumé storage belongs to #298.
+  the file nor its name is submitted. Live resume storage belongs to #298.

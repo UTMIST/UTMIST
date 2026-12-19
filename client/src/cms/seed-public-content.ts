@@ -1,5 +1,6 @@
 import { academicsContent } from "../shared/lib/content/academics-fixture.ts";
 import { defaultHomeSponsorAssetsBySource } from "../shared/lib/content/page-assets.ts";
+import { defaultSocialLinks } from "../shared/lib/content/site-social-links.ts";
 
 import {
   featuredEventSeedData,
@@ -399,12 +400,7 @@ export async function seedPublicContent(payload: SeedPayload): Promise<SeedResul
           { label: "Home", href: "/" },
           ...pageSeedData.map((page) => ({ label: page.title, href: `/${page.slug}` })),
         ],
-        socialLinks: [
-          { label: "LinkedIn", url: "https://www.linkedin.com/company/utmist/" },
-          { label: "Instagram", url: "https://www.instagram.com/uoft_utmist/" },
-          { label: "YouTube", url: "https://www.youtube.com/@UTMIST" },
-          { label: "GitHub", url: "https://github.com/UTMIST" },
-        ],
+        socialLinks: defaultSocialLinks,
         footerText: "University of Toronto Machine Intelligence Student Team",
       }),
     });

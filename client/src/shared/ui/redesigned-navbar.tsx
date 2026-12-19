@@ -10,6 +10,7 @@ import { useUser } from "@/shared/lib/client";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { ContentContainer } from "./content-container";
+import { FlutedGlassBackground } from "./fluted-glass-background";
 import "./redesigned-navbar.css";
 
 type NavigationItem = { label: string } & (
@@ -18,7 +19,7 @@ type NavigationItem = { label: string } & (
 );
 
 const links: NavigationItem[] = [
-  { href: "/#about-us", label: "About" },
+  { href: "/", label: "About" },
   { href: "/projects", label: "Projects" },
   { href: "/events", label: "Events", children: [
     { href: "/eigenai", label: "EigenAI" },
@@ -77,6 +78,13 @@ export default function RedesignedNavbar() {
   return (
     <header data-ui-tone="dark" data-hero-overlay={overlaysHero ? "" : undefined}
       className="ui-surface redesigned-navbar relative isolate z-30 bg-[var(--nav-ink)] font-eigen-body text-white">
+      {!overlaysHero && (
+        <FlutedGlassBackground
+          geometryScale="viewport"
+          className="navbar-glass-backdrop"
+          alwaysRespectReducedMotion
+        />
+      )}
       {/* One grid positions all three desktop items; equal side columns keep the pill centered. */}
       <ContentContainer asChild>
         <nav ref={navigation} aria-label="Main navigation" className="relative flex items-center justify-between gap-6 py-5 md:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:py-7"

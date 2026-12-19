@@ -293,7 +293,7 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
         screen.getByLabelText("Change status for Casey Candidate"),
       ).toHaveValue(ApplicationStage.InReview),
     );
-    const table = screen.getByRole("table", { name: "In review applications" });
+    const table = screen.getByRole("table", { name: "In Review applications" });
     const firstRow = () => within(table).getAllByRole("row")[1];
     expect(firstRow()).toHaveTextContent("Casey Candidate");
     fireEvent.change(screen.getByLabelText("Sort by submission date"), {

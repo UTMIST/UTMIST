@@ -1,11 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { Input, NativeSelect, PillButton, Textarea } from "@/shared/ui";
 import {
   PostingStatus,
+  recruitmentId,
+  type ApplicationQuestion,
   type DepartmentId,
   type DepartmentSummary,
   type Posting,
@@ -20,9 +23,16 @@ import {
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
-
-const groups = ["Open", "Scheduled to close", "Scheduled to open", "Closed"] as const;
-type PositionGroup = (typeof groups)[number];
+const openGroups = ["Open", "Scheduled to close", "Scheduled to open"] as const;
+const positionTabs = ["Open", "Closed"] as const;
+type PositionTab = (typeof positionTabs)[number];
+type PositionGroup = (typeof openGroups)[number] | "Closed";
+const groupHeadings: Record<PositionGroup, string> = {
+  Open: "Open",
+  "Scheduled to close": "Scheduled to Close",
+  "Scheduled to open": "Scheduled to Open",
+  Closed: "Closed",
+};
 const day = 24 * 60 * 60 * 1000;
 const emptyFilters = {
   department: "",
@@ -36,9 +46,10 @@ const positionField = "block min-w-0 border-[var(--recruitment-border)] bg-white
 const positionInput = positionField + " h-11 rounded-full";
 const positionLabel = "grid min-w-0 gap-2 text-sm font-medium";
 
-type Position = Pick<Posting, "id" | "title" | "department" | "opensAt" | "closesAt" | "status">;
-type Changes = { status: PostingStatus.Open | PostingStatus.Closed } | { closesAt: string; status?: PostingStatus.Closed };
-export type PositionRow = { posting: Position; applicantCount: number | null };
+type Position = Pick<Posting, "id" | "title" | "department" | "opensAt" | "closesAt" | "status" | "applicationPath">;
+type PostingDetails = Pick<Posting, "summary" | "description" | "applicationUrl" | "questions" | "resumeRequired"> & { questionsLocked: boolean };
+type Changes = Partial<Pick<Posting, "title" | "summary" | "description" | "questions" | "closesAt" | "status" | "resumeRequired">> & { applicationUrl?: string };
+export type PositionRow = { posting: Position; applicantCount: number | null; details?: PostingDetails };
 
 function positionGroup(posting: Position, now: number): PositionGroup {
   const closesAt = Date.parse(posting.closesAt);
@@ -55,16 +66,28 @@ function closeTimestamp(date: string) {
   return date + "T23:59:59.999Z";
 }
 
+function readQuestions(fields: FormData): ApplicationQuestion[] {
+  const prompts = fields.getAll("prompt");
+  return fields.getAll("questionId").map((id, index) => ({
+    id: recruitmentId("question", String(id)),
+    prompt: String(prompts[index]).trim(),
+    required: fields.has("required-" + index),
+  }));
+}
+
 interface CreatePosition {
   departmentId: DepartmentId;
   title: string;
   summary: string;
   description: string;
-  applicationUrl: string;
+  applicationUrl: string | null;
+  resumeRequired?: boolean;
+  questions?: { id: string; prompt: string; required: boolean }[];
   closesAt: string;
 }
 
 interface WorkspaceProps {
+  loading?: boolean;
   now: number;
   departments: readonly DepartmentSummary[];
   positions: readonly PositionRow[];
@@ -74,34 +97,46 @@ interface WorkspaceProps {
 }
 
 export function PositionsWorkspace({
-  now, departments, positions, editableDepartmentIds, onCreate, onChange,
+  loading = false, now, departments, positions, editableDepartmentIds, onCreate, onChange,
 }: WorkspaceProps) {
   const minimumDate = new Date(now).toISOString().slice(0, 10);
   const groupFor = (row: PositionRow) => positionGroup(row.posting, now);
+  const tabsId = useId();
+  const tabList = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<PositionTab>("Open");
+  const [statusNotice, setStatusNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
   const [closingFirst, setClosingFirst] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
+  const [editBaseline, setEditBaseline] = useState<{ posting: Position; details: PostingDetails }>();
   const [error, setError] = useState("");
-  const [lastToggle, setLastToggle] = useState<{ id: PostingId; wasOpen: boolean }>();
   const reduceMotion = useReducedMotion();
-  const focusTarget = useRef<PostingId | null>(null);
-  const switches = useRef(new Map<PostingId, HTMLButtonElement>());
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const editTitle = useRef<HTMLInputElement>(null);
   const editableDepartments = departments.filter(({ id }) => editableDepartmentIds.includes(id));
   const canCreate = editableDepartments.length > 0;
+  const editingId = editBaseline?.posting.id;
+  const editing = positions.find(({ posting }) => posting.id === editingId);
+  const editDetails = editing?.details;
 
   const filtered = positions.filter(({ posting, applicantCount }) =>
     (!filters.department || posting.department.id === filters.department) &&
     (!filters.position || posting.id === filters.position) &&
-    (!filters.groups.length || filters.groups.includes(groupFor({ posting, applicantCount }))) &&
+    (!filters.groups.length || groupFor({ posting, applicantCount }) === "Closed" ||
+      filters.groups.includes(groupFor({ posting, applicantCount }))) &&
     (!filters.applicants.length || (applicantCount !== null && filters.applicants.includes(applicantCount > 0))) &&
     (!filters.window || (Date.parse(posting.closesAt) > now && Date.parse(posting.closesAt) - now <= Number(filters.window) * day)),
   ).sort((left, right) => {
     const difference = Date.parse(left.posting.closesAt) - Date.parse(right.posting.closesAt);
     return closingFirst ? difference : -difference;
   });
-  const scheduled = filtered.filter((position) => groupFor(position) === "Scheduled to close").length;
+  const rowsByGroup = Object.groupBy(filtered, groupFor);
+  const closedCount = rowsByGroup.Closed?.length ?? 0;
+  const tabCounts = { Open: filtered.length - closedCount, Closed: closedCount };
+  const visibleGroups = activeTab === "Open" ? openGroups : ["Closed"] as const;
+  const scheduled = rowsByGroup["Scheduled to close"]?.length ?? 0;
   const total = filtered.reduce((count, position) => count + (position.applicantCount ?? 0), 0);
 
   function clearFilters() {
@@ -132,16 +167,44 @@ export function PositionsWorkspace({
   }
 
   useLayoutEffect(() => {
-    if (focusTarget.current === null) return;
-    switches.current.get(focusTarget.current)?.focus({ preventScroll: true });
-    focusTarget.current = null;
-  }, [positions, saving]);
+    if (editingId) {
+      editTitle.current?.focus();
+    } else {
+      editTrigger.current?.focus();
+      editTrigger.current = null;
+    }
+  }, [editingId]);
 
-  function togglePosting(posting: Position, open: boolean, control: HTMLButtonElement) {
-    const status = open ? PostingStatus.Closed : PostingStatus.Open;
+  function selectTab(tab: PositionTab) {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    setStatusNotice("");
+    editTrigger.current = null;
+    setEditBaseline(undefined);
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: PositionTab) {
+    const otherTab = tab === "Open" ? "Closed" : "Open";
+    const next = event.key === "Home" ? "Open" : event.key === "End" ? "Closed"
+      : event.key === "ArrowLeft" || event.key === "ArrowRight" ? otherTab : undefined;
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next);
+    tabList.current?.querySelector<HTMLButtonElement>(`[data-position-tab="${next}"]`)?.focus();
+  }
+
+  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLButtonElement) {
+    const status = destination === "Open" ? PostingStatus.Open : PostingStatus.Closed;
+    setStatusNotice("");
     void updatePositions(posting.department.id, () => onChange(posting.id, { status }), () => {
-      setLastToggle({ id: posting.id, wasOpen: open });
-      if (document.activeElement === control) focusTarget.current = posting.id;
+      if (editingId === posting.id) {
+        editTrigger.current = null;
+        setEditBaseline(undefined);
+      }
+      setStatusNotice(`${posting.title} moved to ${destination}.`);
+      if (document.activeElement === control || document.activeElement === document.body) {
+        tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      }
     });
   }
 
@@ -155,31 +218,73 @@ export function PositionsWorkspace({
       title: String(fields.get("title")),
       description: String(fields.get("description")),
       summary: String(fields.get("summary")),
-      applicationUrl: String(fields.get("applicationUrl")),
+      ...(fields.has("external") ? { applicationUrl: String(fields.get("applicationUrl")) } : {
+        applicationUrl: null,
+        resumeRequired: fields.get("resumeRequired") === "required",
+        questions: readQuestions(fields),
+      }),
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
     }), () => {
       setShowCreate(false);
+      setActiveTab("Open");
+      setStatusNotice("");
       clearFilters();
     });
+  }
+
+  function closeEditor() {
+    setEditBaseline(undefined);
+    setError("");
+  }
+
+  function editPosition(event: FormEvent<HTMLFormElement>, posting: Position, details: PostingDetails) {
+    event.preventDefault();
+    if (!editBaseline) return;
+    const fields = new FormData(event.currentTarget);
+    const patch: Changes = {};
+    for (const field of ["title", "summary", "description", "applicationUrl"] as const) {
+      const value = fields.get(field);
+      const saved = field === "title" ? editBaseline.posting.title : editBaseline.details[field];
+      if (typeof value === "string" && value.trim() !== saved?.trim()) patch[field] = value.trim();
+    }
+    const resumeRequirement = fields.get("resumeRequired");
+    if (resumeRequirement !== null) {
+      const resumeRequired = resumeRequirement === "required";
+      if (resumeRequired !== Boolean(editBaseline.details.resumeRequired)) patch.resumeRequired = resumeRequired;
+    }
+    if (details.applicationUrl === null && !details.questionsLocked) {
+      const questions = readQuestions(fields);
+      const savedQuestions = editBaseline.details.questions;
+      if (questions.length !== savedQuestions.length || questions.some((question, index) => {
+        const saved = savedQuestions[index];
+        return question.id !== saved.id || question.prompt !== saved.prompt.trim() || question.required !== saved.required;
+      })) patch.questions = questions;
+    }
+    if (!Object.keys(patch).length) {
+      closeEditor();
+      return;
+    }
+    void updatePositions(posting.department.id, () => onChange(posting.id, patch), closeEditor);
   }
 
   return (
     <ReviewerWorkspace
       current="positions"
-      title="Job openings"
+      title="Job Openings"
       summaryLabel="Position summary"
       metrics={[
         { label: "Total applicants", value: filtered.some((row) => row.applicantCount === null) ? "—" : total },
         { label: "Open positions", value: filtered.filter((position) => ["Open", "Scheduled to close"].includes(groupFor(position))).length },
         { label: "Scheduled to close", value: scheduled },
-      ]}
+      ].map(({ label, value }) => ({ label, value: loading ? "—" : value }))}
       sidebar={
         <ReviewerFilters
+          disabled={loading}
           onApply={() => setFilters(draft)}
           onReset={clearFilters}
         >
           <div className={borderedGroup}>
-            <h3>Department and position</h3>
+            <h3>Department and Position</h3>
             <label className="block font-medium">
               Department
               <NativeSelect containerClassName="mt-1 block" className={control} value={draft.department}
@@ -198,16 +303,18 @@ export function PositionsWorkspace({
               </NativeSelect>
             </label>
           </div>
-          <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
-            <h3 id="position-status-filter">Application status</h3>
-            {groups.map((group) => (
-              <label key={group} className="flex items-center gap-2.5 leading-[22px]">
-                <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
-                  onChange={() => setDraft({ ...draft, groups: toggle(draft.groups, group) })} />
-                {group}
-              </label>
-            ))}
-          </div>
+          {activeTab === "Open" && (
+            <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
+              <h3 id="position-status-filter">Open Position Status</h3>
+              {openGroups.map((group) => (
+                <label key={group} className="flex items-center gap-2.5 leading-[22px]">
+                  <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
+                    onChange={() => setDraft({ ...draft, groups: toggle(draft.groups, group) })} />
+                  {group}
+                </label>
+              ))}
+            </div>
+          )}
           <div role="group" aria-labelledby="position-applicant-filter" className={borderedGroup}>
             <h3 id="position-applicant-filter">Applicants</h3>
             {[true, false].map((hasApplicants) => (
@@ -219,7 +326,7 @@ export function PositionsWorkspace({
             ))}
           </div>
           <label className={"block font-medium " + borderedGroup}>
-            Closes within
+            Due within
             <NativeSelect containerClassName="mt-1 block" className={control} value={draft.window}
               onChange={(event) => setDraft({ ...draft, window: event.target.value })}>
               <option value="">Any time</option>
@@ -242,10 +349,10 @@ export function PositionsWorkspace({
             disabled={!canCreate || saving}
             aria-expanded={canCreate && showCreate}
             aria-controls="new-position"
-            onClick={() => { setError(""); setShowCreate(!showCreate); }}>
+            onClick={() => { setError(""); editTrigger.current = null; setEditBaseline(undefined); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
-          <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
+          <NativeSelect aria-label="Sort by close date" disabled={loading} value={closingFirst ? "soonest" : "latest"}
             className={`${reviewerOutlineControl} ps-5`}
             onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
             <option value="soonest">Closing soonest</option>
@@ -254,11 +361,32 @@ export function PositionsWorkspace({
         </>
       }
     >
+      <div ref={tabList} role="tablist" aria-label="Position status" className="flex gap-7 border-b border-[var(--recruitment-rule)]">
+        {positionTabs.map((tab) => (
+          <button
+            key={tab}
+            id={`${tabsId}-${tab}`}
+            data-position-tab={tab}
+            type="button"
+            role="tab"
+            disabled={loading}
+            aria-selected={tab === activeTab}
+            aria-controls={`${tabsId}-panel`}
+            tabIndex={tab === activeTab ? 0 : -1}
+            onClick={() => selectTab(tab)}
+            onKeyDown={(event) => handleTabKey(event, tab)}
+            className="ui-focus -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground aria-selected:border-secondary aria-selected:text-secondary"
+          >
+            {tab}<span className="tabular-nums">{loading ? "—" : tabCounts[tab]}</span>
+          </button>
+        ))}
+      </div>
       {positions.some((row) => row.applicantCount === null) && (
         <p className="text-sm text-muted-foreground">Applicant counts and filters are available only for departments you can review.</p>
       )}
       {saving && <p role="status">Saving position…</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+      <p aria-live="polite" className="sr-only">{statusNotice}</p>
       <div id="new-position" hidden={!canCreate || !showCreate}>
         {canCreate && showCreate && (
           <form
@@ -266,7 +394,7 @@ export function PositionsWorkspace({
             onSubmit={createPosition}
             className="rounded-2xl border border-[var(--recruitment-rule)] bg-[var(--recruitment-surface)] p-4 sm:p-6"
           >
-            <h2 id="new-position-heading" className="reviewer-card-heading">New position</h2>
+            <h2 id="new-position-heading" className="reviewer-card-heading">New Position</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-x-5">
               <label className={positionLabel}>
                 Title
@@ -283,10 +411,7 @@ export function PositionsWorkspace({
                 Summary
                 <Input name="summary" required className={positionInput} />
               </label>
-              <label className={positionLabel}>
-                Application URL
-                <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
-              </label>
+              <ApplicationFields />
               <label className={positionLabel + " sm:col-span-2"}>
                 Description
                 <Textarea name="description" required rows={3}
@@ -305,98 +430,228 @@ export function PositionsWorkspace({
           </form>
         )}
       </div>
-      {!filtered.length && <p role="status" className="ui-section-copy">No positions match your filters.</p>}
-      <LayoutGroup>
-        {groups.map((group) => {
-          const rows = filtered.filter((position) => groupFor(position) === group);
-          if (!rows.length) return null;
+      {editing && editDetails && canEdit(editing.posting.department.id) && (
+        <form key={editing.posting.id} id="edit-position" aria-labelledby="edit-position-heading"
+          onSubmit={(event) => editPosition(event, editing.posting, editDetails)}
+          className="rounded-2xl border border-[var(--recruitment-rule)] bg-[var(--recruitment-surface)] p-4 sm:p-6">
+          <h2 id="edit-position-heading" className="reviewer-card-heading">Edit Position</h2>
+          <fieldset disabled={saving} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-x-5">
+            <label className={positionLabel}>
+              Title
+              <Input ref={editTitle} name="title" required defaultValue={editing.posting.title} className={positionInput} />
+            </label>
+            <label className={positionLabel}>
+              Summary
+              <Input name="summary" required defaultValue={editDetails.summary} className={positionInput} />
+            </label>
+            <label className={positionLabel + " sm:col-span-2"}>
+              Description
+              <Textarea name="description" required rows={3} defaultValue={editDetails.description}
+                className={positionField + " min-h-24 resize-y rounded-xl py-3"} />
+            </label>
+            {editDetails.applicationUrl === null ? (
+              <>
+                <ResumeRequirementField required={editDetails.resumeRequired} />
+                <fieldset disabled={editDetails.questionsLocked} className="space-y-3 sm:col-span-2">
+                  <legend className="font-medium">Application Questions</legend>
+                  {editDetails.questionsLocked && <p className="text-sm">Questions are locked after applications arrive.</p>}
+                  <QuestionFields key={String(editDetails.questionsLocked)}
+                    initialQuestions={editDetails.questions} locked={editDetails.questionsLocked} />
+                </fieldset>
+              </>
+            ) : (
+              <label className={positionLabel + " sm:col-span-2"}>
+                Application URL
+                <Input name="applicationUrl" type="url" required defaultValue={editDetails.applicationUrl} className={positionInput} />
+              </label>
+            )}
+          </fieldset>
+          <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--recruitment-rule)] pt-4">
+            <PillButton compact type="button" disabled={saving} onClick={closeEditor}>Cancel</PillButton>
+            <PillButton compact type="submit" disabled={saving} className="bg-white">Save changes</PillButton>
+          </div>
+        </form>
+      )}
+      <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeTab}`} tabIndex={0} className="ui-focus space-y-7">
+        {loading
+          ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Loading positions…</p>
+          : !tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
+        <LayoutGroup>
+          {visibleGroups.map((group) => {
+            const rows = rowsByGroup[group];
+            if (!rows?.length) return null;
 
-          return (
-            <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-              <ReviewerTableGroup title={group} count={rows.length} itemName="positions">
-                <thead>
-                  <tr>
-                    <th scope="col">Position</th>
-                    <th scope="col">Applicants</th>
-                    <th scope="col">Applications open</th>
-                    <th scope="col">Close date (UTC)</th>
-                    <th scope="col">Posting</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ posting, applicantCount }) => {
-                    const open = group === "Open" || group === "Scheduled to close";
-                    const readOnly = !canEdit(posting.department.id);
-                    const expired = Date.parse(posting.closesAt) <= now;
-                    const statusLocked = readOnly || group === "Scheduled to open" || expired;
-                    const justMoved = lastToggle?.id === posting.id && lastToggle.wasOpen !== open;
-                    return (
-                      <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
-                        layoutId={reduceMotion ? undefined : posting.id}
-                        transition={{ layout: slide }}>
-                        <td>
-                          <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
-                          <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
-                        </td>
-                        <td className="reviewer-row-details-end leading-5 text-secondary tabular-nums">
-                          {applicantCount ?? "—"}
-                          {applicantCount !== null && (
-                            <span className="text-sm text-muted-foreground min-[1180px]:hidden">
-                              {applicantCount === 1 ? " applicant" : " applicants"}
-                            </span>
-                          )}
-                        </td>
-                        <td className="reviewer-position-switch">
-                          <button type="button" role="switch" disabled={statusLocked} aria-busy={saving || undefined} aria-checked={open} aria-label={"Applications open for " + posting.title}
-                            ref={(element) => {
-                              if (element) switches.current.set(posting.id, element);
-                              else switches.current.delete(posting.id);
-                            }}
-                            onClick={(event) => togglePosting(posting, open, event.currentTarget)}
-                            className="ui-focus group inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full align-middle text-sm disabled:cursor-default disabled:opacity-50">
-                            <motion.span
-                              aria-hidden="true"
-                              initial={justMoved && !reduceMotion ? { backgroundColor: open ? "var(--recruitment-rule)" : "var(--secondary)" } : false}
-                              animate={{ backgroundColor: open ? "var(--secondary)" : "var(--recruitment-rule)" }}
-                              transition={reduceMotion ? { duration: 0 } : slide}
-                              className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full group-hover:brightness-95"
-                            >
-                              <motion.span
-                                initial={justMoved && !reduceMotion ? { x: open ? 0 : 20 } : false}
-                                animate={{ x: open ? 20 : 0 }}
-                                transition={reduceMotion ? { duration: 0 } : slide}
-                                className="absolute left-0.5 size-5 rounded-full bg-white shadow-sm"
-                              />
-                            </motion.span>
-                            {open ? "Open" : "Closed"}
-                          </button>
-                        </td>
-                        <td>
-                          <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
-                            value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
-                            onChange={(event) => {
-                              if (!event.target.value || !event.target.validity.valid) return;
-                              const closesAt = closeTimestamp(event.target.value);
-                              // Extending an expired deadline must not silently reopen the job.
-                              const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
-                              void updatePositions(posting.department.id, () => onChange(posting.id, patch));
-                            }}
-                            className={`ui-focus h-9 max-w-full min-w-0 rounded-full border ps-3 pe-2 align-middle ${reviewerOutlineControl}`} />
-                        </td>
-                        <td className="reviewer-row-review text-center">
-                          {open ? (
-                            <ReviewerTableLink href={"/apply/" + posting.id} label={"View posting for " + posting.title} />
-                          ) : "—"}
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
-                </tbody>
-              </ReviewerTableGroup>
-            </motion.div>
-          );
-        })}
-      </LayoutGroup>
+            return (
+              <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
+                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions">
+                  <thead>
+                    <tr>
+                      <th scope="col">Position</th>
+                      <th scope="col">Applicants</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Close Date (UTC)</th>
+                      <th scope="col">Posting</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ posting, applicantCount, details }) => {
+                      const open = group === "Open" || group === "Scheduled to close";
+                      const readOnly = !canEdit(posting.department.id);
+                      const expired = Date.parse(posting.closesAt) <= now;
+                      const statusLocked = readOnly || group === "Scheduled to open" || expired;
+                      const destination = group === "Closed" ? "Open" : "Closed";
+                      const statusAction = destination === "Open" ? "Reopen position" : "Close position";
+                      return (
+                        <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
+                          layoutId={reduceMotion ? undefined : posting.id}
+                          transition={{ layout: slide }}>
+                          <td>
+                            <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
+                            <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
+                          </td>
+                          <td className="reviewer-row-details-end leading-5 text-secondary tabular-nums">
+                            {applicantCount && posting.applicationPath ? (
+                              <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
+                                aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
+                            ) : applicantCount ?? "—"}
+                            {applicantCount !== null && (
+                              <span className="text-sm text-muted-foreground min-[1180px]:hidden">
+                                {applicantCount === 1 ? " applicant" : " applicants"}
+                              </span>
+                            )}
+                          </td>
+                          <td className="reviewer-position-switch">
+                            <PillButton compact icon={null} type="button" disabled={statusLocked || saving}
+                              aria-label={`${statusAction}: ${posting.title}`}
+                              title={expired && !readOnly ? "Extend the due date before reopening" : undefined}
+                              onClick={(event) => changePostingStatus(posting, destination, event.currentTarget)}>
+                              {statusAction}
+                            </PillButton>
+                          </td>
+                          <td>
+                            <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
+                              value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
+                              onChange={(event) => {
+                                if (!event.target.value || !event.target.validity.valid) return;
+                                const closesAt = closeTimestamp(event.target.value);
+                                // Extending an expired deadline must not silently reopen the job.
+                                const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
+                                void updatePositions(posting.department.id, () => onChange(posting.id, patch));
+                              }}
+                              className={`ui-focus h-9 max-w-full min-w-0 rounded-full border ps-3 pe-2 align-middle ${reviewerOutlineControl}`} />
+                          </td>
+                          <td className="reviewer-row-review">
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
+                              {!readOnly && details && (
+                                <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
+                                  aria-expanded={editingId === posting.id}
+                                  aria-controls={editingId === posting.id ? "edit-position" : undefined}
+                                  onClick={(event) => {
+                                    if (editingId === posting.id) {
+                                      closeEditor();
+                                      return;
+                                    }
+                                    editTrigger.current = event.currentTarget;
+                                    setError("");
+                                    setShowCreate(false);
+                                    setEditBaseline({ posting, details });
+                                  }}>
+                                  Edit
+                                </PillButton>
+                              )}
+                              {!open && (readOnly || !details) && "—"}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      );
+                    })}
+                  </tbody>
+                </ReviewerTableGroup>
+              </motion.div>
+            );
+          })}
+        </LayoutGroup>
+      </div>
     </ReviewerWorkspace>
+  );
+}
+
+function ApplicationFields() {
+  const [external, setExternal] = useState(false);
+  return (
+    <>
+      <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm font-medium sm:col-span-2">
+        <input type="checkbox" role="switch" name="external" checked={external}
+          className="peer sr-only" onChange={event => setExternal(event.target.checked)} />
+        <span aria-hidden="true"
+          className="relative h-6 w-11 shrink-0 rounded-full border border-[var(--recruitment-rule)] bg-[var(--accent)] after:absolute after:start-0.5 after:top-0.5 after:size-[18px] after:rounded-full after:bg-secondary after:content-[''] peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-checked:after:bg-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-secondary" />
+        Use an external application form
+      </label>
+      <fieldset hidden={!external} disabled={!external} className="sm:col-span-2">
+        <label className={positionLabel}>
+          Application URL
+          <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
+        </label>
+      </fieldset>
+      <fieldset hidden={external} disabled={external} className="space-y-3 sm:col-span-2">
+        <legend className="font-medium">Apply on UTMIST</legend>
+        <ResumeRequirementField />
+        <QuestionFields />
+      </fieldset>
+    </>
+  );
+}
+
+function ResumeRequirementField({ required = false }: { required?: boolean }) {
+  return (
+    <label className={positionLabel}>
+      Resume
+      <NativeSelect name="resumeRequired" defaultValue={required ? "required" : "optional"}
+        containerClassName="block" className="h-11 border-[var(--recruitment-border)] ps-4">
+        <option value="optional">Optional</option>
+        <option value="required">Required</option>
+      </NativeSelect>
+    </label>
+  );
+}
+
+function QuestionFields({ initialQuestions = [], locked = false }: {
+  initialQuestions?: readonly ApplicationQuestion[];
+  locked?: boolean;
+}) {
+  const [questions, setQuestions] = useState(() => [...initialQuestions]);
+  return (
+    <>
+      {questions.map(({ id, prompt, required }, index) => (
+        <div key={id} className="space-y-2">
+          <input type="hidden" name="questionId" value={id} />
+          <label className={positionLabel}>
+            Question {index + 1}
+            <Input name="prompt" defaultValue={prompt} required maxLength={500} className={positionInput} />
+          </label>
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name={"required-" + index} defaultChecked={required}
+                className="size-4 accent-[var(--recruitment-blue)]" /> Required
+            </label>
+            {!locked && (
+              <button type="button" className="ui-focus text-secondary underline"
+                onClick={() => setQuestions(questions.filter(question => question.id !== id))}>
+                Remove question {index + 1}
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+      {!locked && (
+        <PillButton compact type="button" disabled={questions.length >= 20}
+          onClick={() => setQuestions([...questions, {
+            id: recruitmentId("question", crypto.randomUUID()), prompt: "", required: true,
+          }])}>
+          Add question
+        </PillButton>
+      )}
+    </>
   );
 }

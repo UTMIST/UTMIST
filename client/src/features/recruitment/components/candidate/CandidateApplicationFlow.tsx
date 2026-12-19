@@ -68,7 +68,8 @@ export function CandidateApplicationFlow({
 
   const [candidate, setCandidate] = useState<CandidateProfile | null>(null);
   const [draft, setDraft] = useState<CandidateProfileDraft>({
-    name: "",
+    firstName: "",
+    lastName: "",
     phone: "",
     year: "",
     school: "",
@@ -193,7 +194,7 @@ export function CandidateApplicationFlow({
     setProfileStatusMessage(undefined);
     setProfileErrorMessage(undefined);
 
-    const validationErrors = validateCandidateProfileDraft(draft);
+    const validationErrors = validateCandidateProfileDraft(draft, isVideoEditor);
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors((prev) => ({ ...prev, ...validationErrors }));
       setProfileErrorMessage("Please fix the highlighted profile fields.");
@@ -232,7 +233,7 @@ export function CandidateApplicationFlow({
 
     if (!selectedPosting) return;
     const nextErrors = {
-      ...validateCandidateProfileDraft(draft),
+      ...validateCandidateProfileDraft(draft, isVideoEditor),
       ...validatePostingAnswers(selectedPosting, currentAnswers),
     };
     if (isVideoEditor && currentAnswers.membership) {
@@ -362,7 +363,7 @@ export function CandidateApplicationFlow({
 
   const postingDetail = isVideoEditor
     ? selectedPosting.summary
-    : "Closes " + formatDisplayDate(selectedPosting.closesAt);
+    : "Due " + formatDisplayDate(selectedPosting.closesAt);
 
   return (
     <main>
@@ -378,7 +379,7 @@ export function CandidateApplicationFlow({
                 {selectedPosting.title}
               </h1>
               <p className="ui-section-copy">
-                {selectedPosting.department.name} department · {postingDetail}
+                {selectedPosting.department.name} Department · {postingDetail}
               </p>
               <PillLink href="#candidate-application" direction="down">Apply now</PillLink>
             </header>

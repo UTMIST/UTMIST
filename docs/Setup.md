@@ -77,7 +77,7 @@ changing environment variables.
 | --- | --- |
 | [EigenAI venue preview](client/pages/EigenAI.md) | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Without it the page still offers directions. |
 | [Admin analytics](client/pages/Admin.md) | `UMAMI_API_ENDPOINT` and `UMAMI_API_KEY` for Umami charts |
-| Résumé uploads | Google Drive service account and folder ID from [`env.example`](../client/env.example) |
+| Resume uploads | Google Drive service account and folder ID from [`env.example`](../client/env.example) |
 | [Feature flags](client/flags.md#local-flags-without-vercel-access) | Use the local fixtures or [connect to Vercel](client/flags.md#set-up-this-project) |
 | [Misty linking](client/auth/Misty.md) | Gateway, issuer and matching Supabase server key. Enable `MISTMatch` or `CMS-Access`. |
 | [Payload editor](client/Payload.md#local-setup) | `PAYLOAD_SECRET`, `PAYLOAD_DATABASE_URI`, `CMS-Access` and a linked website account with [Misty grants](client/Payload.md#editor-permissions) |

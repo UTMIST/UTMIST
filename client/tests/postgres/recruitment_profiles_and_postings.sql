@@ -29,7 +29,11 @@ create table public."Jobs" (
   id uuid primary key default gen_random_uuid(), job_title text not null,
   created_at timestamptz default now(), description text not null, questions jsonb
 );
-create table public."Applicants" ("jobID" uuid references public."Jobs"(id));
+create table public."Applicants" (
+  "jobID" uuid not null references public."Jobs"(id), id uuid primary key default gen_random_uuid(),
+  "userID" uuid not null references public."user"(id), created_at timestamptz not null default now(),
+  answers jsonb, notes text, acceptance_status text, interview_status text not null default 'PENDING'
+);
 grant all on public."user", public."Jobs" to anon, authenticated;
 alter table public."user" enable row level security;
 create policy "Users can view own record" on public."user" for select using (auth.uid() = id);
@@ -52,10 +56,19 @@ insert into public."user" (id, name, admin) values
 insert into public.department_page values ('00000000-0000-4000-8000-000000000003','Academics');
 insert into public."Jobs" (id, job_title, description, questions) values
   ('00000000-0000-4000-8000-000000000004','Researcher','Research role','{"legacy":"question"}');
-insert into public."Applicants" values ('00000000-0000-4000-8000-000000000004');
+insert into public."Applicants" ("jobID","userID")
+  values ('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001');
 
 \ir ../../supabase/migrations/20261213000000_recruitment_profiles_and_postings.sql
 \ir ../../supabase/migrations/20261217000000_allow_pey_study_year.sql
+\ir ../../supabase/migrations/20261217010000_recruitment_applications.sql
+\ir ../../supabase/migrations/20261217020000_recruitment_review_queue.sql
+\ir ../../supabase/migrations/20261217030000_count_reviewable_recruitment_applications.sql
+\ir ../../supabase/migrations/20261217040000_recruitment_position_edit_details.sql
+\ir ../../supabase/migrations/20261218020000_recruitment_application_updates.sql
+\ir ../../supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql
+\ir ../../supabase/migrations/20261218040000_normalize_recruitment_review_statuses.sql
+\ir ../../supabase/migrations/20261218050000_recruitment_candidate_name_parts.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -75,10 +88,15 @@ select pg_temp.expect(not public.valid_recruitment_destination('https://999.999.
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-update public."user" set name = 'New name', phone = '555-0100', year = 'PEY',
+select pg_temp.expect((select name = 'Candidate' and first_name is null and last_name is null from public."user"),
+  'existing names survive without assigning name parts');
+update public."user" set name = 'New name', first_name = 'New', last_name = 'name',
+  phone = '555-0100', year = 'PEY',
   education = '{"school":"Example University","fieldOfStudy":"Math","educationLevel":"","graduationMonth":"","graduationYear":"2028"}';
 select pg_temp.expect((select year = 'PEY' and education->>'fieldOfStudy' = 'Math' from public."user"),
   'a candidate can save a full co-op profile');
+select pg_temp.expect((select name = 'New name' and first_name = 'New' and last_name = 'name' from public."user"),
+  'a candidate can update their own name parts');
 do $$
 declare
   study_year text;
@@ -206,11 +224,24 @@ declare
     'applicationUrl', 'https://example.org/new'
   );
   created uuid;
+  duplicate uuid;
+  numbered uuid;
   workspace jsonb;
 begin
   perform pg_temp.expect(not exists(select from public.create_recruitment_posting(academics, body)),
     'no creation outside granted departments');
   select id into created from public.create_recruitment_posting(engineering, body);
+  select id into numbered from public.create_recruitment_posting(engineering, body || '{"title":"Database role 2"}');
+  select id into duplicate from public.create_recruitment_posting(engineering, body);
+  perform pg_temp.expect(
+    (select "applicationPath" = 'engineering/database-role' from public.recruitment_posting_link(created::text))
+      and (select id = numbered from public.recruitment_posting_link('engineering/database-role-2'))
+      and (select id = duplicate from public.recruitment_posting_link('engineering/database-role-3'))
+      and not exists(select from public.recruitment_posting_link('engineering/database-role', academics)),
+    'allocate public paths, skip occupied numeric suffixes and limit scoped lookup');
+  perform public.edit_recruitment_posting(duplicate, engineering, '{"job_title":"Renamed role","status":"closed"}');
+  perform pg_temp.expect((select id = duplicate from public.recruitment_posting_link('engineering/database-role-3')),
+    'the same path resolves after renaming and closing');
   perform pg_temp.expect(exists(select from public."Jobs" where id = created and questions = '[]'
     and status = 'open' and opens_at <= now() and closes_at > now()), 'new job opens immediately');
   perform public.edit_recruitment_posting(created, engineering, '{"status":"closed"}');
@@ -221,17 +252,19 @@ begin
     'extending an expired posting cannot silently republish it');
   workspace := public.recruitment_positions(academics);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 1
-    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":1}]'
+    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"applicantCount":0}]'
+    and workspace->'positions' @> '[{"posting":{"title":"Researcher"},"details":{"questionsLocked":true,"applicationUrl":"https://example.org/apply?role=research"}}]'
     and not exists(select from jsonb_array_elements(workspace->'positions') row
       where row#>>'{posting,department,id}' <> academics[1]::text),
-    'one department grant includes counts and omits other departments');
+    'positions exclude legacy submissions from counts and omit other departments');
   workspace := public.recruitment_positions(academics || engineering);
   perform pg_temp.expect(jsonb_array_length(workspace->'departments') = 2
-    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0}]',
+    and workspace->'positions' @> '[{"posting":{"title":"Database role","status":"closed"},"applicantCount":0,"details":{"summary":"Summary","description":"Details","questions":[],"questionsLocked":false,"resumeRequired":false}}]',
     'each granted department allows review and posting');
   perform pg_temp.expect(public.recruitment_positions('{}')->'positions' = '[]', 'revocation removes positions');
 end $$;
 set local role anon;
 select pg_temp.expect(not exists(select from public.open_recruitment_postings where title = 'Database role'),
   'closed job vanishes from public listings');
+\ir recruitment_applications.sql
 rollback;
