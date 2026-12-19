@@ -1,7 +1,7 @@
 import { createEvent, fireEvent } from "@testing-library/react";
 import { inView, scroll } from "framer-motion";
 
-import { createHomeScrollEffects } from "@/features/public-site/lib/home-scroll-effects";
+import { createHomeScrollEffects } from "@/shared/ui/home-scroll-effects";
 
 jest.mock("framer-motion", () => ({ inView: jest.fn(), scroll: jest.fn() }));
 

@@ -1,13 +1,13 @@
 # Public page scroll effects
 
-`features/public-site/components/page-scroll-effects.tsx` is the client shell
-around the redesigned Home and Sponsors pages. It mounts when `Web-Redesign`
-is enabled for those pages.
+`PageScrollEffects` from `@/shared/ui/client` is the client shell around the
+redesigned Home, Academics, Careers, and Sponsors pages. It mounts when
+`Web-Redesign` is enabled for those pages.
 
-`lib/home-motion.ts` holds the shared timing, easing, reveal distances and network
-wave timing. Section copy, headings, impact tiles, event cards, startup benefits
-and FAQ rows all use the same 700ms entrance, moving up 16px on desktop or 8px on
-phones. Add `data-home-reveal` to an element to use this preset without a wrapper.
+`shared/ui/home-motion.ts` holds the shared timing, easing, reveal distances and
+network wave timing. Section copy, headings, cards, and FAQ rows use the same
+700ms entrance, moving up 16px on desktop or 8px on phones. Add
+`data-home-reveal` to an element to use this preset without a wrapper.
 Card grids use `data-home-stagger="row"`. Sponsor mosaics use `"diagonal"`.
 The controller measures the rendered grid to stagger by 70ms per column (and row
 for the mosaic), capped at 420ms. On Home, the occupied sponsor tiles animate.
@@ -15,6 +15,9 @@ On Sponsors, the decorative squares and partner tiles enter together.
 On both pages, linked sponsor tiles use the raised `CardLink` style. Hover and
 keyboard focus give the white tiles a light accent fill and an indigo border.
 Each item enters independently, so long grids still reveal as you scroll on phones.
+Academics uses row staggering for workshop and team cards. Careers uses it for
+department cards and recruitment timeline entries. Position listings and FAQ rows
+reveal individually.
 
 All selection-style highlights (`.home-selection`)
 fill from left to right on scroll down and retain their furthest progress on

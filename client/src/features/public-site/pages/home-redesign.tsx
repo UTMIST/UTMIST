@@ -9,7 +9,7 @@ import HomeDisciplineNetwork from "@/features/public-site/components/home-discip
 import HomeEventCard from "@/features/public-site/components/home-event-card";
 import HomeCommunityStatement from "@/features/public-site/components/home-community-statement";
 import SponsorMosaic from "@/features/public-site/components/sponsor-mosaic";
-import PageScrollEffects from "@/features/public-site/components/page-scroll-effects";
+import { PageScrollEffects } from "@/shared/ui/client";
 import execPhoto from "@/assets/photos/eigenai-exec-photo.webp";
 import "@/styles/gradients.css";
 import "@/features/public-site/styles/home-redesign.css";
@@ -18,7 +18,7 @@ export default async function RedesignedHome() {
   const { hero, about, impact, mission, sponsors, events, startups, faq } = await readHomePage();
 
   return (
-    <PageScrollEffects className="home-redesign ui-surface" data-homepage="redesign">
+    <PageScrollEffects className="home-redesign ui-surface" data-homepage="redesign" data-ui-tone="light">
       <a href="#home-content" className="sr-only z-50 rounded-full bg-white px-5 py-3 text-secondary focus:not-sr-only focus:fixed focus:left-6 focus:top-6">Skip to content</a>
       <PublicSiteHero
         variant="immersive"

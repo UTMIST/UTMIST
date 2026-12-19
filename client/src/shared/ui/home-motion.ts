@@ -1,4 +1,4 @@
-/** One motion vocabulary for the flagged homepage. Times are in milliseconds. */
+/** Timing and distances for public page reveals and the homepage network. */
 export const homeMotion = {
   revealMs: 700,
   staggerMs: 70,
