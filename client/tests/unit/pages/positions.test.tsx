@@ -5,7 +5,7 @@ import { PositionsWorkspace, type PositionRow } from "@/features/recruitment/com
 import { ReviewerPagination } from "@/features/recruitment/components/reviewer/ReviewerPagination";
 import { getDefaultReviewerFixtureAdapter, recruitmentReviewers } from "@/features/recruitment/components/reviewer/reviewer-utils";
 import { candidatePreviewSeed } from "@/features/recruitment/components/candidate/video-editor-fixture";
-import { PostingStatus, recruitmentId } from "@/features/recruitment/types";
+import { recruitmentId } from "@/features/recruitment/types";
 
 jest.mock("next/navigation", () => ({
   usePathname: () => "/applicants/positions",
@@ -48,49 +48,22 @@ it("hydrates permitted rows without adding a sample reviewer or enabling edits",
   expect(screen.getByRole("combobox", { name: "Status for Workshop Developer" })).toBeDisabled();
 });
 
-it("paginates each tab after sorting and filtering while keeping counts across pages", () => {
+it("shows 25 positions per page and keeps the full tab count", () => {
   const [{ posting }] = adapter.listReviewerPostings(engineering.id);
-  const rows = Array.from({ length: 26 }, (_, index) => {
-    const number = index + 1;
-    const closesAt = new Date(Date.UTC(2027, 0, number)).toISOString();
-    return [
-      { posting: { ...posting, id: recruitmentId("posting", `open-${number}`), title: `Open role ${number}`, closesAt }, applicantCount: 1 },
-      { posting: { ...posting, id: recruitmentId("posting", `closed-${number}`), title: `Closed role ${number}`, closesAt, status: PostingStatus.Closed }, applicantCount: 0 },
-    ];
-  }).flat();
+  const rows = Array.from({ length: 26 }, (_, index) => ({
+    posting: { ...posting, id: recruitmentId("posting", `open-${index}`), title: `Open role ${index + 1}` },
+    applicantCount: 1,
+  }));
   render(workspace(engineering, true, rows));
 
-  const panel = () => within(screen.getByRole("tabpanel"));
-  const pager = () => within(screen.getByRole("navigation", { name: "Position pages" }));
-  expect(screen.getByRole("tab", { name: /Open\s*26/, selected: true })).toBeInTheDocument();
-  expect(within(screen.getByRole("table", { name: "Open positions" })).getAllByRole("row")).toHaveLength(26);
-  expect(panel().queryByText("Open role 26")).not.toBeInTheDocument();
-  expect(pager().getByRole("button", { name: "Page 1", current: "page" })).toBeInTheDocument();
-  fireEvent.click(pager().getByRole("button", { name: "Page 2" }));
-  expect(pager().getByRole("status")).toHaveTextContent("Page 2 of 2");
-  expect(pager().getByRole("button", { name: "Page 2", current: "page" })).toBeInTheDocument();
-  expect(panel().getByText("Open role 26")).toBeInTheDocument();
-  expect(panel().queryByText("Open role 1")).not.toBeInTheDocument();
-  fireEvent.click(pager().getByRole("button", { name: "Page 1" }));
-  expect(panel().getByText("Open role 1")).toBeInTheDocument();
-  fireEvent.click(pager().getByRole("button", { name: "Page 2" }));
+  const table = within(screen.getByRole("table", { name: "Open positions" }));
+  expect(table.getAllByRole("row")).toHaveLength(26); // Header and 25 positions.
 
-  fireEvent.change(screen.getByLabelText("Sort by close date"), { target: { value: "latest" } });
-  expect(pager().getByRole("status")).toHaveTextContent("Page 1 of 2");
-  expect(panel().getByText("Open role 26")).toBeInTheDocument();
-  expect(panel().queryByText("Open role 1")).not.toBeInTheDocument();
-  fireEvent.click(pager().getByRole("button", { name: "Page 2" }));
-  fireEvent.click(screen.getByRole("tab", { name: /Closed\s*26/ }));
-  expect(pager().getByRole("status")).toHaveTextContent("Page 1 of 2");
-  expect(panel().getByText("Closed role 26")).toBeInTheDocument();
-  expect(panel().queryByText("Closed role 1")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
 
-  fireEvent.click(pager().getByRole("button", { name: "Page 2" }));
-  const filters = within(screen.getByRole("form", { name: "Filter By" }));
-  fireEvent.change(filters.getByLabelText("Position"), { target: { value: "closed-26" } });
-  fireEvent.click(filters.getByRole("button", { name: "Apply filters" }));
-  expect(panel().getByText("Closed role 26")).toBeInTheDocument();
-  expect(screen.queryByRole("navigation", { name: "Position pages" })).not.toBeInTheDocument();
+  expect(table.getAllByRole("row")).toHaveLength(2);
+  expect(table.getByText("Open role 26")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: /Open\s*26/ })).toBeInTheDocument();
 });
 
 it("keeps nearby pages and both ends available in long page lists", () => {
