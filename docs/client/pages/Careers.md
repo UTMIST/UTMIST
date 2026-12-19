@@ -53,13 +53,15 @@ The page shows open roles first and includes closed roles in a separate
 section. A role is open when its optional opening date has arrived and its
 optional closing date has not passed; dates are interpreted as UTC calendar
 dates. Roles without either date remain open. Each listing shows its title,
-department, optional division and description.
+department name, optional division and up to two lines of summary. Longer
+summaries end with an ellipsis on the card.
 
 The redesigned page lists every open role under **Open Positions**. Visitors can
-filter by department and position, and sort by title or closing date when
-deadlines are available. Database postings start in closing-date order. CMS and
-bundled listings start in their configured order. When sorting by closing date,
-undated roles appear after dated roles.
+filter by department and position, and sort by title or due date when
+deadlines are available. **Due date (ascending)** shows the nearest deadline
+first. **Due date (descending)** shows the farthest deadline first. Both put
+undated roles last. Database postings default to ascending due date. CMS and
+bundled listings start in their configured order.
 
 For CMS and static listings, **Apply Now** for open roles and **View form** for
 closed roles open the configured HTTP(S) application URL in a new tab using the

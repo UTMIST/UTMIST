@@ -19,22 +19,18 @@ export default function PositionList({ positions, closed = false, recruitment = 
     <div className={`grid gap-3 ${className}`}>
       {positions.map((position) => (
         <article key={position.id} className="grid items-center gap-4 rounded-xl border border-[var(--border-brand)] p-4 sm:grid-cols-[1fr_auto] sm:pl-6">
-          <div className="grid min-w-0 items-center gap-2 wrap-anywhere md:grid-cols-[1.4fr_1fr] md:gap-6">
-            <div>
-              <h3 className="text-lg leading-tight font-semibold tracking-tight sm:text-xl">{position.title}</h3>
-              {position.description && <p className="mt-2 text-muted-foreground">{position.description}</p>}
-            </div>
-            <div className="text-muted-foreground">
-              <p>
-                {position.department}{recruitment && " Department"}
-                {position.division && <> <span aria-hidden="true">·</span> {position.division}</>}
-              </p>
-              {!closed && position.closesAt && (
-                <p className="mt-1 text-sm">Closes{" "}<time dateTime={position.closesAt}>
-                  {(recruitment ? recruitmentDeadline : calendarDeadline).format(new Date(position.closesAt))}
-                </time></p>
-              )}
-            </div>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-x-3 gap-y-2 wrap-anywhere md:gap-x-6">
+            <h3 className="self-baseline text-lg leading-tight font-semibold tracking-tight sm:text-xl">{position.title}</h3>
+            <p className="self-baseline text-muted-foreground">
+              {position.department}
+              {position.division && <> <span aria-hidden="true">·</span> {position.division}</>}
+            </p>
+            {position.description && <p className="line-clamp-2 text-sm text-muted-foreground">{position.description}</p>}
+            {!closed && position.closesAt && (
+              <p className="col-start-2 text-sm text-muted-foreground">Due{" "}<time dateTime={position.closesAt}>
+                {(recruitment ? recruitmentDeadline : calendarDeadline).format(new Date(position.closesAt))}
+              </time></p>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             {closed && <span className="text-sm text-muted-foreground">Closed</span>}

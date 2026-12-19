@@ -362,7 +362,7 @@ export function CandidateApplicationFlow({
 
   const postingDetail = isVideoEditor
     ? selectedPosting.summary
-    : "Closes " + formatDisplayDate(selectedPosting.closesAt);
+    : "Due " + formatDisplayDate(selectedPosting.closesAt);
 
   return (
     <main>

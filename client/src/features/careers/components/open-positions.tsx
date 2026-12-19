@@ -11,8 +11,8 @@ const filterGroup = "space-y-2 border-t border-[var(--border-brand)] pt-3.5";
 const filterSelect = "border-[var(--border-brand)] text-muted-foreground";
 const sortLabels = {
   default: "Default order",
-  soonest: "Closing soonest",
-  latest: "Closing latest",
+  dueDateAscending: "Due date (ascending)",
+  dueDateDescending: "Due date (descending)",
   alphabetical: "Position name (A–Z)",
 } as const;
 type SortOrder = keyof typeof sortLabels;
@@ -23,7 +23,7 @@ function comparePositions(a: CareerListing, b: CareerListing, sort: SortOrder) {
   if (!a.closesAt) return b.closesAt ? 1 : 0;
   if (!b.closesAt) return -1;
   const difference = Date.parse(a.closesAt) - Date.parse(b.closesAt);
-  return sort === "soonest" ? difference : -difference;
+  return sort === "dueDateAscending" ? difference : -difference;
 }
 
 export default function OpenPositions({ positions, recruitment }: {
@@ -35,9 +35,9 @@ export default function OpenPositions({ positions, recruitment }: {
   const [filters, setFilters] = useState(emptyFilters);
   const hasDeadlines = positions.some(({ closesAt }) => Boolean(closesAt));
   const deadlineFirst = recruitment && hasDeadlines;
-  const [sort, setSort] = useState<SortOrder>(deadlineFirst ? "soonest" : "default");
+  const [sort, setSort] = useState<SortOrder>(deadlineFirst ? "dueDateAscending" : "default");
   const sortOptions: SortOrder[] = deadlineFirst ? [] : ["default"];
-  if (hasDeadlines) sortOptions.push("soonest", "latest");
+  if (hasDeadlines) sortOptions.push("dueDateAscending", "dueDateDescending");
   sortOptions.push("alphabetical");
 
   const departments = [...new Set(positions.map(({ department }) => department))].sort();

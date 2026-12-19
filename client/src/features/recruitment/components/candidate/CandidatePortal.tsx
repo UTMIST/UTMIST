@@ -87,7 +87,7 @@ function PostingHeader({ posting, retry }: ReturnType<typeof useOpenPosting>) {
             {posting.title}
           </h1>
           <p className="ui-section-copy">
-            {posting.department.name} Department · Closes{" "}
+            {posting.department.name} Department · Due{" "}
             {deadline.format(new Date(posting.closesAt))}
           </p>
           <div className="flex flex-wrap items-center gap-5">

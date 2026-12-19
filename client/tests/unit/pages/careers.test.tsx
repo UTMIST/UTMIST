@@ -177,9 +177,9 @@ describe('Careers Page', () => {
     const sort = positions.getByRole('combobox', { name: 'Sort positions' });
     const titles = () => positions.getAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
 
-    await user.selectOptions(sort, 'soonest');
+    await user.selectOptions(sort, within(sort).getByRole('option', { name: 'Due date (ascending)' }));
     expect(titles()).toEqual(['Study group', 'Team lead', 'Analyst']);
-    await user.selectOptions(sort, 'latest');
+    await user.selectOptions(sort, within(sort).getByRole('option', { name: 'Due date (descending)' }));
     expect(titles()).toEqual(['Team lead', 'Study group', 'Analyst']);
     await user.selectOptions(sort, 'alphabetical');
     expect(titles()).toEqual(['Analyst', 'Study group', 'Team lead']);

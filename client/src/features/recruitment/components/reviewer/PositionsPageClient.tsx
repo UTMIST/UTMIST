@@ -287,7 +287,7 @@ export function PositionsWorkspace({
             ))}
           </div>
           <label className={"block font-medium " + borderedGroup}>
-            Closes within
+            Due within
             <NativeSelect containerClassName="mt-1 block" className={control} value={draft.window}
               onChange={(event) => setDraft({ ...draft, window: event.target.value })}>
               <option value="">Any time</option>
