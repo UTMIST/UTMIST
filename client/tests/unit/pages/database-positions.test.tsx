@@ -154,9 +154,13 @@ it("moves positions between the Open and Closed tabs after the server confirms e
       workspace.positions[1],
     ],
   }));
-  expect(status).toHaveValue("Open");
+  expect(status).toHaveTextContent("Open");
   status.focus();
-  fireEvent.change(status, { target: { value: "Closed" } });
+  // Typeahead on the closed picker must not move a live posting.
+  fireEvent.keyDown(status, { key: "c" });
+  expect(http).toHaveBeenCalledTimes(1);
+  fireEvent.keyDown(status, { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("option", { name: "Closed" }), { key: "Enter" });
   expect(status).toBeInTheDocument();
   expect(status).toBeDisabled();
   await act(async () => pending.resolve(response({ id: posting.id })));
@@ -176,8 +180,9 @@ it("moves positions between the Open and Closed tabs after the server confirms e
   const reopen = within(screen.getByRole("table", { name: "Closed positions" }))
     .getByRole("combobox", { name: "Status for Database role" });
   http.mockResolvedValueOnce(response({ id: posting.id })).mockResolvedValueOnce(response(workspace));
-  expect(reopen).toHaveValue("Closed");
-  fireEvent.change(reopen, { target: { value: "Open" } });
+  expect(reopen).toHaveTextContent("Closed");
+  fireEvent.keyDown(reopen, { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("option", { name: "Open" }), { key: "Enter" });
   await waitFor(() => expect(reopen).not.toBeInTheDocument());
   expect(closedTab).toHaveAttribute("aria-selected", "true");
   fireEvent.click(openTab);

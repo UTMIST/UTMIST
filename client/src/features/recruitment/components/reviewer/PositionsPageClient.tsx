@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type Keyboard
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Eye, Pencil, Plus } from "lucide-react";
 import { IconButton, Input, NativeSelect, PillButton, Switch, Textarea } from "@/shared/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/client";
 import {
   PostingStatus,
   recruitmentId,
@@ -58,6 +59,34 @@ function positionGroup(posting: Position, now: number): PositionGroup {
   if (posting.status !== PostingStatus.Open || closesAt <= now) return "Closed";
   if (Date.parse(posting.opensAt) > now) return "Scheduled to open";
   return closesAt - now <= 30 * day ? "Scheduled to close" : "Open";
+}
+
+function PostingStatusControl({ title, status, disabled, hint, onSelect }: {
+  title: string;
+  status: PositionTab | "Scheduled";
+  disabled: boolean;
+  hint?: string;
+  onSelect: (next: PositionTab, trigger: HTMLButtonElement | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <Select value={status} open={open} onOpenChange={setOpen} disabled={disabled}
+      onValueChange={(next) => {
+        // Typeahead on the closed trigger also changes the value; only commit a choice made in the open picker.
+        if (open && next !== status && (next === "Open" || next === "Closed")) onSelect(next, trigger.current);
+      }}>
+      <SelectTrigger ref={trigger} aria-label={`Status for ${title}`} title={hint}
+        className={`ui-focus h-9 cursor-pointer gap-2 rounded-full ps-3 pe-3 text-primary shadow-none ${reviewerOutlineControl} focus:ring-0 disabled:cursor-default disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:hover:border-border disabled:hover:bg-muted [&>svg]:text-muted-foreground [&>svg]:opacity-100 disabled:[&>svg]:opacity-50`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="start" className="rounded-xl border-[var(--border-brand)] bg-white text-primary">
+        <SelectItem value="Open">Open</SelectItem>
+        <SelectItem value="Closed">Closed</SelectItem>
+        {status === "Scheduled" && <SelectItem value="Scheduled">Scheduled</SelectItem>}
+      </SelectContent>
+    </Select>
+  );
 }
 
 function toggle<Value>(values: Value[], value: Value) {
@@ -207,7 +236,7 @@ export function PositionsWorkspace({
     tabList.current?.querySelector<HTMLButtonElement>(`[data-position-tab="${next}"]`)?.focus();
   }
 
-  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLSelectElement) {
+  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLElement | null) {
     const status = destination === "Open" ? PostingStatus.Open : PostingStatus.Closed;
     setStatusNotice("");
     void updatePositions(posting.department.id, () => onChange(posting.id, { status }), () => {
@@ -530,21 +559,10 @@ export function PositionsWorkspace({
                             )}
                           </td>
                           <td className="reviewer-position-switch">
-                            <NativeSelect value={status} disabled={statusLocked || saving}
-                              aria-label={`Status for ${posting.title}`}
-                              containerClassName="has-disabled:[&>svg]:opacity-50"
-                              className={`${reviewerOutlineControl} h-9 text-sm disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:hover:border-border disabled:hover:bg-muted`}
-                              title={expired && !readOnly ? "Extend the due date before reopening" : undefined}
-                              onChange={(event) => {
-                                const next = event.currentTarget.value;
-                                if ((next === "Open" || next === "Closed") && next !== status) {
-                                  changePostingStatus(posting, next, event.currentTarget);
-                                }
-                              }}>
-                              <option value="Open">Open</option>
-                              <option value="Closed">Closed</option>
-                              {status === "Scheduled" && <option value="Scheduled">Scheduled</option>}
-                            </NativeSelect>
+                            <PostingStatusControl title={posting.title} status={status}
+                              disabled={statusLocked || saving}
+                              hint={expired && !readOnly ? "Extend the due date before reopening" : undefined}
+                              onSelect={(next, trigger) => changePostingStatus(posting, next, trigger)} />
                           </td>
                           <td>
                             <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
