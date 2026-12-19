@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { YEAR_OPTIONS, YEAR_LABELS, memberYear, normalizedYear } from "./candidate/candidate-form-utils";
-import { Input, NativeSelect, PillButton } from "@/shared/ui";
+import { Disclosure, Input, NativeSelect, PillButton } from "@/shared/ui";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
@@ -21,6 +21,7 @@ import {
   ReviewerWorkspace,
   reviewerFilterGroup as group,
   reviewerFilterSelect as filterSelect,
+  reviewerOutlineControl,
 } from "./reviewer/ReviewerWorkspace";
 import {
   APPLICATION_STAGE_LABELS,
@@ -188,6 +189,10 @@ export default function ApplicantsPageClient({
     filters.posting !== "all" ||
     filters.department !== "all",
   );
+  const advancedFilterCount =
+    Number(filters.years.length > 0) +
+    Number(Boolean(filters.program.trim())) +
+    Number(filters.hasResume);
   const applications = useMemo(() => {
     if (live) return results;
     const program = filters.program.trim().toLowerCase();
@@ -293,8 +298,21 @@ export default function ApplicantsPageClient({
             </>
           )}
         >
-          <div className={group}>
-            <h3>Department and Position</h3>
+          <div>
+            <label htmlFor="reviewerSearch" className="block font-medium">
+              Search candidate or posting
+            </label>
+            <Input
+              id="reviewerSearch"
+              className={control}
+              placeholder="Name, email or position"
+              value={draft.search}
+              onChange={(event) =>
+                setDraft({ ...draft, search: event.target.value })
+              }
+            />
+          </div>
+          <div className="space-y-3">
             <label className="block font-medium">
               Department
               <NativeSelect
@@ -345,98 +363,87 @@ export default function ApplicantsPageClient({
                   ))}
               </NativeSelect>
             </label>
-          </div>
-          <div className={group}>
-            <label htmlFor="reviewerSearch" className="block font-medium">
-              Search candidate or posting
-            </label>
-            <Input
-              id="reviewerSearch"
-              className={control}
-              placeholder="Name, email or position"
-              value={draft.search}
-              onChange={(event) =>
-                setDraft({ ...draft, search: event.target.value })
-              }
-            />
             <label className="block font-medium" htmlFor="stageFilter">
               Stage
-            </label>
-            <NativeSelect
-              id="stageFilter"
-              containerClassName="mt-1 block"
-              className={filterSelect}
-              value={draft.stage}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  stage: event.target.value as ApplicationStage | "all",
-                })
-              }
-            >
-              <option value="all">All stages</option>
-              {APPLICATION_STAGES.map((stage) => (
-                <option key={stage} value={stage}>
-                  {APPLICATION_STAGE_LABELS[stage]}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div role="group" aria-labelledby="filter-year" className={group}>
-            <h3 id="filter-year">
-              Year of Study
-            </h3>
-            {YEAR_OPTIONS.map((year) => (
-              <label
-                key={year}
-                className="flex items-center gap-2.5 leading-[22px]"
+              <NativeSelect
+                id="stageFilter"
+                containerClassName="mt-1 block"
+                className={filterSelect}
+                value={draft.stage}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    stage: event.target.value as ApplicationStage | "all",
+                  })
+                }
               >
+                <option value="all">All stages</option>
+                {APPLICATION_STAGES.map((stage) => (
+                  <option key={stage} value={stage}>
+                    {APPLICATION_STAGE_LABELS[stage]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </div>
+          <Disclosure
+            label={advancedFilterCount ? `More filters (${advancedFilterCount})` : "More filters"}
+            className={group}
+            summaryClassName="min-h-8 text-sm font-medium text-secondary"
+            indicatorClassName="size-4"
+          >
+            <div className="space-y-4 pt-2">
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">Year of study</legend>
+                {YEAR_OPTIONS.map((year) => (
+                  <label
+                    key={year}
+                    className="flex items-center gap-2.5 leading-[22px]"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-[18px] accent-[var(--recruitment-blue)]"
+                      checked={draft.years.includes(year)}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          years: event.target.checked
+                            ? [...draft.years, year]
+                            : draft.years.filter((y) => y !== year),
+                        })
+                      }
+                    />
+                    {YEAR_LABELS[year]}
+                  </label>
+                ))}
+              </fieldset>
+              <div>
+                <label htmlFor="filter-program" className="block font-medium">
+                  Discipline / program
+                </label>
+                <Input
+                  id="filter-program"
+                  className={control}
+                  value={draft.program}
+                  placeholder="Search program responses"
+                  onChange={(event) =>
+                    setDraft({ ...draft, program: event.target.value })
+                  }
+                />
+              </div>
+              <label className="flex items-center gap-2.5">
                 <input
                   type="checkbox"
                   className="size-[18px] accent-[var(--recruitment-blue)]"
-                  checked={draft.years.includes(year)}
+                  checked={draft.hasResume}
                   onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      years: event.target.checked
-                        ? [...draft.years, year]
-                        : draft.years.filter((y) => y !== year),
-                    })
+                    setDraft({ ...draft, hasResume: event.target.checked })
                   }
                 />
-                {YEAR_LABELS[year]}
+                Has resume
               </label>
-            ))}
-          </div>
-          <div className={group}>
-            <h3>Academic Background</h3>
-            <label htmlFor="filter-program" className="block font-medium">
-              Discipline / program
-            </label>
-            <Input
-              id="filter-program"
-              className={control}
-              value={draft.program}
-              placeholder="Search program responses"
-              onChange={(event) =>
-                setDraft({ ...draft, program: event.target.value })
-              }
-            />
-          </div>
-          <div className={group}>
-            <h3>Attachments</h3>
-            <label className="flex items-center gap-2.5">
-              <input
-                type="checkbox"
-                className="size-[18px] accent-[var(--recruitment-blue)]"
-                checked={draft.hasResume}
-                onChange={(event) =>
-                  setDraft({ ...draft, hasResume: event.target.checked })
-                }
-              />
-              Has resume
-            </label>
-          </div>
+            </div>
+          </Disclosure>
         </ReviewerFilters>
       }
       actions={
@@ -462,7 +469,7 @@ export default function ApplicantsPageClient({
               setIsLoading(true);
             }
           }}
-          className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
+          className={`${reviewerOutlineControl} ps-5`}
         >
           <option value="oldest">Oldest first</option>
           <option value="newest">Newest first</option>

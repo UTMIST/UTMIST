@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
@@ -20,6 +19,7 @@ import {
   ReviewerWorkspace,
   reviewerFilterGroup as borderedGroup,
   reviewerFilterSelect as control,
+  reviewerOutlineControl,
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
@@ -343,7 +343,9 @@ export function PositionsWorkspace({
             compact
             type="button"
             icon={showCreate ? null : <Plus />}
-            className={showCreate ? "h-10 px-5 py-0" : "h-10 gap-3 py-0 ps-5 pe-3"}
+            className={showCreate
+              ? "h-10 py-0 ps-4 pe-4"
+              : "h-10 py-0 [&>span]:size-8"}
             disabled={!canCreate || saving}
             aria-expanded={canCreate && showCreate}
             aria-controls="new-position"
@@ -351,7 +353,7 @@ export function PositionsWorkspace({
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
           <NativeSelect aria-label="Sort by close date" disabled={loading} value={closingFirst ? "soonest" : "latest"}
-            className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
+            className={`${reviewerOutlineControl} ps-5`}
             onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
             <option value="soonest">Closing soonest</option>
             <option value="latest">Closing latest</option>
@@ -481,7 +483,7 @@ export function PositionsWorkspace({
 
             return (
               <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions" className="min-w-[40rem]">
+                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions">
                   <thead>
                     <tr>
                       <th scope="col">Position</th>
@@ -499,8 +501,6 @@ export function PositionsWorkspace({
                       const statusLocked = readOnly || group === "Scheduled to open" || expired;
                       const destination = group === "Closed" ? "Open" : "Closed";
                       const statusAction = destination === "Open" ? "Reopen position" : "Close position";
-                      const icon = group === "Closed" ? "position-calendar-closed" :
-                        group === "Scheduled to close" ? "position-calendar-scheduled" : "position-calendar";
                       return (
                         <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
                           layoutId={reduceMotion ? undefined : posting.id}
@@ -509,13 +509,18 @@ export function PositionsWorkspace({
                             <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
                             <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                           </td>
-                          <td className="leading-5 text-secondary tabular-nums">
+                          <td className="reviewer-row-details-end leading-5 text-secondary tabular-nums">
                             {applicantCount && posting.applicationPath ? (
                               <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
                                 aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
                             ) : applicantCount ?? "—"}
+                            {applicantCount !== null && (
+                              <span className="text-sm text-muted-foreground min-[1180px]:hidden">
+                                {applicantCount === 1 ? " applicant" : " applicants"}
+                              </span>
+                            )}
                           </td>
-                          <td>
+                          <td className="reviewer-position-switch">
                             <PillButton compact icon={null} type="button" disabled={statusLocked || saving}
                               aria-label={`${statusAction}: ${posting.title}`}
                               title={expired && !readOnly ? "Extend the due date before reopening" : undefined}
@@ -524,22 +529,19 @@ export function PositionsWorkspace({
                             </PillButton>
                           </td>
                           <td>
-                            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--accent)] px-3 align-middle">
-                              <Image src={"/recruitment/" + icon + ".svg"} width={16} height={16} alt="" />
-                              <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
-                                value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
-                                onChange={(event) => {
-                                  if (!event.target.value || !event.target.validity.valid) return;
-                                  const closesAt = closeTimestamp(event.target.value);
-                                  // Extending an expired deadline must not silently reopen the job.
-                                  const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
-                                  void updatePositions(posting.department.id, () => onChange(posting.id, patch));
-                                }}
-                                className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
-                            </div>
+                            <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
+                              value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
+                              onChange={(event) => {
+                                if (!event.target.value || !event.target.validity.valid) return;
+                                const closesAt = closeTimestamp(event.target.value);
+                                // Extending an expired deadline must not silently reopen the job.
+                                const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
+                                void updatePositions(posting.department.id, () => onChange(posting.id, patch));
+                              }}
+                              className={`ui-focus h-9 max-w-full min-w-0 rounded-full border ps-3 pe-2 align-middle ${reviewerOutlineControl}`} />
                           </td>
-                          <td>
-                            <div className="flex flex-wrap items-center gap-2">
+                          <td className="reviewer-row-review">
+                            <div className="flex flex-wrap items-center justify-center gap-2">
                               {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
                               {!readOnly && details && (
                                 <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}

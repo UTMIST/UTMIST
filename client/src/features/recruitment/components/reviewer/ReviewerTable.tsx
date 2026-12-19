@@ -79,7 +79,7 @@ function StageControl({
         value={stage}
         disabled={pending || !actions.length}
         showChevron={actions.length > 0}
-        containerClassName="block min-[1180px]:w-[10.5rem]"
+        containerClassName="block w-fit max-w-full min-[1180px]:mx-auto min-[1180px]:w-[10.5rem]"
         onChange={(event) =>
           void changeStage(event.target.value as ApplicationStage)
         }
@@ -93,7 +93,7 @@ function StageControl({
         ))}
       </NativeSelect>
       {error && (
-        <p role="alert" className="mt-1 max-w-48 text-sm text-red-800">
+        <p role="alert" className="mt-1 max-w-48 text-sm text-red-800 min-[1180px]:mx-auto">
           {error}
         </p>
       )}
@@ -104,17 +104,17 @@ function StageControl({
 export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
   const heading = stageHeadings[stage] ?? APPLICATION_STAGE_LABELS[stage];
   return (
-    <ReviewerTableGroup title={heading} count={rows.length} itemName="applications" className="block min-[1180px]:table">
-      <thead className="max-[1180px]:sr-only">
+    <ReviewerTableGroup title={heading} count={rows.length} itemName="applications">
+      <thead>
         <tr>
           <th scope="col">Applicant</th>
           <th scope="col">Submitted</th>
           <th scope="col">Resume</th>
-          <th scope="col">{controls.adapter.transitionApplication ? "Change Status" : "Status"}</th>
-          <th scope="col" className="whitespace-nowrap">Full Application</th>
+          <th scope="col">{controls.adapter.transitionApplication ? "Change status" : "Status"}</th>
+          <th scope="col">Review</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border bg-white max-[1180px]:block">
+      <tbody className="divide-y divide-border bg-white">
         {rows.map((view) => {
           const { application, candidate, posting } = view;
           const detailHref = `/applicants/${encodeURIComponent(view.reviewReference ?? application.id)}` +
@@ -123,9 +123,9 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
           return (
             <tr
               key={application.id}
-              className="hover:bg-[var(--muted)] max-[1180px]:grid max-[1180px]:grid-cols-[minmax(0,1fr)_auto] max-[1180px]:items-center max-[1180px]:p-3"
+              className="hover:bg-[var(--muted)]"
             >
-              <td className="max-[1180px]:col-span-2 [overflow-wrap:anywhere]">
+              <td className="wrap-anywhere">
                 <Link
                   href={detailHref}
                   className="ui-focus text-base font-medium leading-6 hover:underline"
@@ -136,29 +136,27 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                   {posting.department.name} · {posting.title}
                 </div>
               </td>
-              <td className="whitespace-nowrap leading-5">
-                <span className="sr-only">Submitted </span>
+              <td className="leading-5 max-[1180px]:col-span-full max-[1180px]:text-sm min-[1180px]:whitespace-nowrap">
+                <span className="text-muted-foreground min-[1180px]:sr-only">Submitted </span>
                 <time dateTime={application.submittedAt}>
-                  {date.format(submitted)}
-                  <span className="block text-sm text-muted-foreground">
+                  {date.format(submitted)}{" "}
+                  <span className="inline-block text-sm text-muted-foreground min-[1180px]:block">
                     {time.format(submitted)} UTC
                   </span>
                 </time>
               </td>
-              <td>
-                <span className="sr-only">Resume </span>
-                <span className="block whitespace-nowrap rounded-full border border-[var(--recruitment-border)] px-3 py-1.5 text-center text-sm text-[var(--recruitment-teal)]">
+              <td className="reviewer-row-details-end text-sm">
+                <span className="text-muted-foreground min-[1180px]:sr-only">Resume </span>
+                <span aria-hidden="true" className="text-muted-foreground min-[1180px]:hidden">· </span>
+                <span className="whitespace-nowrap text-[var(--recruitment-teal)] min-[1180px]:inline-block min-[1180px]:min-w-24 min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5">
                   {candidate.resumeUploadedAt ? "On file" : "No file"}
                 </span>
               </td>
-              <td className="min-[1180px]:w-px max-[480px]:col-span-2">
+              <td>
                 {controls.adapter.transitionApplication ? <StageControl view={view} {...controls} /> : <StageBadge stage={stage} />}
               </td>
-              <td className="min-[1180px]:w-px max-[480px]:col-span-2">
-                <ReviewerTableLink
-                  href={detailHref}
-                  label={`View application for ${candidate.name}`}
-                />
+              <td className="reviewer-row-review text-center">
+                <ReviewerTableLink href={detailHref} label={`View application for ${candidate.name}`} />
               </td>
             </tr>
           );

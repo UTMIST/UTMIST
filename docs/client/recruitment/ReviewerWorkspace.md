@@ -62,14 +62,20 @@ API checks the account and grants again. A denial removes the workspace.
 
 The Applications and Positions links share a navigation component. Applicant
 detail uses the **Back to applicants** link. Both list views share the sidebar, summary cards,
-and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar
-starts directly below the site navbar. Misty overlaps the bottom corner of the
-final summary card on desktop and is hidden in the mobile layout.
+and heading spacing through `ReviewerWorkspace`. Both lists can hide the sidebar
+without resetting filters. On Applications, **More filters** contains the year,
+program and résumé filters and shows how many are active. The desktop toggle
+and divider sit on the sidebar edge, and the content snaps to its new width
+when toggled. The mobile toggle stays in the toolbar. Misty appears beside the
+last desktop summary card.
 
-`ReviewerTableGroup` aligns group headings, row spacing, and review links.
-The Positions table filters by department, position, status, applicant
-presence, and close date. View opens the candidate page for an open posting.
-Long titles wrap, and each table scrolls horizontally on narrow screens.
+`ReviewerTableGroup` aligns group headings, row spacing, and links. On narrow
+screens, application cards put the submission time and résumé status above
+the status and review link. Position cards group the status action, close
+date, and posting controls in a footer. The status action and date stack on
+the narrowest screens. The Positions table filters by department, position, status, applicant
+presence, and close date. The posting link opens the candidate page for an open
+posting.
 
 The server rechecks department roles on each request. Only authorized
 departments appear, including those with no postings. Each role permits

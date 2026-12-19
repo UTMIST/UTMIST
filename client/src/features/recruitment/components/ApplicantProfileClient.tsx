@@ -21,6 +21,7 @@ import {
   describeReviewerError,
   getDefaultReviewerFixtureAdapter,
 } from "@/features/recruitment/components/reviewer/reviewer-utils";
+import "./reviewer/reviewer-workspace.css";
 
 export interface ApplicantProfileClientProps {
   adapter?: Pick<RecruitmentAdapter, "getReviewerApplication"> &
@@ -137,17 +138,12 @@ export default function ApplicantProfileClient({
     <div
       style={recruitmentTheme}
       data-ui-tone="light"
-      className={`${recruitmentTypography} mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:col-span-full lg:row-start-2 lg:py-14`}
+      className={`reviewer-detail ${recruitmentTypography} mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-10 lg:col-span-full lg:row-start-2 lg:py-14`}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-[var(--accent-foreground)]">
-            Reviewer detail
-          </span>
-          <h1 className="ui-section-heading mt-1 text-[var(--recruitment-blue)]">
-            Applicant Review
-          </h1>
-        </div>
+        <h1 className="ui-section-heading text-[var(--recruitment-blue)]">
+          Applicant Review
+        </h1>
         <PillLink compact href={backHref} direction="left">Back to applicants</PillLink>
       </div>
 

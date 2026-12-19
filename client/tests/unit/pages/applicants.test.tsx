@@ -53,6 +53,25 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering");
   });
 
+  it("hides and restores the sidebar without resetting applied filters", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByText("Casey Candidate");
+    const search = screen.getByLabelText("Search candidate or posting");
+    fireEvent.change(search, { target: { value: "Alice" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide filters" }));
+    expect(screen.queryByRole("form", { name: "Filter by" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+
+    const show = screen.getByRole("button", { name: "Show filters" });
+    expect(show).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(show);
+    expect(search).toBeVisible();
+    expect(search).toHaveValue("Alice");
+  });
+
   it.each([["3", "Third Year"], ["masters", "Master’s"], ["phd", "PhD"]])(
     "matches stored profile year %s against its filter",
     async (year, label) => {
@@ -67,10 +86,12 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
       });
       render(<ApplicantsDashboard adapter={adapter} />);
       await screen.findByText("Alice Candidate");
+      fireEvent.click(screen.getByText("More filters"));
       fireEvent.click(screen.getByLabelText(label));
       fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
       expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
       expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+      expect(screen.getByText("More filters (1)")).toBeInTheDocument();
     },
   );
 
