@@ -113,6 +113,8 @@ export default function Footer({
         accentColor={accentColor}
         className={accentColor ? "footer-backdrop" : "footer-backdrop footer-hero-tint"}
         geometryScale="viewport"
+        fallbackSrc="/home-redesign/footer-background.webp"
+        fallbackMobileSrc="/home-redesign/footer-background-mobile.webp"
         motionToggleClassName="footer-motion-toggle absolute bottom-4 right-4 z-10"
         showMotionToggle
       />

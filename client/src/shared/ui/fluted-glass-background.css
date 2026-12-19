@@ -10,3 +10,14 @@
 .fluted-glass-canvas[data-ready="true"] {
     opacity: 1;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .fluted-glass-canvas {
+        transition: opacity 300ms ease;
+    }
+
+    .fluted-glass-backdrop:has(.fluted-glass-canvas[data-ready="true"]) .fluted-glass-fallback,
+    .fluted-glass-backdrop:has(.fluted-glass-canvas[data-ready="true"]) .fluted-glass-fallback-tint {
+        transition: visibility 0s linear 300ms;
+    }
+}

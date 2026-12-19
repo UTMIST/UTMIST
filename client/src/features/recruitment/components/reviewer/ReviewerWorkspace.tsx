@@ -136,7 +136,7 @@ export function ReviewerFilters({
     <form
       aria-labelledby={headingId}
       onSubmit={(event) => { event.preventDefault(); onApply(); }}
-      className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:rounded-none lg:py-8 lg:ps-4 lg:pe-8"
+      className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-xl bg-[var(--recruitment-surface)] p-6 lg:rounded-none lg:py-8 lg:ps-5 lg:pe-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="reviewer-card-heading">Filter By</h2>
