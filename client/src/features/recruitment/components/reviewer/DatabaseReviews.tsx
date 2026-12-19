@@ -12,7 +12,7 @@ import {
 } from "@/features/recruitment/types";
 import ApplicantsPageClient from "../ApplicantsPageClient";
 import ApplicantProfileClient from "../ApplicantProfileClient";
-import { ReviewerLoadingStatus } from "./ReviewerLoadingStatus";
+import { ReviewerAccessLoading } from "./ReviewerLoadingStatus";
 
 async function read(userId: string, path: string) {
   const response = await fetch("/api/recruitment/reviews" + path, {
@@ -61,7 +61,7 @@ export function DatabaseReviews({
     for (const year of query.years) params.append("year", year);
     return read(userId, "?" + params.toString());
   }, [userId]);
-  if (loading) return <ReviewerLoadingStatus className="px-5 py-8 lg:col-start-2 lg:row-start-2 lg:px-9 xl:px-[68px]">Checking access…</ReviewerLoadingStatus>;
+  if (loading) return <ReviewerAccessLoading />;
   if (user?.id !== userId)
     return <p role="alert">Account changed. Reload to check access.</p>;
   const reviewerId = recruitmentId("user", userId);

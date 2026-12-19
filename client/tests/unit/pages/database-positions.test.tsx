@@ -47,7 +47,7 @@ function availableCreateButton() {
   });
 }
 
-it("shows only access loading until the session matches, then displays controls while fetching data", async () => {
+it("keeps the same loading view until the session matches and position data is ready", async () => {
   const pending = Promise.withResolvers<ReturnType<typeof response>>();
   http.mockReset().mockReturnValueOnce(pending.promise);
   mockSession.mockReturnValue({ user: null, loading: true });
@@ -59,10 +59,10 @@ it("shows only access loading until the session matches, then displays controls 
 
   mockSession.mockReturnValue({ user: { id: "one" }, loading: false });
   rerender(<DatabasePositions userId="one" />);
-  expect(screen.getByRole("status")).toHaveTextContent("Loading positions");
-  expect(screen.getByRole("form", { name: "Filter By" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
-  expect(screen.getByRole("tab", { name: /^Open/ })).toBeDisabled();
+  expect(screen.getByRole("status")).toHaveTextContent("Checking department access");
+  expect(screen.queryByRole("form", { name: "Filter By" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "New position" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: /^Open/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
   await act(async () => pending.resolve(response(workspace)));

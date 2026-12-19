@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { YEAR_OPTIONS, YEAR_LABELS, memberYear, normalizedYear } from "./candidate/candidate-form-utils";
-import { Disclosure, Input, NativeSelect, PillButton } from "@/shared/ui";
+import { Disclosure, Input, NativeSelect } from "@/shared/ui";
 import {
   APPLICATION_STAGES,
   ApplicationStage,
@@ -17,6 +17,7 @@ import type { ReviewQueuePage, ReviewQueueQuery } from "@/features/recruitment/t
 import { ExportApplications } from "./reviewer/ExportApplications";
 import { ReviewerTable } from "./reviewer/ReviewerTable";
 import { ReviewerLoadingStatus } from "./reviewer/ReviewerLoadingStatus";
+import { ReviewerPagination } from "./reviewer/ReviewerPagination";
 import {
   ReviewerFilters,
   ReviewerWorkspace,
@@ -536,18 +537,9 @@ export default function ApplicantsPageClient({
           );
         })
       )}
-      {!isLoading && !loadError && pageInfo && pageInfo.pages > 1 && (
-        <nav aria-label="Application pages" className="flex flex-wrap items-center justify-center gap-4">
-          <PillButton compact type="button" disabled={pageInfo.page === 1}
-            onClick={() => { setPage(pageInfo.page - 1); setIsLoading(true); }}>
-            Previous page
-          </PillButton>
-          <span role="status">Page {pageInfo.page} of {pageInfo.pages}</span>
-          <PillButton compact type="button" disabled={pageInfo.page === pageInfo.pages}
-            onClick={() => { setPage(pageInfo.page + 1); setIsLoading(true); }}>
-            Next page
-          </PillButton>
-        </nav>
+      {!isLoading && !loadError && pageInfo && (
+        <ReviewerPagination label="Application pages" page={pageInfo.page} pages={pageInfo.pages}
+          onPageChange={(nextPage) => { setPage(nextPage); setIsLoading(true); }} />
       )}
     </ReviewerWorkspace>
   );

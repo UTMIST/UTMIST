@@ -10,8 +10,6 @@
     animation: reviewer-reveal-application-fields var(--reviewer-application-transition-duration) var(--ease-out) both;
   }
 
-  .reviewer-loading-status,
-  .reviewer-workspace,
   .reviewer-detail {
     animation: reviewer-fade-in 180ms var(--ease-out) both;
   }

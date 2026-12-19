@@ -22,7 +22,7 @@ import {
   reviewerOutlineControl,
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup } from "./ReviewerTableGroup";
-import { ReviewerLoadingStatus } from "./ReviewerLoadingStatus";
+import { ReviewerPagination } from "./ReviewerPagination";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
 const openStatuses = ["Open", "Scheduled to close", "Scheduled to open"] as const;
 const openSections = ["Open", "Scheduled to open"] as const;
@@ -35,6 +35,7 @@ const groupHeadings: Record<(typeof openSections)[number] | "Closed", string> = 
   Closed: "Closed",
 };
 const day = 24 * 60 * 60 * 1000;
+const positionsPerPage = 25;
 const emptyFilters = {
   department: "",
   position: "",
@@ -88,7 +89,6 @@ interface CreatePosition {
 }
 
 interface WorkspaceProps {
-  loading?: boolean;
   now: number;
   departments: readonly DepartmentSummary[];
   positions: readonly PositionRow[];
@@ -98,13 +98,14 @@ interface WorkspaceProps {
 }
 
 export function PositionsWorkspace({
-  loading = false, now, departments, positions, editableDepartmentIds, onCreate, onChange,
+  now, departments, positions, editableDepartmentIds, onCreate, onChange,
 }: WorkspaceProps) {
   const minimumDate = new Date(now).toISOString().slice(0, 10);
   const groupFor = (row: PositionRow) => positionGroup(row.posting, now);
   const tabsId = useId();
   const tabList = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<PositionTab>("Open");
+  const [requestedPage, setRequestedPage] = useState(1);
   const [statusNotice, setStatusNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(emptyFilters);
@@ -133,19 +134,27 @@ export function PositionsWorkspace({
     const difference = Date.parse(left.posting.closesAt) - Date.parse(right.posting.closesAt);
     return closingFirst ? difference : -difference;
   });
-  const rowsByGroup = Object.groupBy(filtered, (row) => {
+  function sectionFor(row: PositionRow) {
     const group = groupFor(row);
     return group === "Scheduled to close" ? "Open" : group;
-  });
+  }
+  const rowsByGroup = Object.groupBy(filtered, sectionFor);
   const closedCount = rowsByGroup.Closed?.length ?? 0;
   const tabCounts = { Open: filtered.length - closedCount, Closed: closedCount };
   const visibleGroups = activeTab === "Open" ? openSections : ["Closed"] as const;
+  const pages = Math.max(1, Math.ceil(tabCounts[activeTab] / positionsPerPage));
+  const page = Math.min(requestedPage, pages);
+  const pageStart = (page - 1) * positionsPerPage;
+  const pageRows = visibleGroups.flatMap((group) => rowsByGroup[group] ?? [])
+    .slice(pageStart, pageStart + positionsPerPage);
+  const pageGroups = Object.groupBy(pageRows, sectionFor);
   const scheduled = filtered.filter((row) => groupFor(row) === "Scheduled to close").length;
   const total = filtered.reduce((count, position) => count + (position.applicantCount ?? 0), 0);
 
   function clearFilters() {
     setDraft(emptyFilters);
     setFilters(emptyFilters);
+    setRequestedPage(1);
   }
 
   function canEdit(departmentId: DepartmentId) {
@@ -182,6 +191,7 @@ export function PositionsWorkspace({
   function selectTab(tab: PositionTab) {
     if (tab === activeTab) return;
     setActiveTab(tab);
+    setRequestedPage(1);
     setStatusNotice("");
     editTrigger.current = null;
     setEditBaseline(undefined);
@@ -280,11 +290,10 @@ export function PositionsWorkspace({
         { label: "Total applicants", value: filtered.some((row) => row.applicantCount === null) ? "—" : total },
         { label: "Open positions", value: rowsByGroup.Open?.length ?? 0 },
         { label: "Scheduled to close", value: scheduled },
-      ].map(({ label, value }) => ({ label, value: loading ? "—" : value }))}
+      ]}
       sidebar={
         <ReviewerFilters
-          disabled={loading}
-          onApply={() => setFilters(draft)}
+          onApply={() => { setFilters(draft); setRequestedPage(1); }}
           onReset={clearFilters}
         >
           <div className={borderedGroup}>
@@ -356,9 +365,9 @@ export function PositionsWorkspace({
             onClick={() => { setError(""); editTrigger.current = null; setEditBaseline(undefined); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
-          <NativeSelect aria-label="Sort by close date" disabled={loading} value={closingFirst ? "soonest" : "latest"}
+          <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
             className={`${reviewerOutlineControl} ps-5`}
-            onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
+            onChange={(event) => { setClosingFirst(event.target.value === "soonest"); setRequestedPage(1); }}>
             <option value="soonest">Closing soonest</option>
             <option value="latest">Closing latest</option>
           </NativeSelect>
@@ -373,7 +382,6 @@ export function PositionsWorkspace({
             data-position-tab={tab}
             type="button"
             role="tab"
-            disabled={loading}
             aria-selected={tab === activeTab}
             aria-controls={`${tabsId}-panel`}
             tabIndex={tab === activeTab ? 0 : -1}
@@ -381,7 +389,7 @@ export function PositionsWorkspace({
             onKeyDown={(event) => handleTabKey(event, tab)}
             className="ui-focus -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground aria-selected:border-secondary aria-selected:text-secondary"
           >
-            {tab}<span className="tabular-nums">{loading ? "—" : tabCounts[tab]}</span>
+            {tab}<span className="tabular-nums">{tabCounts[tab]}</span>
           </button>
         ))}
       </div>
@@ -477,12 +485,10 @@ export function PositionsWorkspace({
         </form>
       )}
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeTab}`} tabIndex={0} className="ui-focus space-y-7">
-        {loading
-          ? <ReviewerLoadingStatus className="justify-center p-8">Loading positions…</ReviewerLoadingStatus>
-          : !tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
+        {!tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
         <LayoutGroup>
           {visibleGroups.map((group) => {
-            const rows = rowsByGroup[group];
+            const rows = pageGroups[group];
             if (!rows?.length) return null;
 
             return (
@@ -592,6 +598,12 @@ export function PositionsWorkspace({
             );
           })}
         </LayoutGroup>
+        <ReviewerPagination label="Position pages" page={page} pages={pages}
+          onPageChange={(nextPage) => {
+            editTrigger.current = null;
+            setEditBaseline(undefined);
+            setRequestedPage(nextPage);
+          }} />
       </div>
     </ReviewerWorkspace>
   );

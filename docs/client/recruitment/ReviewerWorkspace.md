@@ -55,14 +55,17 @@ a loading message. A signed-in visitor without verified access sees the public
 site navigation and footer. The footer stays at the bottom of the viewport
 when the page content is short.
 
-Once the browser account matches the server-authorized account, the Positions
-navigation, sidebar, and summary cards appear while the data loads. Counts use
-dashes and controls remain disabled until the load completes. The positions
-API checks the account and grants again. A denial removes the workspace.
+The Positions loading view stays in place until the initial request returns.
+The API checks the account and grants again. A denial removes the workspace.
+The Open and Closed tabs show up to 25 matching positions per page with
+numbered page controls shared with Applications. The positions request supplies the
+authorized list for client-side filtering, sorting, and pagination. Counts
+include all matching positions, and changing tabs, filters, or sorting returns
+to page one.
 
 The Applications and Positions links share a navigation component so the
-active pill can slide between views. Positions keeps the navigation visible
-while the access check runs, and the loading indicator fades in. Applicant
+active pill can slide between views. Both routes show an access-loading
+indicator while the server checks department grants. Applicant
 detail uses the **Back to applicants** link. Both list views share the sidebar, summary cards,
 and heading spacing through `ReviewerWorkspace`. Both lists can hide the sidebar
 without resetting filters. On Applications, **More filters** contains the year,
