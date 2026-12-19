@@ -19,7 +19,7 @@ type NavigationItem = { label: string } & (
 );
 
 const links: NavigationItem[] = [
-  { href: "/#about-us", label: "About" },
+  { href: "/", label: "About" },
   { href: "/projects", label: "Projects" },
   { href: "/events", label: "Events", children: [
     { href: "/eigenai", label: "EigenAI" },

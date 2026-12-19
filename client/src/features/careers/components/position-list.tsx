@@ -18,7 +18,7 @@ export default function PositionList({ positions, closed = false, recruitment = 
   return (
     <div className={`grid gap-3 ${className}`}>
       {positions.map((position) => (
-        <article key={position.id} className="grid items-center gap-4 rounded-xl border border-[var(--border-brand)] p-4 sm:grid-cols-[1fr_auto] sm:pl-6">
+        <article key={position.id} data-home-reveal className="grid items-center gap-4 rounded-xl border border-[var(--border-brand)] p-4 sm:grid-cols-[1fr_auto] sm:pl-6">
           <div className="grid min-w-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-x-3 gap-y-2 wrap-anywhere md:gap-x-6">
             <h3 className="self-baseline text-lg leading-tight font-semibold tracking-tight sm:text-xl">{position.title}</h3>
             <p className="self-baseline text-muted-foreground">

@@ -13,3 +13,5 @@ export { HideOnEigenAI } from "./hide-on-eigenai";
 export { default as ScrollToTop } from "./scrollToTop";
 
 export { SiteFooter } from "./site-footer";
+export { default as PageScrollEffects } from "./page-scroll-effects";
+export { homeMotion } from "./home-motion";

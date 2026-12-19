@@ -6,7 +6,7 @@ import { CardLink, ContentContainer, PillLink, PublicSiteHero } from "@/shared/u
 import { SPONSORS_DISPLAY_LIMIT, type SponsorsPageContent } from "@/shared/lib";
 import { sponsorAssets } from "@/features/public-site/data/home-sponsors";
 import SponsorLogo from "@/features/public-site/components/sponsor-logo";
-import PageScrollEffects from "@/features/public-site/components/page-scroll-effects";
+import { PageScrollEffects } from "@/shared/ui/client";
 import "@/features/public-site/styles/sponsors-redesign.css";
 
 const desktopSponsorColumns = 8;
@@ -70,7 +70,7 @@ export default function RedesignedSponsors({ content }: { content: SponsorsPageC
   const partners = content.partners.slice(0, SPONSORS_DISPLAY_LIMIT);
 
   return (
-    <PageScrollEffects id="sponsors-redesign" className="sponsors-redesign bg-background">
+    <PageScrollEffects id="sponsors-redesign" className="sponsors-redesign bg-background" data-ui-tone="light">
       <a href="#sponsors-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:p-3">
         Skip to sponsorship information
       </a>

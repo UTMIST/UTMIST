@@ -65,11 +65,12 @@ it("uses the same site links on Apply and Applicants without a MISTmatch caption
   }
 });
 
-it("updates the current destination on navigation without treating the About fragment as the homepage", () => {
+it("links About to the homepage and updates the current destination as the pathname changes", () => {
   const { rerender } = render(<Navbar redesignEnabled />);
-  expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+  const about = screen.getByRole("link", { name: "About", current: "page" });
+  expect(about).toHaveAttribute("href", "/");
 
-  for (const pathname of ["/projects", "/events"]) {
+  for (const pathname of ["/projects", "/events", "/"]) {
     mockPathname = pathname;
     rerender(<Navbar redesignEnabled />);
     expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("href", pathname);

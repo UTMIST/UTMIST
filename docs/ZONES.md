@@ -115,7 +115,7 @@ interview scheduling — including its own admin screens.
 - `client/src/app/(frontend)/api/apply/`
 - `client/src/app/(frontend)/api/drive_upload/`
 
-**Owner:** Yanzhen Chen (@YheChen)
+**Owner:** Angela Zheng (@angelayzheng)
 
 ### Careers
 

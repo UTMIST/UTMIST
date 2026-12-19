@@ -20,6 +20,7 @@ import { isRecruitmentPreviewEnabled, isWebRedesignEnabled, readSiteSocialLinks 
 import {
   Button, Disclosure, PillLink, PublicSiteHero, Section, SectionIntro, StatItem,
 } from "@/shared/ui";
+import { PageScrollEffects } from "@/shared/ui/client";
 
 export default async function CareersPage() {
   const recruitment = await isRecruitmentPreviewEnabled();
@@ -32,7 +33,7 @@ export default async function CareersPage() {
   const discordUrl = socialLinks.find(({ label }) => label.toLowerCase() === "discord")?.url;
 
   return (
-    <main className="careers-redesign ui-surface font-eigen-body" data-ui-tone="light">
+    <PageScrollEffects className="careers-redesign ui-surface font-eigen-body" data-ui-tone="light">
       <PublicSiteHero
         headingId="careers-title"
         title={content.introduction.heading}
@@ -51,7 +52,7 @@ export default async function CareersPage() {
         contentClassName="grid max-w-6xl items-center gap-9 md:grid-cols-[1.1fr_1fr] lg:gap-20"
         aria-labelledby="careers-story-title"
       >
-        <div>
+        <div data-home-reveal>
           <h2 id="careers-story-title" className="ui-section-heading">Make Things Happen</h2>
           <p className="mt-5 text-base/relaxed sm:text-lg/relaxed">
             Join a community of students who share your interest in machine intelligence.
@@ -62,7 +63,7 @@ export default async function CareersPage() {
             leaders through hands-on projects, workshops, and conferences.
           </p>
         </div>
-        <div className="relative isolate mx-auto w-full max-w-lg p-[7%]">
+        <div data-home-reveal className="relative isolate mx-auto w-full max-w-lg p-[7%]">
           <span aria-hidden="true" className="absolute top-0 left-0 -z-10 aspect-square w-1/5 rounded-lg bg-[var(--brand-lilac)] shadow-md" />
           <Image
             src="/careers/team.webp"
@@ -80,13 +81,13 @@ export default async function CareersPage() {
         aria-label="UTMIST community"
         contentClassName="grid max-w-6xl items-center gap-8 md:grid-cols-[1fr_3fr] md:gap-16"
       >
-        <div className="grid grid-cols-2 gap-6 text-center text-secondary md:grid-cols-1">
+        <div data-home-reveal className="grid grid-cols-2 gap-6 text-center text-secondary md:grid-cols-1">
           <StatItem number="20+" description="ML design teams" className="min-w-0"
             numberClassName="text-5xl font-medium tracking-tighter sm:text-6xl" descriptionClassName="mt-1 text-sm sm:text-base" />
           <StatItem number="300+" description="executive members each year" className="min-w-0"
             numberClassName="text-5xl font-medium tracking-tighter sm:text-6xl" descriptionClassName="mt-1 text-sm sm:text-base" />
         </div>
-        <div className="space-y-4 text-base/relaxed sm:text-lg/relaxed">
+        <div data-home-reveal className="space-y-4 text-base/relaxed sm:text-lg/relaxed">
           <p>
             Since 2017, UTMIST has grown into a community of <strong>3,600+ members</strong> at
             the University of Toronto. Students across ten departments lead design teams,
@@ -102,14 +103,15 @@ export default async function CareersPage() {
 
       <Section aria-labelledby="departments-title">
         <SectionIntro
+          data-home-reveal
           className="mx-auto max-w-[60rem]"
           headingId="departments-title"
           title="Find Your Place at UTMIST"
           description="Explore our ten departments, from technical projects and research to community building and creative work."
         />
-        <div className="mt-8 grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-5">
+        <div data-home-stagger="row" className="mt-8 grid gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-5">
           {careerDepartments.map(({ name, description, icon: Icon, href }) => (
-            <article key={name} className="careers-department flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-brand)] bg-white">
+            <article key={name} data-home-reveal className="careers-department flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-brand)] bg-white">
               <header className="flex min-h-24 flex-col justify-between gap-3 p-3 text-white sm:p-4 xl:min-h-28">
                 <Icon className="size-6 self-end sm:size-7" strokeWidth={1.6} aria-hidden="true" />
                 <h3 className="text-lg leading-none tracking-[-0.04em] sm:text-2xl lg:text-xl xl:text-2xl">{name}</h3>
@@ -130,21 +132,21 @@ export default async function CareersPage() {
       </Section>
 
       <Section id="open-positions" tabIndex={-1} aria-labelledby="open-positions-title" className="scroll-mt-28" contentClassName="max-w-[66rem]">
-        <h2 id="open-positions-title" className="ui-section-heading">Open Positions</h2>
+        <h2 id="open-positions-title" data-home-reveal className="ui-section-heading">Open Positions</h2>
         {!listings ? (
           <p role="alert" className="ui-section-copy mt-5">Open positions are temporarily unavailable. Please try again later.</p>
         ) : open.length > 0 ? (
           <OpenPositions positions={open} recruitment={recruitment} />
         ) : (
-          <p className="ui-section-copy mt-5">No positions are open right now. Please check back soon.</p>
+          <p data-home-reveal className="ui-section-copy mt-5">No positions are open right now. Please check back soon.</p>
         )}
         {closed.length > 0 && (
           <section className="mt-12" aria-labelledby="closed-positions-title">
-            <h2 id="closed-positions-title" className="ui-section-heading">Closed Positions</h2>
+            <h2 id="closed-positions-title" data-home-reveal className="ui-section-heading">Closed Positions</h2>
             <PositionList positions={closed} closed />
           </section>
         )}
-        <p className="mx-auto mt-9 max-w-2xl text-center text-base/relaxed text-pretty italic sm:text-lg/relaxed">
+        <p data-home-reveal className="mx-auto mt-9 max-w-2xl text-center text-base/relaxed text-pretty italic sm:text-lg/relaxed">
           Don’t see something you like? You don&apos;t need to be an executive to be part of UTMIST.
           Participate in our programs, events, and community
           {discordUrl && (
@@ -165,13 +167,14 @@ export default async function CareersPage() {
         aria-labelledby="timeline-title"
       >
         <SectionIntro
+          data-home-reveal
           headingId="timeline-title"
           title="General Recruitment Timeline"
           description="Exact dates vary each year. Check open positions for current opportunities."
         />
-        <ol className="mt-9 grid gap-8 md:grid-cols-3 md:gap-0">
+        <ol data-home-stagger="row" className="mt-9 grid gap-8 md:grid-cols-3 md:gap-0">
           {recruitmentTimeline.map(({ period, roles, steps }) => (
-            <li className="careers-period relative pl-9 md:row-span-3 md:grid md:grid-rows-subgrid md:px-5 md:text-center" key={period}>
+            <li key={period} data-home-reveal className="careers-period relative pl-9 md:row-span-3 md:grid md:grid-rows-subgrid md:px-5 md:text-center">
               <h3 className="text-3xl leading-tight font-medium tracking-[-0.04em] text-secondary lg:text-4xl">
                 {period}
               </h3>
@@ -183,11 +186,12 @@ export default async function CareersPage() {
       </Section>
 
       <Section className="py-14 lg:py-20" contentClassName="max-w-[66rem]" aria-labelledby="careers-faq-title">
-        <h2 id="careers-faq-title" className="ui-section-heading">FAQs</h2>
+        <h2 id="careers-faq-title" data-home-reveal className="ui-section-heading">FAQs</h2>
         <div className="mt-7 space-y-3">
           {questions.map(({ question, answer }, index) => (
             <Disclosure
               key={index}
+              data-home-reveal
               name="careers-faq"
               label={question}
               className="rounded-lg border border-[var(--border-brand)]"
@@ -199,6 +203,6 @@ export default async function CareersPage() {
           ))}
         </div>
       </Section>
-    </main>
+    </PageScrollEffects>
   );
 }

@@ -1,6 +1,6 @@
 import { inView, scroll } from "framer-motion";
 
-import { homeMotion } from "@/features/public-site/lib/home-motion";
+import { homeMotion } from "./home-motion";
 
 /** Enhance server-rendered content in place; it stays visible without JavaScript. */
 export function createHomeScrollEffects(root: HTMLElement) {
