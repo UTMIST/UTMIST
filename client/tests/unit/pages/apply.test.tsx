@@ -215,11 +215,8 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
       screen.getByText(/loading candidate application/i),
     ).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toHaveValue(
-        "Alice Candidate",
-      );
-    });
+    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
+    expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
 
     expect(screen.getByLabelText(/account email/i)).toHaveValue(
       "alice.candidate@example.com",
@@ -267,7 +264,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     await screen.findByLabelText(/what would you like to teach/i);
 
     // Leave the year unset and clear the other required profile fields.
-    fireEvent.change(screen.getByLabelText(/full name/i), {
+    fireEvent.change(screen.getByLabelText(/first name/i), {
       target: { value: "" },
     });
     fireEvent.change(screen.getByLabelText(/phone number/i), {
@@ -284,7 +281,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
       screen.getByRole("button", { name: /submit application/i }),
     );
 
-    expect(screen.getByText(/full name is required/i)).toBeInTheDocument();
+    expect(screen.getByText(/first name is required/i)).toBeInTheDocument();
     expect(
       screen.getByText(/please enter a valid 10-digit phone number/i),
     ).toBeInTheDocument();
@@ -307,11 +304,11 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
       />,
     );
 
-    const nameInput = await screen.findByLabelText(/full name/i);
+    const nameInput = await screen.findByLabelText(/last name/i);
     const phoneInput = screen.getByLabelText(/phone number/i);
     fireEvent.click(screen.getByRole("radio", { name: /fourth year/i }));
 
-    fireEvent.change(nameInput, { target: { value: "Alice Updated" } });
+    fireEvent.change(nameInput, { target: { value: "Updated" } });
     fireEvent.change(phoneInput, { target: { value: "4165550199" } });
     expect(phoneInput).toHaveValue("416-555-0199");
 
@@ -323,6 +320,8 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
 
     const saved = await adapter.getCandidate(DEFAULT_FIXTURE_CANDIDATE_ID);
     expect(saved.name).toBe("Alice Updated");
+    expect(saved.firstName).toBe("Alice");
+    expect(saved.lastName).toBe("Updated");
     expect(saved.year).toBe("4th Year");
     expect(saved.phone).toBe("416-555-0199");
   });
@@ -511,10 +510,7 @@ describe("CandidateApplicationFlow (fixture candidate profile & application UI)"
     shouldFail = false;
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toHaveValue(
-        "Alice Candidate",
-      );
-    });
+    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Alice");
+    expect(screen.getByLabelText(/last name/i)).toHaveValue("Candidate");
   });
 });

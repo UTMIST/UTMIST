@@ -205,7 +205,8 @@ it("retries the selected posting and its candidate profile independently", async
     screen.queryByRole("link", { name: /apply externally/i }),
   ).not.toBeInTheDocument();
   fireEvent.click(retryProfile);
-  expect(await screen.findByDisplayValue(candidate.name)).toBeInTheDocument();
+  expect(await screen.findByLabelText(/first name/i)).toHaveValue("Robin");
+  expect(screen.getByLabelText(/last name/i)).toHaveValue("Example");
   expect(postings).toHaveBeenCalledTimes(2);
 });
 
@@ -222,25 +223,51 @@ it("validates edits, clears the saved phone, and sends only profile fields with 
   expect(patch).not.toHaveBeenCalled();
 
   fireEvent.change(phone, { target: { value: "" } });
-  fireEvent.change(screen.getByDisplayValue(candidate.name), {
-    target: { value: "New Name " },
-  });
+  const firstName = screen.getByLabelText(/first name/i);
+  const lastName = screen.getByLabelText(/last name/i);
+  fireEvent.change(firstName, { target: { value: " " } });
+  save();
+  expect(firstName).toBeInvalid();
+  expect(patch).not.toHaveBeenCalled();
+
+  fireEvent.change(firstName, { target: { value: " Robin Anne " } });
+  fireEvent.change(lastName, { target: { value: " van Example " } });
   fireEvent.click(screen.getByRole("radio", { name: /master/i }));
   patch.mockResolvedValueOnce(
-    response({ ...candidate, name: "New Name", phone: "", year: "masters" }),
+    response({
+      ...candidate, name: "Robin Anne van Example", firstName: "Robin Anne", lastName: "van Example",
+      phone: "", year: "masters",
+    }),
   );
   save();
   expect(await screen.findByText("Profile changes saved.")).toHaveAttribute("role", "status");
-  expect(screen.getByLabelText(/full name/i)).toHaveValue("New Name");
+  expect(firstName).toHaveValue("Robin Anne");
+  expect(lastName).toHaveValue("van Example");
   expect(screen.getByRole("radio", { name: /master/i })).toBeChecked();
   expect(phone).toHaveValue("");
   const [request] = patch.mock.calls[0];
   expect(request.headers["X-Expected-User-Id"]).toBe(candidate.id);
   expect(JSON.parse(request.body)).toEqual({
     year: "masters",
-    name: "New Name",
+    name: "Robin Anne van Example",
+    firstName: "Robin Anne",
+    lastName: "van Example",
     phone: "",
     education: candidate.education,
+  });
+});
+
+it("lets an applicant with a single name save their profile", async () => {
+  const singleName = { ...candidate, name: "Robin" };
+  profile.mockResolvedValueOnce(response(singleName));
+  patch.mockResolvedValueOnce(response({ ...singleName, firstName: "Robin", lastName: "" }));
+  render(await page());
+  expect(await screen.findByLabelText(/first name/i)).toHaveValue("Robin");
+  expect(screen.getByLabelText(/last name/i)).toHaveValue("");
+  save();
+  await screen.findByText("Profile changes saved.");
+  expect(JSON.parse(patch.mock.calls[0][0].body)).toMatchObject({
+    name: "Robin", firstName: "Robin", lastName: "",
   });
 });
 
@@ -264,7 +291,7 @@ it("preserves the draft on a save outage and clears it on an account conflict", 
     .mockResolvedValueOnce(response({}, 503))
     .mockResolvedValueOnce(response({}, 409));
   render(await page());
-  fireEvent.change(await screen.findByDisplayValue(candidate.name), {
+  fireEvent.change(await screen.findByLabelText(/first name/i), {
     target: { value: "Draft Name" },
   });
   save();
@@ -281,7 +308,7 @@ it("drops a previous account’s in-flight save when the session changes", async
   const pending = Promise.withResolvers<ReturnType<typeof response>>();
   patch.mockReturnValueOnce(pending.promise);
   const { rerender } = render(await page());
-  const name = await screen.findByDisplayValue(candidate.name);
+  const name = await screen.findByLabelText(/first name/i);
   save();
   expect(name).toBeDisabled();
   const next = {
@@ -295,15 +322,15 @@ it("drops a previous account’s in-flight save when the session changes", async
   rerender(await page());
   await screen.findByDisplayValue(next.email);
   await act(async () => pending.resolve(response(candidate)));
-  expect(screen.queryByDisplayValue(candidate.name)).not.toBeInTheDocument();
-  expect(screen.getByDisplayValue(next.name)).toBeEnabled();
+  expect(screen.getByLabelText(/first name/i)).toHaveValue("New");
+  expect(screen.getByLabelText(/last name/i)).toHaveValue("Member");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   save();
   await waitFor(() =>
     expect(patch.mock.calls[1][0].headers["X-Expected-User-Id"]).toBe(next.id),
   );
   await screen.findByRole("button", { name: /reload profile/i });
-  expect(screen.queryByDisplayValue(candidate.name)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
 });
 
 it("submits saved fields and answers once, preserving the draft through a failed write", async () => {
@@ -324,10 +351,10 @@ it("submits saved fields and answers once, preserving the draft through a failed
   expect(profilePanel).toHaveAttribute("tabindex", "-1");
   expect(screen.getByLabelText(/resume/i)).not.toBeRequired();
   expect(screen.queryByRole("link", { name: /apply externally/i })).not.toBeInTheDocument();
-  const name = screen.getByDisplayValue(candidate.name);
+  const name = screen.getByLabelText(/first name/i);
   fireEvent.change(name, { target: { value: "Unsaved name" } });
   expect(button).toBeDisabled();
-  fireEvent.change(name, { target: { value: candidate.name } });
+  fireEvent.change(name, { target: { value: "Robin" } });
   const answer = screen.getByRole("textbox", { name: /why research/i });
   fireEvent.change(answer, { target: { value: "My answer" } });
   fireEvent.click(button);

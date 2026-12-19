@@ -8,6 +8,7 @@ import { PillButton, PillLink } from "@/shared/ui";
 import type { ApplicationReceiptState } from "./ApplicationReceipt";
 import { CandidateProfileSection } from "./CandidateProfileSection";
 import {
+  candidateNameUpdate,
   memberYear,
   profileToDraft,
   validateCandidateProfileDraft,
@@ -23,7 +24,7 @@ function memberUpdate(
   profile: CandidateProfile,
 ): CandidateProfileUpdate {
   return {
-    name: draft.name.trim(),
+    ...candidateNameUpdate(draft),
     // PATCH omits undefined, so clearing a saved number requires an empty string.
     phone: draft.phone.trim(),
     year: memberYear(draft.year),

@@ -199,6 +199,8 @@ export interface CandidateProfile {
   id: CandidateId;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   phone?: string;
   year?: string;
   location?: CandidateLocation;
@@ -208,7 +210,7 @@ export interface CandidateProfile {
 
 /** Explicitly excludes admin and department-membership fields. */
 export type CandidateProfileUpdate = Partial<
-  Pick<CandidateProfile, "name" | "phone" | "year" | "location" | "education">
+  Pick<CandidateProfile, "name" | "firstName" | "lastName" | "phone" | "year" | "location" | "education">
 >;
 
 export interface DepartmentSummary {

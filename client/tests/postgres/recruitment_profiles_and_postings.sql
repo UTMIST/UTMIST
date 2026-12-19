@@ -68,6 +68,7 @@ insert into public."Applicants" ("jobID","userID")
 \ir ../../supabase/migrations/20261218020000_recruitment_application_updates.sql
 \ir ../../supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql
 \ir ../../supabase/migrations/20261218040000_normalize_recruitment_review_statuses.sql
+\ir ../../supabase/migrations/20261218050000_recruitment_candidate_name_parts.sql
 
 begin;
 create function pg_temp.expect(ok boolean, label text) returns void language plpgsql as $$
@@ -87,10 +88,15 @@ select pg_temp.expect(not public.valid_recruitment_destination('https://999.999.
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-update public."user" set name = 'New name', phone = '555-0100', year = 'PEY',
+select pg_temp.expect((select name = 'Candidate' and first_name is null and last_name is null from public."user"),
+  'existing names survive without assigning name parts');
+update public."user" set name = 'New name', first_name = 'New', last_name = 'name',
+  phone = '555-0100', year = 'PEY',
   education = '{"school":"Example University","fieldOfStudy":"Math","educationLevel":"","graduationMonth":"","graduationYear":"2028"}';
 select pg_temp.expect((select year = 'PEY' and education->>'fieldOfStudy' = 'Math' from public."user"),
   'a candidate can save a full co-op profile');
+select pg_temp.expect((select name = 'New name' and first_name = 'New' and last_name = 'name' from public."user"),
+  'a candidate can update their own name parts');
 do $$
 declare
   study_year text;

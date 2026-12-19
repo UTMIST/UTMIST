@@ -5,10 +5,11 @@ import {
   type CandidateProfileUpdate,
   type Posting,
 } from "@/features/recruitment/types";
-import { validateName, validatePhoneNumber } from "@/shared/lib";
+import { validatePhoneNumber } from "@/shared/lib";
 
 export interface CandidateProfileDraft {
-  name: string;
+  firstName: string;
+  lastName: string;
   phone: string;
   year: string;
   school: string;
@@ -56,8 +57,10 @@ export function memberYear(year: string) {
 }
 
 export function profileToDraft(profile: CandidateProfile): CandidateProfileDraft {
+  const [legacyFirstName = "", ...legacyLastName] = profile.name.trim().split(/\s+/);
   return {
-    name: profile.name ?? "",
+    firstName: profile.firstName ?? legacyFirstName,
+    lastName: profile.lastName ?? legacyLastName.join(" "),
     phone: profile.phone ?? "",
     year: normalizedYear(profile.year),
     school: profile.education?.school ?? "",
@@ -81,13 +84,14 @@ export function formatPhoneNumber(value: string): string {
 
 export function validateCandidateProfileDraft(
   draft: CandidateProfileDraft,
+  requireLastName = false,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  const nameError = validateName(draft.name);
-  if (nameError) {
-    errors.name = nameError;
-  }
+  const { firstName, lastName, name } = candidateNameUpdate(draft);
+  if (!firstName) errors.firstName = "First name is required.";
+  else if (name.length < 2) errors.firstName = "Enter at least two characters for your name.";
+  if (requireLastName && !lastName) errors.lastName = "Last name is required.";
 
   if (draft.phone.trim() && !validatePhoneNumber(draft.phone, "Canada/USA")) {
     errors.phone = "Please enter a valid 10-digit phone number.";
@@ -108,12 +112,18 @@ export function validateCandidateProfileDraft(
   return errors;
 }
 
+export function candidateNameUpdate(draft: CandidateProfileDraft) {
+  const firstName = draft.firstName.trim();
+  const lastName = draft.lastName.trim();
+  return { firstName, lastName, name: `${firstName} ${lastName}`.trimEnd() };
+}
+
 export function buildCandidateProfileUpdate(
   draft: CandidateProfileDraft,
 ): CandidateProfileUpdate {
   const trimmedPhone = draft.phone.trim();
   return {
-    name: draft.name.trim(),
+    ...candidateNameUpdate(draft),
     phone: trimmedPhone || undefined,
     year: draft.year.trim() || undefined,
     education: {

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import type { ReactNode } from "react";
 import { Input, Button } from "@/shared/ui";
 import {
   YEAR_OPTIONS,
@@ -11,7 +11,7 @@ import {
 
 interface CandidateProfileSectionProps {
   email: string;
-  facultyQuestion?: React.ReactNode;
+  facultyQuestion?: ReactNode;
   draft: CandidateProfileDraft;
   errors: Readonly<Record<string, string>>;
   isSavingProfile: boolean;
@@ -48,17 +48,7 @@ export function CandidateProfileSection({
             size="sm"
             variant="outline"
             type="button"
-            onClick={(event) => {
-              // Saving only the profile skips the browser's form submit checks.
-              const form = event.currentTarget.form;
-              for (const id of ["given-name", "family-name"]) {
-                const input = form?.querySelector<HTMLInputElement>(
-                  `input[autocomplete="${id}"]`,
-                );
-                if (input && !input.reportValidity()) return;
-              }
-              onSaveProfile();
-            }}
+            onClick={onSaveProfile}
             disabled={isSavingProfile}
             className="h-auto rounded-full border border-[var(--secondary)] px-4 py-2 text-sm font-medium text-[var(--secondary)] transition hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -86,44 +76,41 @@ export function CandidateProfileSection({
       )}
 
       <div className="grid grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2 [&_input]:placeholder:text-muted-foreground/85">
-        {facultyQuestion ? (
-          <NameFields
-            name={draft.name}
-            onChange={(name) => onChange("name", name)}
-            error={errors.name}
-          />
-        ) : (
-          <div className="flex flex-col gap-2.5">
+        {([
+          { field: "firstName", label: "First Name", autoComplete: "given-name", required: true },
+          { field: "lastName", label: "Last Name", autoComplete: "family-name", required: Boolean(facultyQuestion) },
+        ] as const).map(({ field, label, autoComplete, required }) => (
+          <div key={field} className="flex flex-col gap-2.5">
             <label
-              htmlFor="candidateName"
+              htmlFor={field}
               className="text-base font-medium leading-relaxed"
             >
-              Full name <span className="text-red-600">*</span>
+              {label} {required && <span className="text-red-600">*</span>}
             </label>
             <Input
-              id="candidateName"
+              id={field}
               type="text"
-              value={draft.name}
-              onChange={(e) => onChange("name", e.target.value)}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? "candidateName-error" : undefined}
+              required={required}
+              autoComplete={autoComplete}
+              pattern=".*\S.*"
+              value={draft[field]}
+              onChange={(e) => onChange(field, e.target.value)}
+              aria-invalid={Boolean(errors[field])}
+              aria-describedby={errors[field] ? `${field}-error` : undefined}
               className={`h-14 rounded-md border bg-white px-4 py-3 text-base shadow-none focus:outline-none focus:ring-2 focus:ring-[var(--secondary)] ${
-                errors.name
+                errors[field]
                   ? "border-red-400"
                   : "border-[var(--recruitment-border)]"
               }`}
-              placeholder="e.g. Jordan Lee"
             />
-            {errors.name && (
-              <p id="candidateName-error" className="text-xs text-red-600">
-                {errors.name}
+            {errors[field] && (
+              <p id={`${field}-error`} className="text-xs text-red-600">
+                {errors[field]}
               </p>
             )}
           </div>
-        )}
-        <div
-          className={`flex flex-col gap-2.5 ${facultyQuestion ? "md:col-span-2" : ""}`}
-        >
+        ))}
+        <div className="flex flex-col gap-2.5 md:col-span-2">
           <label
             htmlFor="candidateEmail"
             className="text-base font-medium leading-relaxed"
@@ -300,62 +287,5 @@ export function CandidateProfileSection({
         </div>
       </div>
     </section>
-  );
-}
-
-// Keep separately edited name parts intact while the adapter accepts a single name.
-function NameFields({
-  name,
-  onChange,
-  error,
-}: {
-  name: string;
-  onChange: (value: string) => void;
-  error?: string;
-}) {
-  const [first, setFirst] = React.useState(() => name.split(" ")[0]);
-  const [last, setLast] = React.useState(() =>
-    name.slice(first.length).trimStart(),
-  );
-  return (
-    <>
-      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
-        <span>
-          First Name <span className="text-red-600">*</span>
-        </span>
-        <Input
-          required
-          autoComplete="given-name"
-          value={first}
-          pattern=".*\S.*"
-          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
-          onChange={(event) => {
-            setFirst(event.target.value);
-            onChange(event.target.value + " " + last);
-          }}
-        />
-      </label>
-      <label className="flex flex-col gap-2.5 text-base font-medium leading-relaxed">
-        <span>
-          Last Name <span className="text-red-600">*</span>
-        </span>
-        <Input
-          required
-          autoComplete="family-name"
-          value={last}
-          pattern=".*\S.*"
-          className="h-14 rounded-md border-[var(--recruitment-border)] bg-white px-4 text-base shadow-none"
-          onChange={(event) => {
-            setLast(event.target.value);
-            onChange(first + " " + event.target.value);
-          }}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-700 md:col-span-2">
-          {error}
-        </p>
-      )}
-    </>
   );
 }

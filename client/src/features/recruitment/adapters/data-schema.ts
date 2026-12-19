@@ -24,6 +24,8 @@ const education = z
 export const candidatePatch = z
   .object({
     name: text,
+    firstName: text,
+    lastName: z.string().trim(),
     phone: z.string(),
     year: z.string(),
     location,
@@ -31,7 +33,11 @@ export const candidatePatch = z
   })
   .partial()
   .strict()
-  .refine((value) => Object.keys(value).length > 0);
+  .refine((value) => Object.keys(value).length > 0)
+  .refine(({ firstName, lastName, name }) =>
+    (firstName === undefined && lastName === undefined) ||
+    (firstName !== undefined && lastName !== undefined && name === `${firstName} ${lastName}`.trimEnd()),
+  );
 
 export const postingIdSchema = z.string().uuid();
 export const postingPathSchema = z.string().max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/);

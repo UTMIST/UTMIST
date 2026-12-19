@@ -129,11 +129,32 @@ it.each([
   { departmentIds: [id] },
   { email: "new@example.org" },
   { name: "  " },
+  { name: "Robin Anne van Example", firstName: "Robin Anne" },
+  { name: "Unmatched", firstName: "Robin Anne", lastName: "van Example" },
   { education: { school: "University" } },
   {},
 ])("rejects invalid profile edits before writing", async (patch) => {
   expect((await patchProfile(request("PATCH", patch))).status).toBe(400);
   expect(http).not.toHaveBeenCalled();
+});
+
+it("stores and reads separately entered candidate names", async () => {
+  const name = "Robin Anne van Example";
+  const firstName = "Robin Anne";
+  const lastName = "van Example";
+  const stored = { ...profile, name, first_name: firstName, last_name: lastName };
+  http.mockResolvedValueOnce(Response.json([stored])).mockResolvedValueOnce(Response.json([stored]));
+
+  const updated = await patchProfile(request("PATCH", { name, firstName, lastName }));
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toMatchObject({ name, firstName, lastName });
+  expect(JSON.parse(http.mock.calls[0][1].body)).toEqual({
+    name, first_name: firstName, last_name: lastName, updated_at: expect.any(String),
+  });
+
+  expect(await (await getProfile()).json()).toMatchObject({ name, firstName, lastName });
+  http.mockResolvedValueOnce(Response.json([{ ...stored, name: "Robin Lee" }]));
+  expect(await (await getProfile()).json()).toEqual({ id, name: "Robin Lee", email: profile.email });
 });
 
 it("reports a retryable Auth outage before reading or updating a profile", async () => {

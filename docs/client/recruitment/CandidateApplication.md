@@ -41,7 +41,12 @@ blank line. The `{{…}}` placeholders fill in submitted values. Use Markdown
 Markdown links and preserves line breaks. A plain-text copy accompanies it.
 The `![UTMIST](cid:utmist-logo)` line places the embedded UTMIST logo in the HTML signature.
 
-The submission includes name, account email, optional phone, year, school,
+The candidate profile saves first and last names separately. For older profiles,
+the first word of the account name fills the first name field and the rest fills
+the last name field. Applicants can correct either field before saving. Applicants
+who use one name can leave the last name blank on the standard form.
+
+The submission includes the combined name, account email, optional phone, year, school,
 field of study and expected graduation year as displayed on the form.
 Only the file selected on this application is attached. Profile edits and
 later uploads leave previous submissions unchanged. An interrupted request

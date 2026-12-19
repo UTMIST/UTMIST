@@ -21,6 +21,8 @@ type ProfileRow = {
   id: string;
   email: string | null;
   name: string | null;
+  first_name: string | null;
+  last_name: string | null;
   year: string | null;
   resume_upload: string | null;
   phone: string | null;
@@ -29,7 +31,7 @@ type ProfileRow = {
 };
 
 const profileColumns =
-  "id,email,name,year,resume_upload,phone,location,education";
+  "id,email,name,first_name,last_name,year,resume_upload,phone,location,education";
 
 export function checkDatabaseError(error: PostgrestError | null) {
   if (!error) return;
@@ -69,7 +71,7 @@ function requireRow<T>(row: T | null): T {
 
 function candidate(row: ProfileRow | null) {
   const profile = requireRow(row);
-  return userProfileToCandidate(
+  const candidate = userProfileToCandidate(
     {
       id: profile.id,
       email: profile.email ?? "",
@@ -83,6 +85,12 @@ function candidate(row: ProfileRow | null) {
       education: profile.education ?? undefined,
     },
   );
+  // Account settings can still edit the display name independently.
+  if (profile.first_name && typeof profile.last_name === "string" &&
+      candidate.name === `${profile.first_name} ${profile.last_name}`.trimEnd()) {
+    return { ...candidate, firstName: profile.first_name, lastName: profile.last_name };
+  }
+  return candidate;
 }
 
 /** Use the caller's cookie-scoped client. Postgres enforces profile ownership. */
@@ -115,9 +123,13 @@ export function createCandidatePostingAdapter(db: Database) {
           "Invalid profile fields.",
         );
       }
+      const { firstName, lastName, ...fields } = patch.data;
+      const names = fields.name !== undefined
+        ? { first_name: firstName ?? null, last_name: lastName ?? null }
+        : {};
       const { data, error } = await db
         .from("user")
-        .update({ ...patch.data, updated_at: new Date().toISOString() })
+        .update({ ...fields, ...names, updated_at: new Date().toISOString() })
         .eq("id", id)
         .select(profileColumns)
         .maybeSingle<ProfileRow>();
