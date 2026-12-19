@@ -64,7 +64,8 @@ async function renderConfirmation(snapshot: z.infer<typeof confirmationSnapshot>
     name: profile.name,
     position: posting.title,
     department: posting.department.name,
-    submittedAt: submissionDate.format(new Date(submittedAt)),
+    // The template supplies the sentence-ending period after the timestamp.
+    submittedAt: submissionDate.format(new Date(submittedAt)).replace(/\.$/, ""),
     email: profile.email,
     phone: profile.phone || "Not provided",
     year: normalizedYear(profile.year),

@@ -413,6 +413,8 @@ it("emails the stored application to the verified account after submission succe
     expect(message.text).toContain(expected);
   expect(message.text).not.toMatch(/private response|\{\{/);
   expect(message.text).not.toContain(saved.id);
+  expect(message.text).toContain("7:00 a.m. Thank you for applying to UTMIST!");
+  expect(message.html).toContain("7:00 a.m. Thank you for applying to UTMIST!");
   expect(message.html).toContain("<strong>Submitted Profile</strong>");
   expect(message.html).toContain("<strong>Application Answers</strong>");
   expect(message.html).toContain("(UTMIST)<br>\nContacts: <a href=");
