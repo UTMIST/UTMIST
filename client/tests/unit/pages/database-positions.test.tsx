@@ -120,8 +120,8 @@ it("keeps non-question edits after an application arrives while a recruiter is e
   fireEvent.click(await screen.findByRole("button", { name: "Edit posting for Database role" }));
   const form = within(screen.getByRole("form", { name: "Edit Position" }));
   fireEvent.change(form.getByLabelText("Description"), { target: { value: "Updated description" } });
-  expect(form.getByLabelText("Résumé")).toHaveValue("optional");
-  fireEvent.change(form.getByLabelText("Résumé"), { target: { value: "required" } });
+  expect(form.getByLabelText("Resume")).toHaveValue("optional");
+  fireEvent.change(form.getByLabelText("Resume"), { target: { value: "required" } });
   fireEvent.change(form.getByLabelText("Question 1"), { target: { value: "Updated prompt?" } });
   http.mockResolvedValueOnce(response(null, 409)).mockResolvedValueOnce(response(locked));
   fireEvent.click(form.getByRole("button", { name: "Save changes" }));
@@ -273,8 +273,8 @@ it("creates a native position with the remaining prompts and their required flag
   const fields = { Title: "New role", Description: "Details", Summary: "Brief", "Close date (UTC)": "2027-02-01" };
   for (const [label, value] of Object.entries(fields))
     fireEvent.change(form.getByLabelText(label), { target: { value } });
-  expect(form.getByLabelText("Résumé")).toHaveValue("optional");
-  fireEvent.change(form.getByLabelText("Résumé"), { target: { value: "required" } });
+  expect(form.getByLabelText("Resume")).toHaveValue("optional");
+  fireEvent.change(form.getByLabelText("Resume"), { target: { value: "required" } });
   fireEvent.click(form.getByRole("button", { name: "Add question" }));
   fireEvent.click(form.getByRole("button", { name: "Add question" }));
   fireEvent.change(form.getByLabelText("Question 2"), { target: { value: "Portfolio?" } });

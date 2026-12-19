@@ -106,7 +106,7 @@ export async function submitApplication(
   if (error?.code === "PT422")
     throw new RecruitmentAdapterError(
       RecruitmentErrorCode.Validation,
-      "Attach a PDF résumé to apply for this position.",
+      "Attach a PDF resume to apply for this position.",
     );
   checkDatabaseError(error);
   if (!data?.id || !data.submittedAt)

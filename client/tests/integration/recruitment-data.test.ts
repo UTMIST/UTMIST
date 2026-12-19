@@ -487,12 +487,12 @@ it("rejects invalid answers, extra privileges and mislabeled or oversized attach
   expect(http).not.toHaveBeenCalled();
 });
 
-it("returns a résumé validation error from the database requirement", async () => {
+it("returns a resume validation error from the database requirement", async () => {
   http.mockResolvedValueOnce(Response.json({ code: "PT422", message: "Resume required" }, { status: 422 }));
   const posting = { ...native, resumeRequired: true };
   const response = await submit(formRequest({ posting }));
   expect(response.status).toBe(400);
-  expect(await response.json()).toMatchObject({ error: "Attach a PDF résumé to apply for this position." });
+  expect(await response.json()).toMatchObject({ error: "Attach a PDF resume to apply for this position." });
   expect(JSON.parse(http.mock.calls[0][1].body)).toMatchObject({ expected_posting: posting, pdf_base64: null });
 });
 

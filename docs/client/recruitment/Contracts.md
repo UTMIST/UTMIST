@@ -220,7 +220,7 @@ after the profile, posting and co-op year migrations, then apply the
 [review queue migration](../../../client/supabase/migrations/20261217020000_recruitment_review_queue.sql).
 Apply the [application updates migration](../../../client/supabase/migrations/20261218020000_recruitment_application_updates.sql)
 after the position edit migration. It adds stable posting paths, a per-position
-résumé requirement, and confirmation email delivery. Existing postings default
+resume requirement, and confirmation email delivery. Existing postings default
 to optional, and submission checks the current requirement before saving.
 Apply the [review queue title migration](../../../client/supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql)
 to show current position titles in the reviewer filter and search both current
@@ -253,7 +253,7 @@ same account to one position. The first insert returns 201 and a retry
 returns 200 with the original receipt. Neither path returns internal notes.
 Legacy rows without a snapshot stay untouched and out of the live review queue.
 
-The separate account résumé upload uses Drive and can replace a file.
+The separate account resume upload uses Drive and can replace a file.
 An application instead stores its own PDF in `Applicants.resume_pdf`.
 The route checks size, extension, MIME type and parses the PDF before
 accepting an unencrypted document with at least one page.

@@ -26,7 +26,7 @@ clears loaded data. Failed requests never load sample records.
 ## Applications
 
 - `ApplicantsPageClient` loads the granted queue. Filter by department,
-  posting, stage, candidate name or email, program, year and résumé presence.
+  posting, stage, candidate name or email, program, year and resume presence.
   Select **Apply filters** to load the first page of results. The server
   returns up to 25 applications per page and counts across all matches.
   The position count includes submissions with a saved snapshot for the current
@@ -34,12 +34,12 @@ clears loaded data. Failed requests never load sample records.
 - `ReviewerTable` groups applications by stage. Each group sorts by submission
   time, oldest first by default. The live list shows read-only status.
 - `ApplicantProfileClient` and `ReviewerDetailPanel` open the saved profile,
-  posting, answers, résumé and any existing internal note. Downloading the
+  posting, answers, resume and any existing internal note. Downloading the
   PDF requires a fresh department check. It has no public file URL.
 - `ExportApplications` sends the current page’s IDs in visible order. The server
   rechecks access and exports the intersection of the requested IDs and
   authorized rows. The CSV includes name, email, department, position, UTC
-  submission time, résumé presence, status and internal notes. It excludes
+  submission time, resume presence, status and internal notes. It excludes
   answers and file contents.
 
 The in-memory adapter remains available to isolated tests for attributed
@@ -75,7 +75,7 @@ The server rechecks department roles on each request. Only authorized
 departments appear, including those with no postings. Each role permits
 viewing applicant counts, creating positions and updating deadlines and
 status. Use **Edit** on a position to update its title, summary, description,
-and existing external link or UTMIST questions and résumé requirement. Questions
+and existing external link or UTMIST questions and resume requirement. Questions
 lock as soon as an application arrives. Drafts are excluded.
 
 Positions are split into **Open** and **Closed** tabs. The Open tab includes
@@ -87,7 +87,7 @@ selected tab stays in place. Extend an expired due date before reopening.
 The **New Position** form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, and closing date.
-New postings default to **Apply on UTMIST**. Choose whether the PDF résumé is optional
+New postings default to **Apply on UTMIST**. Choose whether the PDF resume is optional
 or required. Add up to 20 questions
 and mark each required or optional. Turn on **Use an external application
 form** to enter a required HTTPS URL. The candidate page then shows an
@@ -120,5 +120,5 @@ pending respectively.
 
 The frontend layout supplies the shared navbar. The queue uses the public
 site's Instrument Sans, section headings, and muted text for secondary
-information. The résumé link points to the guarded download route. The sidebar and table use only available fields. The
+information. The resume link points to the guarded download route. The sidebar and table use only available fields. The
 original icons and moon artwork live under `client/public/recruitment/`.

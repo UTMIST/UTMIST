@@ -322,7 +322,7 @@ it("submits saved fields and answers once, preserving the draft through a failed
   const profilePanel = screen.getByRole("region", { name: "Candidate Profile" });
   expect(apply).toHaveAttribute("href", `#${profilePanel.id}`);
   expect(profilePanel).toHaveAttribute("tabindex", "-1");
-  expect(screen.getByLabelText(/résumé/i)).not.toBeRequired();
+  expect(screen.getByLabelText(/resume/i)).not.toBeRequired();
   expect(screen.queryByRole("link", { name: /apply externally/i })).not.toBeInTheDocument();
   const name = screen.getByDisplayValue(candidate.name);
   fireEvent.change(name, { target: { value: "Unsaved name" } });
@@ -350,16 +350,16 @@ it("submits saved fields and answers once, preserving the draft through a failed
   expect(init.body.has("resume")).toBe(false);
 });
 
-it("requires a PDF when the posting makes a résumé mandatory", async () => {
+it("requires a PDF when the posting makes a resume mandatory", async () => {
   postings.mockResolvedValue(response({ ...nativeRole, resumeRequired: true }));
   render(await page(role.applicationPath));
   const button = await screen.findByRole("button", { name: "Submit application" });
-  expect(screen.getByLabelText(/résumé \(required pdf/i)).toBeRequired();
+  expect(screen.getByLabelText(/resume \(required pdf/i)).toBeRequired();
   fireEvent.change(screen.getByRole("textbox", { name: /why research/i }), {
     target: { value: "My answer" },
   });
   fireEvent.submit(button.closest("form")!);
-  expect(await screen.findByRole("alert")).toHaveTextContent("Attach a PDF résumé");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Attach a PDF resume");
   expect(global.fetch).not.toHaveBeenCalledWith("/api/recruitment/applications", expect.objectContaining({ method: "POST" }));
 });
 

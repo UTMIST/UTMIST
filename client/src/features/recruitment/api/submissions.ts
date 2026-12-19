@@ -138,7 +138,7 @@ export function submit(request: Request) {
     const file = form.get("resume");
     const pdf = file === null ? null : await resumePdf(file);
     if (file !== null && !pdf)
-      return recruitmentJson({ error: "Choose a readable, unencrypted PDF résumé up to 2 MB." }, 400);
+      return recruitmentJson({ error: "Choose a readable, unencrypted PDF resume up to 2 MB." }, 400);
     const result = await submitApplication(
       {
         candidateId: recruitmentId("user", id),

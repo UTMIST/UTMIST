@@ -222,7 +222,7 @@ export function ReviewerDetailPanel({
               <dt className="text-[var(--muted-foreground)]">Resume</dt>
               <dd className="font-medium text-gray-900">
                 {readOnly && candidate.resumeUploadedAt
-                  ? <a className="ui-focus text-secondary underline" download href={"/api/recruitment/reviews/" + (view.reviewReference ?? application.id) + "/resume"}>Download résumé</a>
+                  ? <a className="ui-focus text-secondary underline" download href={"/api/recruitment/reviews/" + (view.reviewReference ?? application.id) + "/resume"}>Download resume</a>
                   : candidate.resumeUploadedAt
                   ? `Uploaded ${formatReviewerDateTime(candidate.resumeUploadedAt)}`
                   : "No file attached"}

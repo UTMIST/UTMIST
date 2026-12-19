@@ -71,7 +71,7 @@ async function renderConfirmation(snapshot: z.infer<typeof confirmationSnapshot>
     school: profile.education.school,
     fieldOfStudy: profile.education.fieldOfStudy,
     graduationYear: profile.education.graduationYear || "Not provided",
-    resume: hasResume ? "PDF attached to your application" : "No résumé attached",
+    resume: hasResume ? "PDF attached to your application" : "No resume attached",
     answers: answersText || "This posting had no questions.",
   };
 

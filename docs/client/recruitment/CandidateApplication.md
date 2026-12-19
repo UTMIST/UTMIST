@@ -24,7 +24,7 @@ in a new tab. The posting page omits the candidate profile and submission
 forms. For a UTMIST posting, sign in, complete and save the profile once,
 then answer the role’s questions in
 [SubmissionForm](../../../client/src/features/recruitment/components/candidate/SubmissionForm.tsx).
-Attach a PDF up to 2 MiB if the posting requires a résumé or you want to include one,
+Attach a PDF up to 2 MiB if the posting requires a resume or you want to include one,
 then select **Submit application**. Any
 unsaved profile changes disable submission. The confirmation shows the
 submission date. Signed-in applicants can reopen the job link
@@ -119,4 +119,4 @@ artwork in `client/public/recruitment/`. Reduced-motion mode switches directly t
   Candidates may select up to three interests and enter up to 200 words
   for the motivation essay.
 - The file picker checks a local PDF, DOC or DOCX file up to 10 MB. Neither
-  the file nor its name is submitted. Live résumé storage belongs to #298.
+  the file nor its name is submitted. Live resume storage belongs to #298.

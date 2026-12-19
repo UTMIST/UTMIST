@@ -56,12 +56,12 @@ export function SubmissionForm({
         !resume.size ||
         resume.size > 2 * 1024 * 1024
       ) {
-        setError("Choose a PDF résumé up to 2 MB.");
+        setError("Choose a PDF resume up to 2 MB.");
         return;
       }
       body.set("resume", resume);
     } else if (posting.resumeRequired) {
-      setError("Attach a PDF résumé to apply for this position.");
+      setError("Attach a PDF resume to apply for this position.");
       return;
     }
     const { id, name, email, year, phone, education } = profile;
@@ -145,7 +145,7 @@ export function SubmissionForm({
           </label>
         ))}
         <label className="grid min-w-0 gap-2 font-medium">
-          Résumé ({posting.resumeRequired ? "required" : "optional"} PDF, up to 2 MB)
+          Resume ({posting.resumeRequired ? "required" : "optional"} PDF, up to 2 MB)
           <input
             type="file"
             accept="application/pdf,.pdf"

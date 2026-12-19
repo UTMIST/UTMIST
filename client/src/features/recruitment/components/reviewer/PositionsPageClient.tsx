@@ -604,7 +604,7 @@ function ApplicationFields() {
 function ResumeRequirementField({ required = false }: { required?: boolean }) {
   return (
     <label className={positionLabel}>
-      Résumé
+      Resume
       <NativeSelect name="resumeRequired" defaultValue={required ? "required" : "optional"}
         containerClassName="block" className="h-11 border-[var(--recruitment-border)] ps-4">
         <option value="optional">Optional</option>

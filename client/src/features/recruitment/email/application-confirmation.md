@@ -19,7 +19,7 @@ Year of study: {{year}}
 School: {{school}}
 Field of study: {{fieldOfStudy}}
 Expected graduation year: {{graduationYear}}
-Résumé: {{resume}}
+Resume: {{resume}}
 
 **Application Answers**
 
