@@ -1,15 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { Footer, HeroSection, PublicSiteHero } from "@/shared/ui";
+import { FlutedGlassBackground, Footer, HeroSection, PublicSiteHero } from "@/shared/ui";
 import { WebRedesignProvider } from "@/shared/ui/client";
 
 const mockSetPaused = jest.fn();
 const mockSetFooterPaused = jest.fn();
+const mockSetNavbarPaused = jest.fn();
 const mockDispose = jest.fn();
 jest.mock("@/shared/lib/client", () => ({
   createFlutedGlassRenderer: (_canvas: HTMLCanvasElement, surface: HTMLElement) => ({
-    setPaused: surface.classList.contains("footer-backdrop") ? mockSetFooterPaused : mockSetPaused,
+    setPaused: surface.classList.contains("navbar-glass-backdrop")
+      ? mockSetNavbarPaused
+      : surface.classList.contains("footer-backdrop") ? mockSetFooterPaused : mockSetPaused,
     dispose: mockDispose,
   }),
 }));
@@ -46,6 +49,24 @@ it("releases the renderer when the hero is unmounted", () => {
   const { unmount } = render(<PublicSiteHero title="Hero" headingId="hero-title" />);
   unmount();
   expect(mockDispose).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the navbar paused under reduced motion even when the hero resumes", async () => {
+  prefersReducedMotion = true;
+  const user = userEvent.setup();
+  render(
+    <>
+      <PublicSiteHero title="Hero" headingId="hero-title" />
+      <FlutedGlassBackground className="navbar-glass-backdrop" alwaysRespectReducedMotion />
+    </>,
+  );
+  expect(mockSetNavbarPaused).toHaveBeenLastCalledWith(true);
+
+  await user.click(screen.getByRole("button", { name: "Resume background animation" }));
+  expect(mockSetPaused).toHaveBeenLastCalledWith(false);
+  expect(mockSetNavbarPaused).toHaveBeenLastCalledWith(true);
+
+  await user.click(screen.getByRole("button", { name: "Pause background animation" }));
 });
 
 it.each([false, true])("synchronizes both controls with reduced motion set to %s", async (reducedMotion) => {

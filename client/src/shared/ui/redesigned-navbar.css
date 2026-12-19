@@ -6,6 +6,18 @@
   --nav-edge: var(--gray1);
 }
 
+.navbar-glass-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(0 0 0 / 28%);
+}
+
+body:has([data-public-site-hero]) .navbar-glass-backdrop {
+  display: none;
+}
+
 /* Inset only the paint so the full 44px target still meets the dropdown. */
 .redesigned-navbar-item::before {
   content: "";
