@@ -1,6 +1,7 @@
 import { type CSSProperties, useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Link2 } from "lucide-react";
 import { FaDiscord, FaGithub, FaInstagram, FaLinkedinIn, FaMedium, FaYoutube } from "react-icons/fa";
 
 import smallLogo from "@/assets/logos/utmist-logo-small.svg";
@@ -11,25 +12,61 @@ import discord from "@/assets/logos/discord.svg";
 import instagram from "@/assets/logos/instagram.svg";
 import medium from "@/assets/logos/medium.svg";
 import youtube from "@/assets/logos/youtube.svg";
+import type { SiteSocialLink } from "@/shared/lib";
 import { FlutedGlassBackground } from "./fluted-glass-background";
 import "@/styles/footer.css";
 
 // Crop the brand glyphs to their artwork so a shared height also sizes the visible marks.
-const socials = [
-  { name: "Discord", href: "https://discord.com/invite/88mSPw8", icon: discord, Mark: FaDiscord, viewBox: "26 32 588 448" },
-  { name: "LinkedIn", href: "https://www.linkedin.com/company/utmist/", icon: linkedin, Mark: FaLinkedinIn, viewBox: "0 0 448 448" },
-  { name: "Instagram", href: "https://www.instagram.com/uoft_utmist/", icon: instagram, Mark: FaInstagram, viewBox: "0 32 448 448" },
-  { name: "YouTube", href: "https://www.youtube.com/@UTMIST", icon: youtube, Mark: FaYoutube, viewBox: "15 64 546 384" },
-  { name: "GitHub", href: "https://github.com/UTMIST", icon: github, Mark: FaGithub, viewBox: "0 8 496 484" },
-  { name: "Medium", href: "https://medium.com/demistify", icon: medium, Mark: FaMedium, viewBox: "0 32 448 448" },
-];
+const socialIcons = new Map([
+  ["discord", { icon: discord, Mark: FaDiscord, viewBox: "26 32 588 448" }],
+  ["linkedin", { icon: linkedin, Mark: FaLinkedinIn, viewBox: "0 0 448 448" }],
+  ["instagram", { icon: instagram, Mark: FaInstagram, viewBox: "0 32 448 448" }],
+  ["youtube", { icon: youtube, Mark: FaYoutube, viewBox: "15 64 546 384" }],
+  ["github", { icon: github, Mark: FaGithub, viewBox: "0 8 496 484" }],
+  ["medium", { icon: medium, Mark: FaMedium, viewBox: "0 32 448 448" }],
+]);
+
+function FooterSocialLinks({ links, redesign = false }: {
+  links: readonly SiteSocialLink[];
+  redesign?: boolean;
+}) {
+  if (links.length === 0) return null;
+  return (
+    <ul className={redesign ? "footer-redesign-socials" : "footer-socials"} aria-label="UTMIST social media">
+      {links.map(({ label, url }, index) => {
+        const artwork = socialIcons.get(label.toLowerCase());
+        const { Mark, icon, viewBox } = artwork ?? {};
+        return (
+          <li key={`${index}:${label}:${url}`} className={redesign ? undefined : "footer-logo-container"}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`UTMIST on ${label}`}
+              title={label}
+              className={redesign ? "footer-redesign-social-link" : undefined}
+            >
+              {redesign && Mark
+                ? <Mark viewBox={viewBox} className="h-5 w-full" aria-hidden="true" focusable="false" />
+                : icon
+                  ? <Image src={icon} alt="" />
+                  : <Link2 className="size-5" aria-hidden="true" />}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function Footer({
   variant = "legacy",
   accentColor,
+  socialLinks = [],
 }: {
   variant?: "legacy" | "redesign";
   accentColor?: string;
+  socialLinks?: readonly SiteSocialLink[];
 }) {
   const tintId = useId();
 
@@ -40,22 +77,7 @@ export default function Footer({
           <Image src={smallLogo} alt="UTMIST Logo" width={32} height={32} />
           <span className="navbar-logo-text">UTMIST</span>
         </div>
-        <ul className="footer-socials" aria-label="UTMIST social media">
-          {socials.map(({ name, href, icon }) => (
-            <li key={name}>
-              <div className="footer-logo-container">
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`UTMIST on ${name}`}
-                >
-                  <Image src={icon} alt="" />
-                </a>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <FooterSocialLinks links={socialLinks} />
         <div className="bug-report-container">
           <a
             href="https://github.com/UTMIST/UTMIST/issues"
@@ -110,21 +132,7 @@ export default function Footer({
           </p>
         </div>
 
-        <ul className="footer-redesign-socials" aria-label="UTMIST social media">
-          {socials.map(({ name, href, Mark, viewBox }) => (
-            <li key={name}>
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`UTMIST on ${name}`}
-                className="footer-redesign-social-link"
-              >
-                <Mark viewBox={viewBox} className="h-5 w-full" aria-hidden="true" focusable="false" />
-              </a>
-            </li>
-          ))}
-        </ul>
+        <FooterSocialLinks links={socialLinks} redesign />
       </div>
     </footer>
   );

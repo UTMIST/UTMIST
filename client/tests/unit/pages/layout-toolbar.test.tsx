@@ -7,6 +7,7 @@ const mockSiteFooter = jest.fn();
 const mockHideOnEigenAI = jest.fn(({ children }: { children: ReactNode }) => children);
 const mockRedesignEnabled = jest.fn();
 const mockRecruitment = jest.fn();
+const socialLinks = [{ label: "Discord", url: "https://discord.com/invite/published" }];
 let mockPath = "/";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPath }));
 
@@ -27,6 +28,7 @@ jest.mock("react-hot-toast", () => ({ Toaster: () => null }));
 jest.mock("@/shared/lib/server", () => ({
   isWebRedesignEnabled: () => mockRedesignEnabled(),
   isRecruitmentPreviewEnabled: () => mockRecruitment(),
+  readSiteSocialLinks: jest.fn(async () => socialLinks),
 }));
 
 import RootLayout from "@/app/(frontend)/layout";
@@ -72,7 +74,7 @@ describe("frontend toolbar visibility", () => {
     for (const path of ["/careers", "/apply", "/apply/role", "/applicants/positions", "/projects"]) {
       mockPath = path;
       renderToStaticMarkup(layout);
-      expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: path !== "/projects" });
+      expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: path !== "/projects", socialLinks });
     }
   });
 
@@ -83,7 +85,7 @@ describe("frontend toolbar visibility", () => {
       await RootLayout({ children: <main>Page content</main> }),
     );
 
-    expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: enabled });
+    expect(mockSiteFooter).toHaveBeenLastCalledWith({ redesignEnabled: enabled, socialLinks });
     expect(markup.includes("Scroll to top")).toBe(!enabled);
     expect(mockHideOnEigenAI).toHaveBeenCalledTimes(2);
   });
