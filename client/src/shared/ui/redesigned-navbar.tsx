@@ -81,6 +81,8 @@ export default function RedesignedNavbar() {
       {!overlaysHero && (
         <FlutedGlassBackground
           geometryScale="viewport"
+          fallbackSrc="/redesign/backgrounds/footer-background.webp"
+          fallbackMobileSrc="/redesign/backgrounds/footer-background-mobile.webp"
           className="navbar-glass-backdrop"
           alwaysRespectReducedMotion
         />

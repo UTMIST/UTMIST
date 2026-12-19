@@ -6,7 +6,6 @@ import { useUser } from "@/shared/lib/client";
 import { PillButton } from "@/shared/ui";
 import { PositionsAccessLoading } from "./PositionsAccessLoading";
 import { PositionsWorkspace, type PositionRow } from "./PositionsPageClient";
-import { ReviewerWorkspaceNav } from "./ReviewerWorkspaceNav";
 
 interface Snapshot {
   now: string;
@@ -89,29 +88,26 @@ function StaffPositions({ userId }: { userId: string }) {
   }
 
   if (state.status === "denied") return null;
+  if (state.status === "loading") return <PositionsAccessLoading />;
   if (state.status === "error") return (
     <div role="alert" className="col-span-full space-y-3 p-6">
       <p>{state.message}</p>
       <PillButton onClick={() => { setState({ status: "loading" }); setAttempt(attempt + 1); }}>Reload positions</PillButton>
     </div>
   );
-  const snapshot = state.status === "ready" ? state.snapshot : undefined;
-  if (snapshot && !snapshot.departments.length)
+  const { snapshot } = state;
+  if (!snapshot.departments.length)
     return <p className="col-span-full p-6">No matching hiring departments.</p>;
 
   return (
-    <>
-      <ReviewerWorkspaceNav positionsAuthorized />
-      <PositionsWorkspace
-        key={JSON.stringify(snapshot?.departments ?? [])}
-        loading={!snapshot}
-        now={snapshot ? Date.parse(snapshot.now) : 0}
-        departments={snapshot?.departments ?? []}
-        editableDepartmentIds={snapshot?.departments.map((d) => d.id) ?? []}
-        positions={snapshot?.positions ?? []}
-        onCreate={(fields) => save(fields)}
-        onChange={(id, changes) => save(changes, id)}
-      />
-    </>
+    <PositionsWorkspace
+      key={JSON.stringify(snapshot.departments)}
+      now={Date.parse(snapshot.now)}
+      departments={snapshot.departments}
+      editableDepartmentIds={snapshot.departments.map((d) => d.id)}
+      positions={snapshot.positions}
+      onCreate={(fields) => save(fields)}
+      onChange={(id, changes) => save(changes, id)}
+    />
   );
 }

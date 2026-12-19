@@ -106,7 +106,7 @@ labels and choices use the base text size.
 
 The fixture preview starts with the [Video Editor sample](https://www.figma.com/design/NO6Ltgze2CTZucVxSdBwVf/utmist-website?node-id=321-35).
 Careers lists the open positions. Apply now jumps to the form for this role. `candidate/MistyDeck.tsx` flips through three cards on activation using the local
-artwork in `client/public/recruitment/`. Reduced-motion mode switches directly to the next face. The submission confirmation and application history show the candidate-safe stage.
+artwork in character folders under `client/public/recruitment/`. Reduced-motion mode switches directly to the next face. The submission confirmation and application history show the candidate-safe stage.
 
 ## Video Editor sample
 

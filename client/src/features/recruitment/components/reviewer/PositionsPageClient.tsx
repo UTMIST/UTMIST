@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { Plus } from "lucide-react";
-import { Input, NativeSelect, PillButton, Textarea } from "@/shared/ui";
+import { Eye, Pencil, Plus } from "lucide-react";
+import { IconButton, Input, NativeSelect, PillButton, Switch, Textarea } from "@/shared/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/client";
 import {
   PostingStatus,
   recruitmentId,
@@ -20,20 +20,23 @@ import {
   ReviewerWorkspace,
   reviewerFilterGroup as borderedGroup,
   reviewerFilterSelect as control,
+  reviewerOutlineControl,
 } from "./ReviewerWorkspace";
-import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
+import { ReviewerTableGroup } from "./ReviewerTableGroup";
+import { ReviewerPagination } from "./ReviewerPagination";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
-const openGroups = ["Open", "Scheduled to close", "Scheduled to open"] as const;
+const openStatuses = ["Open", "Scheduled to close", "Scheduled to open"] as const;
+const openSections = ["Open", "Scheduled to open"] as const;
 const positionTabs = ["Open", "Closed"] as const;
 type PositionTab = (typeof positionTabs)[number];
-type PositionGroup = (typeof openGroups)[number] | "Closed";
-const groupHeadings: Record<PositionGroup, string> = {
+type PositionGroup = (typeof openStatuses)[number] | "Closed";
+const groupHeadings: Record<(typeof openSections)[number] | "Closed", string> = {
   Open: "Open",
-  "Scheduled to close": "Scheduled to Close",
   "Scheduled to open": "Scheduled to Open",
   Closed: "Closed",
 };
 const day = 24 * 60 * 60 * 1000;
+const positionsPerPage = 25;
 const emptyFilters = {
   department: "",
   position: "",
@@ -56,6 +59,34 @@ function positionGroup(posting: Position, now: number): PositionGroup {
   if (posting.status !== PostingStatus.Open || closesAt <= now) return "Closed";
   if (Date.parse(posting.opensAt) > now) return "Scheduled to open";
   return closesAt - now <= 30 * day ? "Scheduled to close" : "Open";
+}
+
+function PostingStatusControl({ title, status, disabled, hint, onSelect }: {
+  title: string;
+  status: PositionTab | "Scheduled";
+  disabled: boolean;
+  hint?: string;
+  onSelect: (next: PositionTab, trigger: HTMLButtonElement | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <Select value={status} open={open} onOpenChange={setOpen} disabled={disabled}
+      onValueChange={(next) => {
+        // Typeahead on the closed trigger also changes the value; only commit a choice made in the open picker.
+        if (open && next !== status && (next === "Open" || next === "Closed")) onSelect(next, trigger.current);
+      }}>
+      <SelectTrigger ref={trigger} aria-label={`Status for ${title}`} title={hint}
+        className={`ui-focus h-9 cursor-pointer gap-2 rounded-full ps-3 pe-3 text-primary shadow-none ${reviewerOutlineControl} focus:ring-0 disabled:cursor-default disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:hover:border-border disabled:hover:bg-muted [&>svg]:text-muted-foreground [&>svg]:opacity-100 disabled:[&>svg]:opacity-50`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="start" className="rounded-xl border-[var(--border-brand)] bg-white text-primary">
+        <SelectItem value="Open">Open</SelectItem>
+        <SelectItem value="Closed">Closed</SelectItem>
+        {status === "Scheduled" && <SelectItem value="Scheduled">Scheduled</SelectItem>}
+      </SelectContent>
+    </Select>
+  );
 }
 
 function toggle<Value>(values: Value[], value: Value) {
@@ -87,7 +118,6 @@ interface CreatePosition {
 }
 
 interface WorkspaceProps {
-  loading?: boolean;
   now: number;
   departments: readonly DepartmentSummary[];
   positions: readonly PositionRow[];
@@ -97,13 +127,14 @@ interface WorkspaceProps {
 }
 
 export function PositionsWorkspace({
-  loading = false, now, departments, positions, editableDepartmentIds, onCreate, onChange,
+  now, departments, positions, editableDepartmentIds, onCreate, onChange,
 }: WorkspaceProps) {
   const minimumDate = new Date(now).toISOString().slice(0, 10);
   const groupFor = (row: PositionRow) => positionGroup(row.posting, now);
   const tabsId = useId();
   const tabList = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<PositionTab>("Open");
+  const [requestedPage, setRequestedPage] = useState(1);
   const [statusNotice, setStatusNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(emptyFilters);
@@ -132,16 +163,27 @@ export function PositionsWorkspace({
     const difference = Date.parse(left.posting.closesAt) - Date.parse(right.posting.closesAt);
     return closingFirst ? difference : -difference;
   });
-  const rowsByGroup = Object.groupBy(filtered, groupFor);
+  function sectionFor(row: PositionRow) {
+    const group = groupFor(row);
+    return group === "Scheduled to close" ? "Open" : group;
+  }
+  const rowsByGroup = Object.groupBy(filtered, sectionFor);
   const closedCount = rowsByGroup.Closed?.length ?? 0;
   const tabCounts = { Open: filtered.length - closedCount, Closed: closedCount };
-  const visibleGroups = activeTab === "Open" ? openGroups : ["Closed"] as const;
-  const scheduled = rowsByGroup["Scheduled to close"]?.length ?? 0;
+  const visibleGroups = activeTab === "Open" ? openSections : ["Closed"] as const;
+  const pages = Math.max(1, Math.ceil(tabCounts[activeTab] / positionsPerPage));
+  const page = Math.min(requestedPage, pages);
+  const pageStart = (page - 1) * positionsPerPage;
+  const pageRows = visibleGroups.flatMap((group) => rowsByGroup[group] ?? [])
+    .slice(pageStart, pageStart + positionsPerPage);
+  const pageGroups = Object.groupBy(pageRows, sectionFor);
+  const scheduled = filtered.filter((row) => groupFor(row) === "Scheduled to close").length;
   const total = filtered.reduce((count, position) => count + (position.applicantCount ?? 0), 0);
 
   function clearFilters() {
     setDraft(emptyFilters);
     setFilters(emptyFilters);
+    setRequestedPage(1);
   }
 
   function canEdit(departmentId: DepartmentId) {
@@ -178,6 +220,7 @@ export function PositionsWorkspace({
   function selectTab(tab: PositionTab) {
     if (tab === activeTab) return;
     setActiveTab(tab);
+    setRequestedPage(1);
     setStatusNotice("");
     editTrigger.current = null;
     setEditBaseline(undefined);
@@ -193,7 +236,7 @@ export function PositionsWorkspace({
     tabList.current?.querySelector<HTMLButtonElement>(`[data-position-tab="${next}"]`)?.focus();
   }
 
-  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLButtonElement) {
+  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLElement | null) {
     const status = destination === "Open" ? PostingStatus.Open : PostingStatus.Closed;
     setStatusNotice("");
     void updatePositions(posting.department.id, () => onChange(posting.id, { status }), () => {
@@ -274,13 +317,12 @@ export function PositionsWorkspace({
       summaryLabel="Position summary"
       metrics={[
         { label: "Total applicants", value: filtered.some((row) => row.applicantCount === null) ? "—" : total },
-        { label: "Open positions", value: filtered.filter((position) => ["Open", "Scheduled to close"].includes(groupFor(position))).length },
+        { label: "Open positions", value: rowsByGroup.Open?.length ?? 0 },
         { label: "Scheduled to close", value: scheduled },
-      ].map(({ label, value }) => ({ label, value: loading ? "—" : value }))}
+      ]}
       sidebar={
         <ReviewerFilters
-          disabled={loading}
-          onApply={() => setFilters(draft)}
+          onApply={() => { setFilters(draft); setRequestedPage(1); }}
           onReset={clearFilters}
         >
           <div className={borderedGroup}>
@@ -306,7 +348,7 @@ export function PositionsWorkspace({
           {activeTab === "Open" && (
             <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
               <h3 id="position-status-filter">Open Position Status</h3>
-              {openGroups.map((group) => (
+              {openStatuses.map((group) => (
                 <label key={group} className="flex items-center gap-2.5 leading-[22px]">
                   <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
                     onChange={() => setDraft({ ...draft, groups: toggle(draft.groups, group) })} />
@@ -343,16 +385,18 @@ export function PositionsWorkspace({
             compact
             type="button"
             icon={showCreate ? null : <Plus />}
-            className={showCreate ? "h-10 px-5 py-0" : "h-10 gap-3 py-0 ps-5 pe-3"}
+            className={showCreate
+              ? "h-10 py-0 ps-4 pe-4"
+              : "h-10 py-0 [&>span]:size-8"}
             disabled={!canCreate || saving}
             aria-expanded={canCreate && showCreate}
             aria-controls="new-position"
             onClick={() => { setError(""); editTrigger.current = null; setEditBaseline(undefined); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
-          <NativeSelect aria-label="Sort by close date" disabled={loading} value={closingFirst ? "soonest" : "latest"}
-            className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
-            onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
+          <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
+            className={`${reviewerOutlineControl} ps-5`}
+            onChange={(event) => { setClosingFirst(event.target.value === "soonest"); setRequestedPage(1); }}>
             <option value="soonest">Closing soonest</option>
             <option value="latest">Closing latest</option>
           </NativeSelect>
@@ -367,7 +411,6 @@ export function PositionsWorkspace({
             data-position-tab={tab}
             type="button"
             role="tab"
-            disabled={loading}
             aria-selected={tab === activeTab}
             aria-controls={`${tabsId}-panel`}
             tabIndex={tab === activeTab ? 0 : -1}
@@ -375,7 +418,7 @@ export function PositionsWorkspace({
             onKeyDown={(event) => handleTabKey(event, tab)}
             className="ui-focus -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground aria-selected:border-secondary aria-selected:text-secondary"
           >
-            {tab}<span className="tabular-nums">{loading ? "—" : tabCounts[tab]}</span>
+            {tab}<span className="tabular-nums">{tabCounts[tab]}</span>
           </button>
         ))}
       </div>
@@ -465,23 +508,21 @@ export function PositionsWorkspace({
             )}
           </fieldset>
           <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--recruitment-rule)] pt-4">
-            <PillButton compact type="button" disabled={saving} onClick={closeEditor}>Cancel</PillButton>
+            <PillButton compact type="button" disabled={saving} className="bg-white" onClick={closeEditor}>Cancel</PillButton>
             <PillButton compact type="submit" disabled={saving} className="bg-white">Save changes</PillButton>
           </div>
         </form>
       )}
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeTab}`} tabIndex={0} className="ui-focus space-y-7">
-        {loading
-          ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Loading positions…</p>
-          : !tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
+        {!tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
         <LayoutGroup>
           {visibleGroups.map((group) => {
-            const rows = rowsByGroup[group];
+            const rows = pageGroups[group];
             if (!rows?.length) return null;
 
             return (
               <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions" className="min-w-[40rem]">
+                <ReviewerTableGroup title={groupHeadings[group]} count={rowsByGroup[group]?.length ?? 0} itemName="positions">
                   <thead>
                     <tr>
                       <th scope="col">Position</th>
@@ -493,14 +534,11 @@ export function PositionsWorkspace({
                   </thead>
                   <tbody>
                     {rows.map(({ posting, applicantCount, details }) => {
-                      const open = group === "Open" || group === "Scheduled to close";
+                      const open = group === "Open";
                       const readOnly = !canEdit(posting.department.id);
                       const expired = Date.parse(posting.closesAt) <= now;
                       const statusLocked = readOnly || group === "Scheduled to open" || expired;
-                      const destination = group === "Closed" ? "Open" : "Closed";
-                      const statusAction = destination === "Open" ? "Reopen position" : "Close position";
-                      const icon = group === "Closed" ? "position-calendar-closed" :
-                        group === "Scheduled to close" ? "position-calendar-scheduled" : "position-calendar";
+                      const status = group === "Scheduled to open" ? "Scheduled" : group === "Closed" ? "Closed" : "Open";
                       return (
                         <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
                           layoutId={reduceMotion ? undefined : posting.id}
@@ -509,40 +547,48 @@ export function PositionsWorkspace({
                             <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
                             <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
                           </td>
-                          <td className="leading-5 text-secondary tabular-nums">
+                          <td className="reviewer-row-details-end leading-5 text-secondary tabular-nums">
                             {applicantCount && posting.applicationPath ? (
                               <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
                                 aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
                             ) : applicantCount ?? "—"}
+                            {applicantCount !== null && (
+                              <span className="text-sm text-muted-foreground min-[1180px]:hidden">
+                                {applicantCount === 1 ? " applicant" : " applicants"}
+                              </span>
+                            )}
+                          </td>
+                          <td className="reviewer-position-switch">
+                            <PostingStatusControl title={posting.title} status={status}
+                              disabled={statusLocked || saving}
+                              hint={expired && !readOnly ? "Extend the due date before reopening" : undefined}
+                              onSelect={(next, trigger) => changePostingStatus(posting, next, trigger)} />
                           </td>
                           <td>
-                            <PillButton compact icon={null} type="button" disabled={statusLocked || saving}
-                              aria-label={`${statusAction}: ${posting.title}`}
-                              title={expired && !readOnly ? "Extend the due date before reopening" : undefined}
-                              onClick={(event) => changePostingStatus(posting, destination, event.currentTarget)}>
-                              {statusAction}
-                            </PillButton>
+                            <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
+                              value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
+                              onChange={(event) => {
+                                if (!event.target.value || !event.target.validity.valid) return;
+                                const closesAt = closeTimestamp(event.target.value);
+                                // Extending an expired deadline must not silently reopen the job.
+                                const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
+                                void updatePositions(posting.department.id, () => onChange(posting.id, patch));
+                              }}
+                              className={`ui-focus h-9 max-w-full min-w-0 rounded-full border ps-3 pe-2 align-middle ${reviewerOutlineControl}`} />
                           </td>
-                          <td>
-                            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--accent)] px-3 align-middle">
-                              <Image src={"/recruitment/" + icon + ".svg"} width={16} height={16} alt="" />
-                              <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
-                                value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
-                                onChange={(event) => {
-                                  if (!event.target.value || !event.target.validity.valid) return;
-                                  const closesAt = closeTimestamp(event.target.value);
-                                  // Extending an expired deadline must not silently reopen the job.
-                                  const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
-                                  void updatePositions(posting.department.id, () => onChange(posting.id, patch));
-                                }}
-                                className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
-                            </div>
-                          </td>
-                          <td>
-                            <div className="flex flex-wrap items-center gap-2">
-                              {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
+                          <td className="reviewer-row-review">
+                            <div className="flex items-center justify-center gap-2">
+                              {open && posting.applicationPath && (
+                                <IconButton asChild aria-label={"View posting for " + posting.title}>
+                                  <Link href={"/apply/" + posting.applicationPath}
+                                    title="View posting">
+                                    <Eye aria-hidden="true" />
+                                  </Link>
+                                </IconButton>
+                              )}
                               {!readOnly && details && (
-                                <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
+                                <IconButton type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
+                                  title="Edit posting"
                                   aria-expanded={editingId === posting.id}
                                   aria-controls={editingId === posting.id ? "edit-position" : undefined}
                                   onClick={(event) => {
@@ -555,8 +601,8 @@ export function PositionsWorkspace({
                                     setShowCreate(false);
                                     setEditBaseline({ posting, details });
                                   }}>
-                                  Edit
-                                </PillButton>
+                                  <Pencil aria-hidden="true" />
+                                </IconButton>
                               )}
                               {!open && (readOnly || !details) && "—"}
                             </div>
@@ -570,6 +616,12 @@ export function PositionsWorkspace({
             );
           })}
         </LayoutGroup>
+        <ReviewerPagination label="Position pages" page={page} pages={pages}
+          onPageChange={(nextPage) => {
+            editTrigger.current = null;
+            setEditBaseline(undefined);
+            setRequestedPage(nextPage);
+          }} />
       </div>
     </ReviewerWorkspace>
   );
@@ -579,20 +631,17 @@ function ApplicationFields() {
   const [external, setExternal] = useState(false);
   return (
     <>
-      <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm font-medium sm:col-span-2">
-        <input type="checkbox" role="switch" name="external" checked={external}
-          className="peer sr-only" onChange={event => setExternal(event.target.checked)} />
-        <span aria-hidden="true"
-          className="relative h-6 w-11 shrink-0 rounded-full border border-[var(--recruitment-rule)] bg-[var(--accent)] after:absolute after:start-0.5 after:top-0.5 after:size-[18px] after:rounded-full after:bg-secondary after:content-[''] peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-checked:after:bg-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-secondary" />
+      <Switch name="external" checked={external} className="sm:col-span-2"
+        onChange={(event) => setExternal(event.currentTarget.checked)}>
         Use an external application form
-      </label>
-      <fieldset hidden={!external} disabled={!external} className="sm:col-span-2">
+      </Switch>
+      <fieldset hidden={!external} disabled={!external} className="reviewer-application-fields sm:col-span-2">
         <label className={positionLabel}>
           Application URL
           <Input name="applicationUrl" type="url" placeholder="https://" required className={positionInput} />
         </label>
       </fieldset>
-      <fieldset hidden={external} disabled={external} className="space-y-3 sm:col-span-2">
+      <fieldset hidden={external} disabled={external} className="reviewer-application-fields space-y-3 sm:col-span-2">
         <legend className="font-medium">Apply on UTMIST</legend>
         <ResumeRequirementField />
         <QuestionFields />

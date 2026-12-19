@@ -268,17 +268,3 @@
   opacity: 0.9;
   transform: scale(1.05);
 }
-
-/* Utility classes for spacing */
-.mb-4 {
-  margin-bottom: 1rem;
-}
-.mt-6 {
-  margin-top: 1.5rem;
-}
-.flex {
-  display: flex;
-}
-.justify-end {
-  justify-content: flex-end;
-}

@@ -1,18 +1,18 @@
 import { useId, type ReactNode } from "react";
-import { PillLink } from "@/shared/ui";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { IconButton } from "@/shared/ui";
 import { cn } from "@/shared/lib";
 
 export function ReviewerTableGroup({
   title,
   count,
   itemName,
-  className,
   children,
 }: {
   title: string;
   count: number;
   itemName: "applications" | "positions";
-  className?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -29,15 +29,14 @@ export function ReviewerTableGroup({
       </h2>
       <div className={cn(
         "overflow-x-auto rounded-[10px] border border-border",
-        itemName === "positions" && "lg:overflow-visible",
+        itemName === "positions" && "min-[1180px]:overflow-visible",
       )}>
         <table
           aria-label={title + " " + itemName}
-          className={cn("reviewer-table w-full text-left text-base",
+          className={cn("reviewer-table w-full text-left text-base min-[1180px]:table-fixed",
             itemName === "positions"
-              ? "reviewer-positions-table border-separate border-spacing-0"
-              : "divide-y divide-border",
-            className,
+              ? "reviewer-positions-table min-[1180px]:border-separate min-[1180px]:border-spacing-0"
+              : "reviewer-applications-table divide-y divide-border",
           )}
         >
           {children}
@@ -49,6 +48,10 @@ export function ReviewerTableGroup({
 
 export function ReviewerTableLink({ href, label }: { href: string; label: string }) {
   return (
-    <PillLink compact href={href} ariaLabel={label}>View</PillLink>
+    <IconButton asChild aria-label={label}>
+      <Link href={href} title={label}>
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </IconButton>
   );
 }

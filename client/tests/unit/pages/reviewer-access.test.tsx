@@ -90,7 +90,7 @@ it("loads the next server page and starts at page one when filters change", asyn
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 2 }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 1 }) });
   render(await ApplicantsPage({}));
-  fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Page 2" }));
   expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
   expect(http).toHaveBeenLastCalledWith("/api/recruitment/reviews?page=2&sort=oldest", expect.anything());
   fireEvent.change(screen.getByLabelText("Search candidate or posting"), { target: { value: "Jordan" } });

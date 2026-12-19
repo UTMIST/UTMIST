@@ -35,7 +35,8 @@ clears loaded data. Failed requests never load sample records.
   time, oldest first by default. The live list shows read-only status.
 - `ApplicantProfileClient` and `ReviewerDetailPanel` open the saved profile,
   posting, answers, resume and any existing internal note. Downloading the
-  PDF requires a fresh department check. It has no public file URL.
+  PDF requires a fresh department check. It has no public file URL and downloads
+  as `First_Last_resume.pdf`, using the applicant's saved name.
 - `ExportApplications` sends the current page’s IDs in visible order. The server
   rechecks access and exports the intersection of the requested IDs and
   authorized rows. The CSV includes name, email, department, position, UTC
@@ -55,21 +56,33 @@ a loading message. A signed-in visitor without verified access sees the public
 site navigation and footer. The footer stays at the bottom of the viewport
 when the page content is short.
 
-Once the browser account matches the server-authorized account, the Positions
-navigation, sidebar, and summary cards appear while the data loads. Counts use
-dashes and controls remain disabled until the load completes. The positions
-API checks the account and grants again. A denial removes the workspace.
+The Applications and Positions loading views stay in place until their initial requests return.
+The API checks the account and grants again. A denial removes the workspace.
+The Open and Closed tabs show up to 25 matching positions per page with
+numbered page controls shared with Applications. The positions request supplies the
+authorized list for client-side filtering, sorting, and pagination. Counts
+include all matching positions, and changing tabs, filters, or sorting returns
+to page one.
 
-The Applications and Positions links share a navigation component. Applicant
+The Applications and Positions links share a navigation component so the
+active pill can slide between views. Both routes show an access-loading
+indicator while the server checks department grants. Applicant
 detail uses the **Back to applicants** link. Both list views share the sidebar, summary cards,
-and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar
-starts directly below the site navbar. Misty overlaps the bottom corner of the
-final summary card on desktop and is hidden in the mobile layout.
+and heading spacing through `ReviewerWorkspace`. Both lists can hide the sidebar
+without resetting filters. On Applications, **More filters** contains the year,
+program and résumé filters and shows how many are active. The desktop toggle
+and divider sit on the sidebar edge, and the content snaps to its new width
+when toggled. The mobile toggle stays in the toolbar. Misty appears beside the
+last desktop summary card. Applications uses `misty-crescent.png` and Positions
+uses `misty-star.png`, both in `client/public/recruitment/misty/`.
 
-`ReviewerTableGroup` aligns group headings, row spacing, and review links.
-The Positions table filters by department, position, status, applicant
-presence, and close date. View opens the candidate page for an open posting.
-Long titles wrap, and each table scrolls horizontally on narrow screens.
+`ReviewerTableGroup` aligns group headings, row spacing, and links. On narrow
+screens, application cards put the submission time and résumé status above
+the status and review link. Position cards group the status selector, close
+date, and posting controls in a footer. The status selector and date stack on
+the narrowest screens. The Positions table filters by department, position, status, applicant
+presence, and close date. The eye icon opens the candidate page for an open
+posting.
 
 The server rechecks department roles on each request. Only authorized
 departments appear, including those with no postings. Each role permits
@@ -78,13 +91,15 @@ status. Use **Edit** on a position to update its title, summary, description,
 and existing external link or UTMIST questions and resume requirement. Questions
 lock as soon as an application arrives. Drafts are excluded.
 
-Positions are split into **Open** and **Closed** tabs. The Open tab includes
-postings scheduled to open and groups postings due within 30 days under
-**Scheduled to Close**. Select **Close position** or **Reopen position** to
+Positions are split into **Open** and **Closed** tabs. Positions with upcoming
+deadlines appear in the **Open** table. Use **Scheduled to close** to filter
+for those due within 30 days. Future openings have their own section on the
+Open tab. Choose **Closed** or **Open** in the Status column to
 move the posting to the other tab after the server confirms the change. The
 selected tab stays in place. Extend an expired due date before reopening.
 
-The **New Position** form uses the shared input and pill button styles. Its fields
+The **New Position** form uses the shared input and pill button styles. The
+[Switch](../components/Switch.md) changes the application form method. Its fields
 stack on mobile, and the title and department sit side by side on wider
 screens. Enter a summary, description, and closing date.
 New postings default to **Apply on UTMIST**. Choose whether the PDF resume is optional
@@ -120,5 +135,5 @@ pending respectively.
 
 The frontend layout supplies the shared navbar. The queue uses the public
 site's Instrument Sans, section headings, and muted text for secondary
-information. The resume link points to the guarded download route. The sidebar and table use only available fields. The
-original icons and moon artwork live under `client/public/recruitment/`.
+information. The resume link points to the guarded download route. The sidebar
+and table use only available fields.

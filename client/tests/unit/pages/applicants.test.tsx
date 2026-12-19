@@ -22,9 +22,11 @@ import {
 // these tests cover the client dashboard it renders.
 import ApplicantsDashboard from "@/features/recruitment/components/ApplicantsPageClient";
 
+const mockPathname = jest.fn(() => "/applicants");
+
 jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/applicants",
+  usePathname: () => mockPathname(),
 }));
 
 function createTestAdapter() {
@@ -34,6 +36,8 @@ function createTestAdapter() {
 }
 
 describe("Applicants Dashboard Page (reviewer list interactions)", () => {
+  beforeEach(() => mockPathname.mockReturnValue("/applicants"));
+
   it("shows reviewer links in the workspace below the site navigation", async () => {
     render(<ApplicantsLayout><ApplicantsDashboard adapter={createTestAdapter()} /></ApplicantsLayout>);
     await screen.findByRole("link", { name: "Alice Candidate" });
@@ -47,10 +51,40 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
   });
 
+  it("keeps the workspace navigation mounted when switching tabs", () => {
+    const { rerender } = render(<ApplicantsLayout>Application content</ApplicantsLayout>);
+    const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
+    expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("aria-current", "page");
+
+    mockPathname.mockReturnValue("/applicants/positions");
+    rerender(<ApplicantsLayout>Position content</ApplicantsLayout>);
+    expect(screen.getByRole("navigation", { name: "Reviewer workspace" })).toBe(nav);
+    expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("preserves the selected reviewer on detail links", async () => {
     render(<ApplicantsDashboard showReviewerSwitcher />);
     const link = await screen.findByRole("link", { name: "Alice Candidate" });
     expect(link).toHaveAttribute("href", "/applicants/application-alice?reviewer=reviewer-engineering");
+  });
+
+  it("hides and restores the sidebar without resetting applied filters", async () => {
+    render(<ApplicantsDashboard adapter={createTestAdapter()} />);
+    await screen.findByText("Casey Candidate");
+    const search = screen.getByLabelText("Search candidate or posting");
+    fireEvent.change(search, { target: { value: "Alice" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    await screen.findByText("Alice Candidate");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide filters" }));
+    expect(screen.queryByRole("form", { name: "Filter by" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+
+    const show = screen.getByRole("button", { name: "Show filters" });
+    expect(show).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(show);
+    expect(search).toBeVisible();
+    expect(search).toHaveValue("Alice");
   });
 
   it.each([["3", "Third Year"], ["masters", "Master’s"], ["phd", "PhD"]])(
@@ -67,10 +101,12 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
       });
       render(<ApplicantsDashboard adapter={adapter} />);
       await screen.findByText("Alice Candidate");
+      fireEvent.click(screen.getByText("More filters"));
       fireEvent.click(screen.getByLabelText(label));
       fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
       expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
       expect(screen.queryByText("Casey Candidate")).not.toBeInTheDocument();
+      expect(screen.getByText("More filters (1)")).toBeInTheDocument();
     },
   );
 
@@ -78,7 +114,8 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     const adapter = createTestAdapter();
     render(<ApplicantsDashboard adapter={adapter} />);
 
-    expect(screen.getByText(/loading applications/i)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Checking department access");
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
 
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
     expect(screen.getByText("Casey Candidate")).toBeInTheDocument();
@@ -360,5 +397,27 @@ describe("Applicants Dashboard Page (reviewer list interactions)", () => {
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
 
     expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
+  });
+
+  it("links uploaded resumes to their download route when the queue is read-only", async () => {
+    const fixture = createTestAdapter();
+    render(<ApplicantsDashboard adapter={{
+      listReviewerApplications: async (query) =>
+        (await fixture.listReviewerApplications(query)).map((view) => ({
+          ...view,
+          candidate: {
+            ...view.candidate,
+            resumeUploadedAt: view.candidate.name === "Alice Candidate" ? view.application.submittedAt : undefined,
+          },
+        })),
+    }} />);
+
+    const alice = (await screen.findByText("Alice Candidate")).closest("tr")!;
+    expect(within(alice).getByRole("link", { name: /download resume for Alice Candidate/ }))
+      .toHaveAttribute("href", "/api/recruitment/reviews/application-alice/resume");
+
+    const casey = screen.getByText("Casey Candidate").closest("tr")!;
+    expect(within(casey).getByText("No file")).toBeInTheDocument();
+    expect(within(casey).queryByRole("link", { name: /download resume/ })).not.toBeInTheDocument();
   });
 });

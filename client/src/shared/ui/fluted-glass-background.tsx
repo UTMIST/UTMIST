@@ -51,6 +51,8 @@ export function FlutedGlassBackground({
   className = "",
   canvasClassName = "",
   geometryScale = "surface",
+  fallbackSrc = "/redesign/backgrounds/fluted-background.webp",
+  fallbackMobileSrc = "/redesign/backgrounds/fluted-background-mobile.webp",
   motionToggleClassName = "",
   priority = false,
   showMotionToggle = false,
@@ -60,6 +62,8 @@ export function FlutedGlassBackground({
   className?: string;
   canvasClassName?: string;
   geometryScale?: FlutedGlassGeometryScale;
+  fallbackSrc?: string;
+  fallbackMobileSrc?: string;
   motionToggleClassName?: string;
   priority?: boolean;
   showMotionToggle?: boolean;
@@ -95,14 +99,18 @@ export function FlutedGlassBackground({
         data-paused={paused}
         aria-hidden="true"
       >
-        <Image
-          src="/home-redesign/hero-background.webp"
-          alt=""
-          fill
-          priority={priority}
-          sizes="100vw"
-          className="fluted-glass-fallback object-cover"
-        />
+        <picture className="absolute inset-0">
+          <source media="(max-width: 767px)" srcSet={fallbackMobileSrc} />
+          <Image
+            src={fallbackSrc}
+            alt=""
+            fill
+            loading={priority ? "eager" : undefined}
+            fetchPriority={priority ? "high" : undefined}
+            sizes="100vw"
+            className="fluted-glass-fallback object-cover"
+          />
+        </picture>
         {accentColor ? (
           <span
             className="fluted-glass-fallback-tint absolute inset-0 z-1 opacity-70 mix-blend-color"

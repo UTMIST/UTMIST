@@ -2,10 +2,8 @@
 
 import React, { useState } from "react";
 import { PillButton } from "@/shared/ui";
-import {
-  ApplicationStage,
-  type ReviewerApplicationView,
-} from "@/features/recruitment/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/client";
+import type { ApplicationStage, ReviewerApplicationView } from "@/features/recruitment/types";
 import { normalizedYear, YEAR_LABELS, YEAR_OPTIONS } from "../candidate/candidate-form-utils";
 import { StageBadge } from "./StageBadge";
 import {
@@ -28,8 +26,8 @@ export function ReviewerDetailPanel({
   onTransitionStage,
   onAddNote,
 }: ReviewerDetailPanelProps) {
-  const [transitioningStage, setTransitioningStage] =
-    useState<ApplicationStage | null>(null);
+  const [stagePickerOpen, setStagePickerOpen] = useState(false);
+  const [isUpdatingStage, setIsUpdatingStage] = useState(false);
   const [stageError, setStageError] = useState<string | null>(null);
   const [stageMessage, setStageMessage] = useState<string | null>(null);
 
@@ -47,10 +45,14 @@ export function ReviewerDetailPanel({
     application.answers.map((entry) => [entry.questionId, entry.answer]),
   );
 
-  const handleStageClick = async (nextStage: ApplicationStage) => {
+  const handleStageChange = async (value: string) => {
+    const nextStage = availableTransitions.find((stage) => stage === value);
+    // Only commit a choice made in the open picker, including for typeahead.
+    if (!stagePickerOpen || isUpdatingStage || !nextStage) return;
+
     setStageError(null);
     setStageMessage(null);
-    setTransitioningStage(nextStage);
+    setIsUpdatingStage(true);
     try {
       await onTransitionStage(nextStage);
       setStageMessage(
@@ -59,7 +61,7 @@ export function ReviewerDetailPanel({
     } catch (error) {
       setStageError(describeReviewerError(error).message);
     } finally {
-      setTransitioningStage(null);
+      setIsUpdatingStage(false);
     }
   };
 
@@ -97,7 +99,7 @@ export function ReviewerDetailPanel({
               </span>
               <StageBadge stage={application.stage} />
             </div>
-            <h2 className="text-[28px] font-medium text-[var(--recruitment-ink)]">
+            <h2 className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
               {candidate.name}
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -117,41 +119,34 @@ export function ReviewerDetailPanel({
         </div>
 
         {!readOnly && <div className="mt-6 border-t border-[var(--border)] pt-5">
-          <h3 className="text-sm font-semibold text-gray-900">
-            Stage Controls
-          </h3>
           {availableTransitions.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+            <p className="text-sm text-muted-foreground">
               This application is in a terminal stage (
               {APPLICATION_STAGE_LABELS[application.stage]}). No further stage
               transitions are available.
             </p>
           ) : (
-            <div className="mt-3 flex flex-wrap gap-2.5">
-              {availableTransitions.map((nextStage) => {
-                const isPending = transitioningStage === nextStage;
-                return (
-                  <PillButton
-                    compact
-                    key={nextStage}
-                    type="button"
-                    disabled={transitioningStage !== null}
-                    onClick={() => void handleStageClick(nextStage)}
-                    className={
-                      nextStage === ApplicationStage.Accepted
-                        ? "border-emerald-200 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-50 [--pill-link-accent:var(--color-emerald-700)]"
-                        : nextStage === ApplicationStage.Rejected
-                          ? "border-rose-300 text-rose-700 hover:border-rose-600 hover:bg-rose-50 [--pill-link-accent:var(--color-rose-700)]"
-                          : undefined
-                    }
-                  >
-                    {isPending
-                      ? `Updating...`
-                      : `Move to ${APPLICATION_STAGE_LABELS[nextStage].toLowerCase()}`}
-                  </PillButton>
-                );
-              })}
-            </div>
+            <Select
+              value=""
+              open={stagePickerOpen}
+              onOpenChange={setStagePickerOpen}
+              disabled={isUpdatingStage}
+              onValueChange={(value) => void handleStageChange(value)}
+            >
+              <SelectTrigger
+                aria-label={isUpdatingStage ? "Updating stage" : "Change stage"}
+                className="ui-focus h-10 w-fit cursor-pointer gap-3 rounded-full border-[var(--border-brand)] px-4 font-medium shadow-none transition-colors hover:border-secondary hover:bg-[var(--surface-hover)] data-[placeholder]:text-primary data-[state=open]:border-secondary motion-reduce:transition-none"
+              >
+                <SelectValue placeholder={isUpdatingStage ? "Updating…" : "Change stage"} />
+              </SelectTrigger>
+              <SelectContent align="start" className="max-h-[var(--radix-select-content-available-height)] min-w-40 rounded-xl border-[var(--border-brand)] bg-white text-primary [&>[data-radix-select-viewport]]:h-auto">
+                {availableTransitions.map((nextStage) => (
+                  <SelectItem key={nextStage} value={nextStage}>
+                    {APPLICATION_STAGE_LABELS[nextStage]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {stageMessage && (
@@ -244,7 +239,7 @@ export function ReviewerDetailPanel({
           {interview ? (
             <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
               <p className="font-medium">Interview ({interview.status})</p>
-              <p className="mt-0.5 text-xs">
+              <p className="mt-0.5">
                 {formatReviewerDateTime(interview.startsAt, interview.timeZone)}{" "}
                 ({interview.timeZone})
               </p>
@@ -255,7 +250,7 @@ export function ReviewerDetailPanel({
             </p>
           )}
 
-          <ol className="mt-4 space-y-2 border-t border-[var(--border)] pt-4 text-xs text-gray-700">
+          <ol className="mt-4 space-y-2 border-t border-[var(--border)] pt-4 text-sm text-gray-700">
             {stageHistory.map((entry, idx) => (
               <li
                 key={`${entry.changedAt}-${entry.to}-${idx}`}
@@ -323,9 +318,8 @@ export function ReviewerDetailPanel({
           >
             Reviewer Notes
           </h3>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            Internal to {posting.department.name} reviewers. Notes are never
-            visible to candidates.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Notes are never visible to candidates.
           </p>
         </div>
 
@@ -341,7 +335,7 @@ export function ReviewerDetailPanel({
                 key={note.id}
                 className="rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
                   <span className="font-semibold text-gray-900">
                     {note.author.name}
                   </span>

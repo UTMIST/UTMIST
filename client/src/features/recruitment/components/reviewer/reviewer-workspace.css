@@ -1,7 +1,98 @@
 @import "@fontsource/instrument-sans/latin-600.css";
 @reference "tailwindcss";
 
-.reviewer-workspace :is(h1, h2, h3) {
+@media (prefers-reduced-motion: no-preference) {
+  .reviewer-application-fields {
+    --reviewer-application-transition-duration: 300ms;
+  }
+
+  .reviewer-application-fields:not([hidden]) {
+    animation: reviewer-reveal-application-fields var(--reviewer-application-transition-duration) var(--ease-out) both;
+  }
+
+  .reviewer-detail {
+    animation: reviewer-fade-in 180ms var(--ease-out) both;
+  }
+}
+
+@keyframes reviewer-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes reviewer-reveal-application-fields {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* The loading fallback keeps the indicator visible while access is checked. */
+.reviewer-workspace-layout:not(:has(> [data-reviewer-view="positions"])) > [data-reviewer-nav="positions"] {
+  position: absolute;
+  visibility: hidden;
+}
+
+[data-reviewer-nav="positions"] .reviewer-nav-indicator {
+  transform: translateX(100%);
+}
+
+.reviewer-detail .reviewer-detail-heading {
+  line-height: 1.05;
+}
+
+.reviewer-filter-panel {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+}
+
+.reviewer-filter-panel[aria-hidden="true"] {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .reviewer-workspace-layout {
+    --reviewer-filter-edge: clamp(248px, 22vw, 316.8px);
+    grid-template-columns: var(--reviewer-filter-edge) minmax(0, 1fr);
+  }
+
+  .reviewer-workspace-layout:has(> [data-reviewer-view]) {
+    max-width: 100%;
+  }
+
+  .reviewer-workspace-layout:has(> .reviewer-workspace[data-filters-hidden]) {
+    --reviewer-filter-edge: 2rem;
+    --reviewer-filters-expanded: 0;
+  }
+
+  .reviewer-workspace::before {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: var(--reviewer-filter-edge, 2rem);
+    border-inline-start: 1px solid var(--recruitment-rule);
+    pointer-events: none;
+    content: "";
+  }
+
+  .reviewer-filter-toggle {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: 1.5rem;
+    inset-inline-start: calc(var(--reviewer-filter-edge, 2rem) - 1.25rem);
+  }
+
+  .reviewer-filter-panel::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    width: 100vw;
+    background: var(--recruitment-surface);
+    pointer-events: none;
+    content: "";
+  }
+}
+
+:is(.reviewer-workspace, .reviewer-detail) :is(h1, h2, h3) {
   font-family: inherit;
   text-wrap: balance;
 }
@@ -27,40 +118,141 @@
   @apply font-medium;
 }
 
-/* Round the painted cells so the border stays visible with overflow enabled. */
-.reviewer-positions-table thead {
-  background: transparent;
+@media (width < 1180px) {
+  .reviewer-table,
+  .reviewer-table tbody {
+    display: block;
+  }
+
+  .reviewer-table thead {
+    @apply sr-only;
+  }
+
+  .reviewer-table tbody tr {
+    @apply grid items-center gap-x-3 gap-y-1.5 p-4;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reviewer-table tbody td {
+    padding: 0;
+  }
+
+  .reviewer-table tbody td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .reviewer-table tbody .reviewer-row-details-end {
+    grid-column: 1 / -1;
+    margin-block-end: 0.25rem;
+    padding-block-end: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reviewer-row-review {
+    justify-self: end;
+  }
+
+  .reviewer-positions-table tbody {
+    @apply bg-white;
+  }
+
+  .reviewer-positions-table tbody tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .reviewer-positions-table tbody tr {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+  }
 }
 
-.reviewer-positions-table th {
-  background: var(--recruitment-surface);
-  border-bottom: 1px solid var(--border);
+@media (width < 30rem) {
+  .reviewer-positions-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reviewer-position-switch {
+    grid-column: 1 / -1;
+  }
 }
 
-.reviewer-positions-table th:first-child {
-  border-start-start-radius: 9px;
+@media (width < 1180px) and (hover: hover) {
+  .reviewer-positions-table tbody tr:hover {
+    background: var(--muted);
+  }
 }
 
-.reviewer-positions-table th:last-child {
-  border-start-end-radius: 9px;
-}
+@media (min-width: 1180px) {
+  .reviewer-table :is(th, td):not(:first-child) {
+    text-align: center;
+  }
 
-.reviewer-positions-table td {
-  @apply bg-white;
-}
+  .reviewer-table th:nth-child(-n+4) {
+    width: calc(20% + var(--reviewer-column-adjustment, 0%) * var(--reviewer-filters-expanded, 1));
+  }
 
-.reviewer-positions-table tbody tr:hover td {
-  background: var(--muted);
-}
+  .reviewer-applications-table th:first-child {
+    --reviewer-column-adjustment: 10%;
+  }
 
-.reviewer-positions-table tbody tr + tr td {
-  border-top: 1px solid var(--border);
-}
+  .reviewer-applications-table th:nth-child(2) {
+    --reviewer-column-adjustment: -1%;
+  }
 
-.reviewer-positions-table tbody tr:last-child td:first-child {
-  border-end-start-radius: 9px;
-}
+  .reviewer-applications-table th:nth-child(3) {
+    --reviewer-column-adjustment: -5%;
+  }
 
-.reviewer-positions-table tbody tr:last-child td:last-child {
-  border-end-end-radius: 9px;
+  .reviewer-applications-table th:nth-child(4) {
+    --reviewer-column-adjustment: 3%;
+  }
+
+  .reviewer-positions-table th:first-child {
+    --reviewer-column-adjustment: 8%;
+  }
+
+  .reviewer-positions-table th:nth-child(2) {
+    --reviewer-column-adjustment: -5%;
+  }
+
+  .reviewer-positions-table th:nth-child(4) {
+    --reviewer-column-adjustment: 1%;
+  }
+
+  /* Round the painted cells so the border stays visible with overflow enabled. */
+  .reviewer-positions-table thead {
+    background: transparent;
+  }
+
+  .reviewer-positions-table th {
+    background: var(--recruitment-surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reviewer-positions-table th:first-child {
+    border-start-start-radius: 9px;
+  }
+
+  .reviewer-positions-table th:last-child {
+    border-start-end-radius: 9px;
+  }
+
+  .reviewer-positions-table td {
+    @apply bg-white;
+  }
+
+  .reviewer-positions-table tbody tr:hover td {
+    background: var(--muted);
+  }
+
+  .reviewer-positions-table tbody tr + tr td {
+    border-top: 1px solid var(--border);
+  }
+
+  .reviewer-positions-table tbody tr:last-child td:first-child {
+    border-end-start-radius: 9px;
+  }
+
+  .reviewer-positions-table tbody tr:last-child td:last-child {
+    border-end-end-radius: 9px;
+  }
 }
