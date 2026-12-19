@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties } from "react";
 
-import { homeMotion } from "@/features/public-site/lib/home-motion";
-import { createHomeScrollEffects } from "@/features/public-site/lib/home-scroll-effects";
-import "@/features/public-site/styles/scroll-effects.css";
+import { homeMotion } from "./home-motion";
+import { createHomeScrollEffects } from "./home-scroll-effects";
+import "./scroll-effects.css";
 
 const motionVariables = {
   "--home-reveal-duration": `${homeMotion.revealMs}ms`,
@@ -23,5 +23,5 @@ export default function PageScrollEffects({ children, ...props }: Omit<Component
     if (root.current) return createHomeScrollEffects(root.current);
   }, []);
 
-  return <main {...props} ref={root} data-page-scroll-effects data-ui-tone="light" style={motionVariables}>{children}</main>;
+  return <main {...props} ref={root} data-page-scroll-effects style={motionVariables}>{children}</main>;
 }
