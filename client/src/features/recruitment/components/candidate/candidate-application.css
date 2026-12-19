@@ -12,6 +12,8 @@
 
 .candidate-application .candidate-role-heading {
   font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.16;
+  padding-block-end: 0.1em;
   background: linear-gradient(90deg, var(--foreground), var(--recruitment-action));
   background-clip: text;
   color: transparent;

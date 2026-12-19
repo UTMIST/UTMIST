@@ -12,9 +12,9 @@ space for it and uses the browser picker. Apply local appearance overrides
 through `className` and layout overrides through `containerClassName`. Set
 `showChevron={false}` for display-only states such as a terminal reviewer status.
 
-The Applicants filters, sort order, and status controls use this component,
-along with the analytics range on `/admin`, the legacy `/apply` form, and
-the year and code request fields on `/profile`.
+The Careers and Applicants filters and sort controls use this component, along
+with reviewer status controls, the analytics range on `/admin`, and the year
+and code request fields on `/profile`.
 
 ## Radix dropdown
 

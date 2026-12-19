@@ -14,6 +14,7 @@ interface PillLinkProps {
   target?: "_blank";
   ariaLabel?: string;
   compact?: boolean;
+  showIcon?: boolean;
 }
 
 const pillClass = (compact: boolean) => cn(
@@ -55,7 +56,7 @@ export function PillButton({
   );
 }
 
-/** Shared CTA sizing and secondary-colour arrow circle on every surface. */
+/** Shared CTA sizing with an optional secondary-colour arrow circle. */
 export function PillLink({
   href,
   children,
@@ -65,10 +66,13 @@ export function PillLink({
   target,
   ariaLabel,
   compact = false,
+  showIcon = true,
 }: PillLinkProps) {
   // Native fragment navigation moves keyboard focus to a focusable target.
   const LinkElement = target || href.startsWith("#") ? "a" : Link;
-  const arrow = <PillIcon compact={compact}><PillArrow compact={compact} direction={direction} /></PillIcon>;
+  const arrow = showIcon ? (
+    <PillIcon compact={compact}><PillArrow compact={compact} direction={direction} /></PillIcon>
+  ) : null;
 
   return (
     <Button asChild variant="outline" size="sm" data-ui-tone={tone === "dark" ? "dark" : "light"}
@@ -78,7 +82,8 @@ export function PillLink({
           ? "border-[var(--border-on-dark)] bg-transparent text-white hover:border-[var(--brand-lilac)] hover:bg-[var(--surface-hover-dark)]"
           : lightPill,
         tone === "accent" && "bg-[var(--accent)]",
-        direction === "left" && (compact ? "ps-1 pe-3" : "pl-[7px] pr-6"),
+        !showIcon && (compact ? "px-3" : "px-6"),
+        showIcon && direction === "left" && (compact ? "ps-1 pe-3" : "pl-[7px] pr-6"),
         className,
       )}>
       <LinkElement

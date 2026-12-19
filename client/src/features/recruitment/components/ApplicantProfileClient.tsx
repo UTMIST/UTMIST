@@ -23,7 +23,8 @@ import {
 } from "@/features/recruitment/components/reviewer/reviewer-utils";
 
 export interface ApplicantProfileClientProps {
-  adapter?: RecruitmentAdapter;
+  adapter?: Pick<RecruitmentAdapter, "getReviewerApplication"> &
+    Partial<Pick<RecruitmentAdapter, "transitionApplication" | "addReviewerNote">>;
   reviewerId?: ReviewerId;
   applicationId?: ApplicationId;
 }
@@ -109,9 +110,7 @@ export default function ApplicantProfileClient({
   };
 
   const handleTransitionStage = async (nextStage: ApplicationStage) => {
-    if (!view) {
-      return;
-    }
+    if (!view || !resolvedAdapter.transitionApplication) return;
     const updated = await resolvedAdapter.transitionApplication({
       reviewerId,
       applicationId: view.application.id,
@@ -121,9 +120,7 @@ export default function ApplicantProfileClient({
   };
 
   const handleAddNote = async (body: string) => {
-    if (!view) {
-      return;
-    }
+    if (!view || !resolvedAdapter.addReviewerNote) return;
     const note = await resolvedAdapter.addReviewerNote({
       reviewerId,
       applicationId: view.application.id,
@@ -134,7 +131,7 @@ export default function ApplicantProfileClient({
     );
   };
 
-  const backHref = `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
+  const backHref = !resolvedAdapter.transitionApplication ? "/applicants" : `/applicants?reviewer=${encodeURIComponent(reviewerId)}`;
 
   return (
     <div
@@ -166,7 +163,7 @@ export default function ApplicantProfileClient({
           role="alert"
           className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800"
         >
-          <h2 className="text-lg font-semibold">Unable to load applicant</h2>
+          <h2 className="text-lg font-semibold">Unable to Load Applicant</h2>
           <p className="mt-1 text-sm">
             {loadError?.message ?? "Applicant record not found."}
           </p>
@@ -183,7 +180,9 @@ export default function ApplicantProfileClient({
         </div>
       ) : (
         <ReviewerDetailPanel
+          key={view.application.id}
           view={view}
+          readOnly={!resolvedAdapter.transitionApplication}
           onTransitionStage={handleTransitionStage}
           onAddNote={handleAddNote}
         />

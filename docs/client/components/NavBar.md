@@ -22,7 +22,9 @@ import { Navbar } from "@/shared/ui/client";
 The redesigned navbar overlays any [PublicSiteHero](PublicSiteHero.md) and
 keeps that placement while the Home or Sponsors hero is loading. The frontend
 root provides the same positioning reference on both pages. A page without a
-hero keeps an in-flow dark header. Equal outer grid columns keep desktop links centered between
+hero uses an in-flow header with the [fluted-glass backdrop](FlutedGlassBackground.md)
+cropped to the navbar height. The navbar stays still when the browser requests
+reduced motion. Equal outer grid columns keep desktop links centered between
 the logo and account action. The shared
 [ContentContainer](ContentContainer.md) aligns it with homepage section gutters.
 Below the desktop breakpoint, a shared dark-tone `IconButton`

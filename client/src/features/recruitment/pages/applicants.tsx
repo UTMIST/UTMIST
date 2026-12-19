@@ -1,38 +1,32 @@
 import { notFound } from "next/navigation";
-import { isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
-import ApplicantsPageClient from "@/features/recruitment/components/ApplicantsPageClient";
-import { fixtureReviewers } from "@/features/recruitment/pages/reviewer-access";
+import { isRecruitmentPreviewEnabled, readRecruitmentPostingLink, requireAdmin } from "@/shared/lib/server";
+import { DatabaseReviews } from "@/features/recruitment/components/reviewer/DatabaseReviews";
+import { postingKeySchema } from "@/features/recruitment/adapters/data-schema";
 import { recruitmentId } from "@/features/recruitment/types";
 
 interface ApplicantsPageProps {
-  searchParams?: Promise<{ reviewer?: string | string[]; posting?: string | string[] }>;
+  searchParams?: Promise<{ posting?: string | string[] }>;
 }
 
 export default async function ApplicantsPage({
   searchParams,
-}: ApplicantsPageProps = {}) {
+}: ApplicantsPageProps) {
   const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
-
-  const params = await searchParams;
-  const { reviewers, selected, scopeKey } = fixtureReviewers(
-    access.departmentIds,
-    params?.reviewer,
-  );
-  if (!selected) return <p>No sample applications for your departments.</p>;
-
-  const posting = params?.posting;
-  const initialPostingId = typeof posting === "string" && posting.trim()
-    ? recruitmentId("posting", posting)
-    : undefined;
-
+  const rawPosting = (await searchParams)?.posting;
+  const parsed = postingKeySchema.optional().safeParse(rawPosting);
+  if (!parsed.success) notFound();
+  const posting = parsed.data;
+  const postingId = posting?.includes("/")
+    ? (await readRecruitmentPostingLink(posting, access.departmentIds)).data?.id
+    : posting;
+  if (posting && !postingId) notFound();
+  const initialPostingId = postingId ? recruitmentId("posting", postingId) : undefined;
   return (
-    <ApplicantsPageClient
-      key={JSON.stringify([scopeKey, initialPostingId])}
-      reviewers={reviewers}
-      initialReviewerId={selected.id}
+    <DatabaseReviews
+      key={JSON.stringify([access.id, access.departmentIds, initialPostingId])}
+      userId={access.id}
       initialPostingId={initialPostingId}
-      showReviewerSwitcher
     />
   );
 }

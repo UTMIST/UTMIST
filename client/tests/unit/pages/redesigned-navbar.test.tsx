@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 
 let mockSignedIn = false;
 let mockPathname = "/";
+const mockCreateFlutedGlassRenderer = jest.fn();
 jest.mock("@/shared/lib/client", () => ({
   useUser: () => ({ user: mockSignedIn ? { id: "test-user" } : null }),
+  createFlutedGlassRenderer: (...args: unknown[]) => mockCreateFlutedGlassRenderer(...args),
 }));
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -12,13 +14,30 @@ jest.mock("next/navigation", () => ({
 
 import Navbar from "@/shared/ui/navbar";
 
-beforeEach(() => { mockSignedIn = false; mockPathname = "/"; });
+beforeEach(() => {
+  mockSignedIn = false;
+  mockPathname = "/";
+  mockCreateFlutedGlassRenderer.mockClear();
+  mockCreateFlutedGlassRenderer.mockReturnValue({ setPaused: jest.fn(), dispose: jest.fn() });
+});
 
 it("uses the new navigation only when enabled", () => {
   const { rerender } = render(<Navbar />);
   expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
   rerender(<Navbar redesignEnabled />);
   expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+});
+
+it("uses the hero's viewport geometry for a standalone navbar", () => {
+  const { rerender } = render(<Navbar redesignEnabled />);
+  expect(mockCreateFlutedGlassRenderer).not.toHaveBeenCalled();
+
+  mockPathname = "/applicants/positions";
+  rerender(<Navbar redesignEnabled />);
+  expect(mockCreateFlutedGlassRenderer).toHaveBeenCalledWith(
+    expect.any(HTMLCanvasElement), expect.any(HTMLElement),
+    expect.objectContaining({ geometryScale: "viewport" }),
+  );
 });
 
 it("uses the same site links on Apply and Applicants without a MISTmatch caption", async () => {

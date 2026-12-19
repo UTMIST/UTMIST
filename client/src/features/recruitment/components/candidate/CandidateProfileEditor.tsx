@@ -2,15 +2,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import type {
   CandidateProfile,
   CandidateProfileUpdate,
+  Posting,
 } from "@/features/recruitment/types";
 import { PillButton, PillLink } from "@/shared/ui";
+import type { ApplicationReceiptState } from "./ApplicationReceipt";
 import { CandidateProfileSection } from "./CandidateProfileSection";
 import {
+  candidateNameUpdate,
   memberYear,
   profileToDraft,
   validateCandidateProfileDraft,
   type CandidateProfileDraft,
 } from "./candidate-form-utils";
+
+import { SubmissionForm } from "./SubmissionForm";
 
 const profileUrl = "/api/recruitment/profile";
 
@@ -19,7 +24,7 @@ function memberUpdate(
   profile: CandidateProfile,
 ): CandidateProfileUpdate {
   return {
-    name: draft.name.trim(),
+    ...candidateNameUpdate(draft),
     // PATCH omits undefined, so clearing a saved number requires an empty string.
     phone: draft.phone.trim(),
     year: memberYear(draft.year),
@@ -52,7 +57,15 @@ async function readProfile(response: Response, expectedId?: string) {
   return profile;
 }
 
-export function CandidateProfileEditor({ userId }: { userId?: string }) {
+export function CandidateProfileEditor({
+  userId,
+  posting,
+  applicationReceipt,
+}: {
+  userId?: string;
+  posting?: Posting;
+  applicationReceipt: ApplicationReceiptState;
+}) {
   const [profile, setProfile] = useState<ProfileState>("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -102,15 +115,26 @@ export function CandidateProfileEditor({ userId }: { userId?: string }) {
       </div>
     );
   }
-  return <ProfileForm profile={profile} onResult={setProfile} />;
+  return (
+    <ProfileForm
+      posting={posting}
+      profile={profile}
+      onResult={setProfile}
+      applicationReceipt={applicationReceipt}
+    />
+  );
 }
 
 function ProfileForm({
+  posting,
   profile,
   onResult,
+  applicationReceipt,
 }: {
+  posting?: Posting;
   profile: CandidateProfile;
   onResult: (result: ProfileState) => void;
+  applicationReceipt: ApplicationReceiptState;
 }) {
   const [draft, setDraft] = useState(() => profileToDraft(profile));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -152,44 +176,59 @@ function ProfileForm({
     }
   }
 
+  const ready =
+    !saving &&
+    !Object.keys(validateCandidateProfileDraft(draft)).length &&
+    JSON.stringify(draft) === JSON.stringify(profileToDraft(profile));
   return (
-    <form
-      noValidate
-      onSubmit={save}
-      className="space-y-6 [&_input]:scroll-mt-24"
-    >
-      <p className="text-sm text-muted-foreground">
-        <span className="text-red-600">*</span> Required
-      </p>
-      <fieldset disabled={saving}>
-        <CandidateProfileSection
-          email={profile.email}
-          draft={draft}
-          errors={errors}
-          isSavingProfile={saving}
-          onChange={(field, value) => {
-            setSaved(false);
-            setError(undefined);
-            setErrors((current) => ({ ...current, [field]: "" }));
-            setDraft((current) => ({ ...current, [field]: value }));
-          }}
+    <>
+      <form
+        noValidate
+        onSubmit={save}
+        className="space-y-6 [&_input]:scroll-mt-24"
+      >
+        <p className="text-sm text-muted-foreground">
+          <span className="text-red-600">*</span> Required
+        </p>
+        <fieldset disabled={saving}>
+          <CandidateProfileSection
+            email={profile.email}
+            draft={draft}
+            errors={errors}
+            isSavingProfile={saving}
+            onChange={(field, value) => {
+              setSaved(false);
+              setError(undefined);
+              setErrors((current) => ({ ...current, [field]: "" }));
+              setDraft((current) => ({ ...current, [field]: value }));
+            }}
+          />
+        </fieldset>
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          {error && (
+            <p role="alert" className="text-red-700">
+              {error}
+            </p>
+          )}
+          {saved && <p role="status">Profile changes saved.</p>}
+          <PillButton
+            type="submit"
+            disabled={saving}
+            className="w-full justify-between bg-white sm:w-auto"
+          >
+            {saving ? "Saving profile…" : "Save profile"}
+          </PillButton>
+        </div>
+      </form>
+      {posting && (
+        <SubmissionForm
+          key={posting.id}
+          profile={profile}
+          posting={posting}
+          ready={ready}
+          applicationReceipt={applicationReceipt}
         />
-      </fieldset>
-      <div className="flex flex-wrap items-center justify-end gap-4">
-        {error && (
-          <p role="alert" className="text-red-700">
-            {error}
-          </p>
-        )}
-        {saved && <p role="status">Profile changes saved.</p>}
-        <PillButton
-          type="submit"
-          disabled={saving}
-          className="w-full justify-between bg-white sm:w-auto"
-        >
-          {saving ? "Saving profile…" : "Save profile"}
-        </PillButton>
-      </div>
-    </form>
+      )}
+    </>
   );
 }

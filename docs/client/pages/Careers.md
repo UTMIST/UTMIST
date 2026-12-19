@@ -18,8 +18,10 @@ and an **Explore open positions** link to the listings.
 ## Database preview
 
 In development and protected Preview, `MISTMatch` enables the redesigned
-Careers layout independently of `Web-Redesign`. Careers reads the open Supabase
-postings and links to `/apply/<id>`. A failed read displays an error.
+Careers layout independently of `Web-Redesign`. Open Positions lists the open
+Supabase postings with their deadlines in Toronto time. Each listing opens its
+own `/apply/<department>/<job-name>` page in the same tab. The bare `/apply`
+route redirects to Open Positions. A failed read displays an error.
 CMS and bundled jobs stay out of that list. The introduction and FAQ still
 follow the source selection below.
 
@@ -51,15 +53,19 @@ The page shows open roles first and includes closed roles in a separate
 section. A role is open when its optional opening date has arrived and its
 optional closing date has not passed; dates are interpreted as UTC calendar
 dates. Roles without either date remain open. Each listing shows its title,
-department, optional division and description.
+department name, optional division and up to two lines of summary. Longer
+summaries end with an ellipsis on the card.
 
-When the open list mixes **Academics** with other departments, academic
-opportunities such as ML Fundamentals and Paper Reading Group appear in their
-own section after other openings. The page preserves the configured order
-within each group. A list containing only Academics stays under Open Positions.
+The redesigned page lists every open role under **Open Positions**. The bar
+above the cards holds department and position filters and a sort menu for title
+or due date when deadlines are available. **Due date (ascending)** shows the nearest deadline
+first. **Due date (descending)** shows the farthest deadline first. Both put
+undated roles last. Database postings default to ascending due date. CMS and
+bundled listings start in their configured order.
 
-**Apply Now** for open roles and **View form** for closed roles open the
-configured HTTP(S) application URL in a new tab using the shared `PillLink`.
+For CMS and static listings, **Apply now** for open roles and **View form** for
+closed roles open the configured HTTP(S) application URL in a new tab using the
+shared `PillLink`.
 Following the link does not create an applicant profile or
 submission in Payload. If there are no open roles, the page displays a
 check-back message; any closed roles remain visible below it. With no listings,
@@ -70,9 +76,12 @@ the closed section is omitted.
 [`careers-content.ts`](../../../client/src/features/careers/lib/careers-content.ts)
 defines department descriptions, icons, optional destinations, typical hiring
 periods, application steps, and default questions. A department only shows
-**Learn more** when it has a related page. The general-membership note has no
-registration link. The timeline gives general guidance and does not determine
-whether a role is open.
+**Learn more** when it has a related page. The general-membership note uses the
+same Discord link as the footer from **Website → Site settings → Social links**.
+Publish an entry labeled **Discord** to set its destination when the CMS
+source is enabled. Careers uses the shared defaults outside the CMS rollout
+and omits the link if published settings leave out Discord. The timeline gives
+general guidance and does not determine whether a role is open.
 
 Nonempty published FAQ entries replace the default set in order. The static
 page and published pages without questions use the default set. The shared

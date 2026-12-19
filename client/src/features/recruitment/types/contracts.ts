@@ -199,6 +199,8 @@ export interface CandidateProfile {
   id: CandidateId;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   phone?: string;
   year?: string;
   location?: CandidateLocation;
@@ -208,7 +210,7 @@ export interface CandidateProfile {
 
 /** Explicitly excludes admin and department-membership fields. */
 export type CandidateProfileUpdate = Partial<
-  Pick<CandidateProfile, "name" | "phone" | "year" | "location" | "education">
+  Pick<CandidateProfile, "name" | "firstName" | "lastName" | "phone" | "year" | "location" | "education">
 >;
 
 export interface DepartmentSummary {
@@ -230,8 +232,11 @@ export interface ApplicationQuestion {
 
 export interface Posting {
   id: PostingId;
-  /** Required for publication; legacy fixtures may omit the destination. */
-  applicationUrl: string;
+  /** A null destination uses the UTMIST application form. */
+  applicationUrl: string | null;
+  /** Applies to UTMIST forms. Older postings and snapshots default to optional. */
+  resumeRequired?: boolean;
+  applicationPath?: string;
   department: DepartmentSummary;
   title: string;
   summary: string;
@@ -335,9 +340,12 @@ export interface CandidateApplicationView {
 }
 
 export interface ReviewerApplicationView {
+  reviewReference?: string;
   application: ApplicationRecord;
   candidate: CandidateProfile;
   posting: Posting;
+  /** Existing Applicants.notes has no author or timestamp. */
+  internalNote?: string;
   notes: readonly ReviewerNote[];
   stageHistory: readonly StageHistoryEntry[];
   interview?: InterviewBooking;

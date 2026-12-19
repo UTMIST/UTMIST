@@ -1,71 +1,100 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import ApplicantsPageClient from "@/features/recruitment/components/ApplicantsPageClient";
-import ApplicantProfileClient from "@/features/recruitment/components/ApplicantProfileClient";
-import { getAdminUser, isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
+import { isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
 import ApplicantsPage from "@/features/recruitment/pages/applicants";
 import ApplicantProfilePage from "@/features/recruitment/pages/applicant-profile";
 import { recruitmentFixtureSeed } from "@/features/recruitment/adapters";
 
 jest.mock("@/shared/lib/server", () => ({
   requireAdmin: jest.fn(),
-  getAdminUser: jest.fn(),
   isRecruitmentPreviewEnabled: jest.fn(),
 }));
+const mockSession = jest.fn();
+jest.mock("@/shared/lib/client", () => ({ useUser: () => mockSession() }));
+jest.mock("next/navigation", () => ({
+  useParams: () => ({ profile: "application" }),
+}));
 
-const [engineering, academics] = recruitmentFixtureSeed.reviewers;
-const academicAccess = { id: "member", departmentIds: [...academics.departmentIds] };
-
+const originalFetch = global.fetch;
+const http = jest.fn();
 beforeEach(() => {
   jest.resetAllMocks();
-  jest.mocked(requireAdmin).mockResolvedValue(academicAccess);
+  global.fetch = http;
+  mockSession.mockReturnValue({ user: { id: "member" } });
+  jest
+    .mocked(requireAdmin)
+    .mockResolvedValue({ id: "member", departmentIds: ["owner"] });
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
-  jest.mocked(getAdminUser).mockResolvedValue(null);
+});
+afterEach(() => {
+  global.fetch = originalFetch;
 });
 
-it("limits all reviewer views and posting filters despite a forged URL", async () => {
+it("ignores a forged reviewer URL and never falls back to fixture data", async () => {
+  http.mockResolvedValue({ ok: false, status: 403 });
   const params = {
     searchParams: Promise.resolve({
-      reviewer: [engineering.id, academics.id],
-      posting: "platform-developer",
+      reviewer: "reviewer-academics",
+      posting: undefined,
     }),
   };
-  const list = await ApplicantsPage(params);
-  expect(list.props.reviewers).toEqual([academics]);
-  expect(list.props.initialReviewerId).toBe(academics.id);
-  expect((await ApplicantProfilePage(params)).props.reviewerId).toBe(academics.id);
-  render(list);
-  expect(await screen.findByRole("button", { name: "Clear filters" })).toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Alice Candidate" })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-  expect(await screen.findByRole("link", { name: "Bob Candidate" })).toBeInTheDocument();
-});
-
-it("never falls back to a default reviewer for an unrelated department", async () => {
-  jest.mocked(requireAdmin).mockResolvedValue({ id: "member", departmentIds: ["unrelated"] });
-  expect((await ApplicantsPage()).type).not.toBe(ApplicantsPageClient);
-  expect((await ApplicantProfilePage({})).type).not.toBe(ApplicantProfileClient);
-  expect(getAdminUser).not.toHaveBeenCalled();
-});
-
-it.each([undefined, `${academics.id}/`])("drops cached results when scope narrows with posting %p", async (posting) => {
-  jest.mocked(requireAdmin).mockResolvedValueOnce({
-    id: "member",
-    departmentIds: [...engineering.departmentIds, ...academics.departmentIds],
-  });
-  const { rerender } = render(await ApplicantsPage());
-  await screen.findByText("Alice Candidate");
-  fireEvent.change(screen.getByLabelText("Reviewer scope"), { target: { value: academics.id } });
-  await screen.findByText("Bob Candidate");
-
-  jest.mocked(requireAdmin).mockResolvedValue({
-    id: "member",
-    departmentIds: [...engineering.departmentIds],
-  });
-  // An arbitrary posting filter must not preserve the previous reviewer state.
-  rerender(await ApplicantsPage({ searchParams: Promise.resolve({ posting }) }));
-  expect(screen.queryByText("Bob Candidate")).not.toBeInTheDocument();
-  if (posting) fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
-  expect(await screen.findByText("Alice Candidate")).toBeInTheDocument();
-  expect(screen.queryByText("Bob Candidate")).not.toBeInTheDocument();
+  const { rerender } = render(await ApplicantsPage(params));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(http).toHaveBeenCalledWith(
+    "/api/recruitment/reviews?page=1&sort=oldest",
+    expect.objectContaining({
+      headers: { "X-Expected-User-Id": "member" },
+    }),
+  );
   expect(screen.queryByLabelText("Reviewer scope")).not.toBeInTheDocument();
+  expect(screen.queryByText("Alice Candidate")).not.toBeInTheDocument();
+  rerender(await ApplicantProfilePage());
+  expect(
+    await screen.findByText("Unable to Load Applicant"),
+  ).toBeInTheDocument();
+  expect(http).toHaveBeenLastCalledWith(
+    "/api/recruitment/reviews/application",
+    expect.anything(),
+  );
+});
+
+it("drops cached rows on a scope or account change", async () => {
+  const { candidates, postings, applications } = recruitmentFixtureSeed;
+  const row = {
+    application: applications[0],
+    candidate: candidates[0],
+    posting: postings[0],
+  };
+  http
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ rows:[row], postings:[], total:1, interview:0, accepted:0, page:1, pages:1 }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ rows:[], postings:[], total:0, interview:0, accepted:0, page:1, pages:1 }) });
+  const { rerender } = render(await ApplicantsPage({}));
+  expect(await screen.findByText(row.candidate.name)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Change status/)).not.toBeInTheDocument();
+  jest
+    .mocked(requireAdmin)
+    .mockResolvedValue({ id: "member", departmentIds: ["other"] });
+  rerender(await ApplicantsPage({}));
+  expect(screen.queryByText(row.candidate.name)).not.toBeInTheDocument();
+  await screen.findByText(/no applications found/i);
+  mockSession.mockReturnValue({ user: { id: "other" } });
+  rerender(await ApplicantsPage({}));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /account changed/i,
+  );
+});
+
+it("loads the next server page and starts at page one when filters change", async () => {
+  const page = { rows: [], postings: [], total: 26, interview: 0, accepted: 0, pages: 2 };
+  http
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 1 }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 2 }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...page, page: 1 }) });
+  render(await ApplicantsPage({}));
+  fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+  expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
+  expect(http).toHaveBeenLastCalledWith("/api/recruitment/reviews?page=2&sort=oldest", expect.anything());
+  fireEvent.change(screen.getByLabelText("Search candidate or posting"), { target: { value: "Jordan" } });
+  fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+  expect(await screen.findByText("Page 1 of 2")).toBeInTheDocument();
+  expect(http).toHaveBeenLastCalledWith("/api/recruitment/reviews?page=1&sort=oldest&search=Jordan", expect.anything());
 });

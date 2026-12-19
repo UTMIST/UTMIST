@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { mistyUnavailable } from "../auth/misty-gateway";
 
 // This key bypasses RLS. Keep it private to the link store and the scoped
-// posting RPC. Never attach browser cookies or re-export it from the barrel.
+// recruitment RPCs. Never attach browser cookies or re-export it from the barrel.
 export function createMistyServerClient<Database>() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_MISTY_SECRET_KEY;

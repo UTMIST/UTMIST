@@ -1,23 +1,15 @@
 import { notFound } from "next/navigation";
 import { isRecruitmentPreviewEnabled, requireAdmin } from "@/shared/lib/server";
-import ApplicantProfileClient from "@/features/recruitment/components/ApplicantProfileClient";
-import { fixtureReviewers } from "@/features/recruitment/pages/reviewer-access";
+import { DatabaseReviews } from "@/features/recruitment/components/reviewer/DatabaseReviews";
 
-interface ApplicantProfilePageProps {
-  searchParams?: Promise<{ reviewer?: string | string[] }>;
-}
-
-export default async function ApplicantProfilePage({
-  searchParams,
-}: ApplicantProfilePageProps) {
+export default async function ApplicantProfilePage() {
   const access = await requireAdmin("recruitment");
   if (!(await isRecruitmentPreviewEnabled())) notFound();
-
-  const { selected } = fixtureReviewers(
-    access.departmentIds,
-    (await searchParams)?.reviewer,
+  return (
+    <DatabaseReviews
+      key={JSON.stringify([access.id, access.departmentIds])}
+      userId={access.id}
+      detail
+    />
   );
-  if (!selected) return <p>No sample applications for your departments.</p>;
-
-  return <ApplicantProfileClient key={selected.id} reviewerId={selected.id} />;
 }

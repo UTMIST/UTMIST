@@ -24,6 +24,10 @@ function getPaused() {
   return playbackOverride ?? reducedMotionPreference()?.matches ?? false;
 }
 
+function getPausedWithReducedMotion() {
+  return Boolean(reducedMotionPreference()?.matches) || getPaused();
+}
+
 function subscribeToMotion(listener: () => void) {
   const preference = reducedMotionPreference();
   motionListeners.add(listener);
@@ -42,6 +46,7 @@ function togglePaused() {
 }
 
 export function FlutedGlassBackground({
+  alwaysRespectReducedMotion = false,
   accentColor,
   className = "",
   canvasClassName = "",
@@ -50,6 +55,7 @@ export function FlutedGlassBackground({
   priority = false,
   showMotionToggle = false,
 }: {
+  alwaysRespectReducedMotion?: boolean;
   accentColor?: string;
   className?: string;
   canvasClassName?: string;
@@ -58,7 +64,8 @@ export function FlutedGlassBackground({
   priority?: boolean;
   showMotionToggle?: boolean;
 }) {
-  const paused = useSyncExternalStore(subscribeToMotion, getPaused, () => true);
+  const getMotionPaused = alwaysRespectReducedMotion ? getPausedWithReducedMotion : getPaused;
+  const paused = useSyncExternalStore(subscribeToMotion, getMotionPaused, () => true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<FlutedGlassRenderer | null>(null);
 
@@ -69,13 +76,13 @@ export function FlutedGlassBackground({
     rendererRef.current = createFlutedGlassRenderer(canvas, surface, {
       accentColor,
       geometryScale,
-      initiallyPaused: getPaused(),
+      initiallyPaused: getMotionPaused(),
     });
     return () => {
       rendererRef.current?.dispose();
       rendererRef.current = null;
     };
-  }, [accentColor, geometryScale]);
+  }, [accentColor, geometryScale, getMotionPaused]);
 
   useEffect(() => {
     rendererRef.current?.setPaused(paused);

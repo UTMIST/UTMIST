@@ -16,9 +16,9 @@ import {
 import { createFixtureRecruitmentAdapter } from "@/features/recruitment/adapters";
 ```
 
-The candidate and reviewer previews use the in-memory `RecruitmentAdapter`.
-The [live adapter](#candidate-profiles-and-live-postings) implements only the
-candidate profile and posting methods. Feature flags never grant access to
+The demo and tests use the in-memory `RecruitmentAdapter`.
+The database preview uses typed profile, posting, submission and reviewer
+operations. Feature flags never grant access to
 applicant data. Server components call `requireAdmin("recruitment")` and route
 handlers call `getAdminUser("recruitment")`. Both must limit applicant queries
 to the granted departments.
@@ -116,20 +116,19 @@ empty states remain UI state; an empty adapter list is not an error.
 ## Current-field mapping and proposed W1 fields
 
 The table maps the Supabase profile and posting columns to the contract.
-Application records and reviewer data follow the downstream W1 tasks.
+The live adapter reads the application snapshot for candidate details.
 
 | Existing source | Contract target | W1 treatment |
 | --- | --- | --- |
-| `user.id`, `email`, `name`, `year`, `resume_upload` | `CandidateProfile` | Reused through `userProfileToCandidate`; Platform sign-off is required before candidate profile persistence. |
+| `user.id`, `email`, `name`, `year`, `resume_upload` | `CandidateProfile` | Reused through `userProfileToCandidate`. |
 | `user.phone`, `location`, `education` | `CandidateProfile` extensions | Candidate-owned columns. Location and education each store the complete typed object. |
 | Applicants `id` | `ApplicationRecord.id` | Reused as the application identifier. |
-| Applicants `role` | `Posting.title` via posting relation | Replace the copied label with a `postingId` relationship. |
-| Applicants `questions[]` | `ApplicationAnswer[]` | Add stable question IDs from the posting. |
-| Applicants `applicationStatus` + `interviewStatus` | `ApplicationStage` | Normalize with `legacyStatusesToApplicationStage`; do not store a second workflow model. |
-| Applicants `notes` | `ReviewerNote[]` | Replace the unattributed blob with notes carrying author and timestamps. No score or rubric. |
-| Applicants candidate/job links and timestamps | `candidateId`, `postingId`, `submittedAt`, `updatedAt` | Required W1 relationships/metadata where missing. |
+| `Applicants.userID`, `jobID`, `created_at` | Candidate, position, submitted time | The verified account and selected job identify one submission. |
+| `profile_snapshot`, `posting_snapshot`, `answers` | Candidate, posting and answers at submission | Each answer references its posting question ID. |
+| `acceptance_status`, `interview_status` | `ApplicationStage` | Decisions take precedence over scheduled and completed interviews. New pending submissions appear as Applied. |
+| `Applicants.notes` | `internalNote` | Existing department-only text has no author or timestamp. |
 | `Jobs.job_title`, `department_id` | `Posting.title`, `Posting.department` | Join the stable hiring department UUID to its display name. |
-| `Jobs` publication fields | Status, open/close times, application URL, summary, description, questions | Existing rows start as drafts. An open posting requires a complete destination, finite application window, and question list. |
+| `Jobs` publication fields | Status, open/close times, application URL, summary, description, questions | Existing rows start as drafts. An open posting requires a finite application window and question list. A null URL enables UTMIST submissions. |
 
 Legacy `Pending` plus `Scheduled` maps to `interview_scheduled`; `Pending` plus
 `Finished` maps to `interviewed`; accept, reject, and waitlist take precedence.
@@ -157,14 +156,12 @@ profile and posting methods of `RecruitmentAdapter`. It uses the Supabase
 client bound to the request.
 
 The [database preview](../flags.md#recruitment-preview) uses Supabase for
-`/careers` openings, `/apply` profiles and postings, and `/applicants/positions`.
-All recruitment endpoints listed below require `MISTMatch` in development
-or Preview. With only `Web-Redesign` enabled, `/apply` shows a sample.
-With both flags off or in production, `/apply` shows the legacy form.
+`/careers` openings, individual posting pages, candidate profiles, applications
+and the reviewer workspace. All recruitment endpoints listed below require
+`MISTMatch` in development or Preview. The bare `/apply` path redirects to
+`/careers#open-positions` in every environment.
 
-Application persistence and the end-to-end UI switch are tracked in
-[#380](https://github.com/UTMIST/UTMIST/issues/380)
-and [#298](https://github.com/UTMIST/UTMIST/issues/298).
+See [applications and attachments](#applications-and-attachments) for the submission and review routes.
 
 The staff Positions list, creation and edits require the recruitment preview
 in addition to Misty grants. The browser sends `X-Expected-User-Id` with
@@ -177,10 +174,10 @@ these operations. A mismatch with the current session aborts the request.
 | `GET /api/recruitment/postings` | Lists public postings in closing-time order. The opening instant is inclusive and the closing instant exclusive. |
 | `GET /api/recruitment/postings/[id]` | Returns a public posting, or 404 if it is missing or outside the publication window. |
 | `GET /api/recruitment/positions` | Lists open, scheduled and closed positions and their applicant counts only for departments with a current Recruitment role. |
-| `POST /api/recruitment/postings` | Same-origin managers publish in a granted department. Supply `departmentId`, `title`, `summary`, `description`, `closesAt` and `applicationUrl`. The database sets the opening time and returns the new ID. |
+| `POST /api/recruitment/postings` | Same-origin managers publish in a granted department. Supply `departmentId`, `title`, `summary`, `description`, `closesAt` and `applicationUrl` (null for UTMIST). Native forms can include `questions`. The database sets the opening time and returns the new ID. |
 | `PATCH /api/recruitment/postings/[id]` | Posting managers update an existing job in a granted department. Accepts `title`, `description`, `summary`, `departmentId`, `status`, `opensAt`, `closesAt`, `applicationUrl`, and `questions`. Returns the existing job ID. |
 
-Use ISO timestamps with offsets, a configured HTTPS application URL, and an
+Use ISO timestamps with offsets, HTTPS for external applications and an
 array of questions with unique IDs, prompts, and boolean `required` flags.
 An empty array represents a posting without questions. For department grants
 and posting updates, use `recruitment_departments.id`. Initial IDs come from
@@ -215,3 +212,53 @@ migration, and checks candidate, server, former admin and anonymous access.
 ```sh
 psql -X -d recruitment_test -f client/tests/postgres/recruitment_profiles_and_postings.sql
 ```
+
+## Applications and attachments
+
+Apply the [application migration](../../../client/supabase/migrations/20261217010000_recruitment_applications.sql)
+after the profile, posting and co-op year migrations, then apply the
+[review queue migration](../../../client/supabase/migrations/20261217020000_recruitment_review_queue.sql).
+Apply the [application updates migration](../../../client/supabase/migrations/20261218020000_recruitment_application_updates.sql)
+after the position edit migration. It adds stable posting paths, a per-position
+resume requirement, and confirmation email delivery. Existing postings default
+to optional, and submission checks the current requirement before saving.
+Apply the [review queue title migration](../../../client/supabase/migrations/20261218030000_use_current_posting_title_in_review_queue.sql)
+to show current position titles in the reviewer filter and search both current
+and submitted titles. Application rows retain the title saved on submission.
+Configure `RESEND_API_KEY` and
+`RECRUITMENT_FROM_EMAIL` for the applicable Vercel environment and GitHub Actions
+environment secrets. The sender must belong to a verified Resend domain. Preview
+email tests use synthetic accounts and inboxes.
+The receipt returns before delivery runs. If the provider rejects delivery,
+reopening the receipt can retry it during the first 23 hours. The database
+records successful sends and the provider deduplicates retries.
+Use synthetic data in
+a protected Preview. All routes below require MISTMatch and private,
+uncached responses.
+
+| Route under `/api/recruitment` | Behavior |
+| --- | --- |
+| `POST /applications` | Same-origin multipart form with JSON `application` and optional PDF `resume`. The server verifies the candidate, requires `X-Expected-User-Id` to match and validates the answers. |
+| `GET /applications?posting=<id>` | Returns only the signed-in candidate’s receipt or null. The same account header is required. |
+| `GET /reviews` | Department-scoped queue, filtered and sorted on the server in pages of up to 25. Responses include matching counts and omit answers, phone, notes and file contents. |
+| `GET /reviews/[id]` | Department-scoped snapshot with answers and existing internal note. |
+| `GET /reviews/[id]/resume` | Same department check, attachment only. A missing or inaccessible file returns 404. |
+| `POST /reviews/export` | Same-origin array of up to 25 visible application IDs. Requeries the selected IDs within current grants, quotes CSV fields and neutralizes spreadsheet formulas. |
+
+The submission RPC locks the position against edits, checks the publication
+window and compares the displayed profile and role with stored values.
+The database builds both snapshots. It writes the snapshots, answers and
+file together. A partial unique index prevents duplicate submissions by the
+same account to one position. The first insert returns 201 and a retry
+returns 200 with the original receipt. Neither path returns internal notes.
+Legacy rows without a snapshot stay untouched and out of the live review queue.
+
+The separate account resume upload uses Drive and can replace a file.
+An application instead stores its own PDF in `Applicants.resume_pdf`.
+The route checks size, extension, MIME type and parses the PDF before
+accepting an unencrypted document with at least one page.
+These checks do not scan for malware. Each PDF stays with the application
+until the row is deleted. Deleting the row removes the attachment in the
+same transaction. No separate object, sharing link or public bucket exists.
+Before a production rollout, confirm the retention period and backup expiry
+with the data owner. The live review endpoints only read data.

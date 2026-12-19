@@ -16,7 +16,7 @@ export default function LegacyCareersPage() {
       />
       <div className="career-section">
         <div className="career-card">
-          <h2 className="career-card-title">Hands on ML Experience</h2>
+          <h2 className="career-card-title">Hands-On ML Experience</h2>
           <div className="career-card-row">
             <Image src={blueTick} alt="" width={20} height={20} />
             <p className="career-card-description">
@@ -62,7 +62,7 @@ export default function LegacyCareersPage() {
           </div>
         </div>
       </div>
-      <section className="open-positions-container" aria-labelledby="legacy-positions-title">
+      <section id="open-positions" tabIndex={-1} className="open-positions-container scroll-mt-28" aria-labelledby="legacy-positions-title">
         <h2 id="legacy-positions-title" className="open-positions-title">
           Open Positions
         </h2>
@@ -86,7 +86,7 @@ export default function LegacyCareersPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Apply Now
+              Apply now
             </a>
           </article>
         ))}

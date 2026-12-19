@@ -9,6 +9,7 @@ jest.mock("next/image", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/shared/lib/server", () => ({
   isRecruitmentPreviewEnabled: async () => false,
   isWebRedesignEnabled: async () => true,
+  readSiteSocialLinks: async () => [],
 }));
 jest.mock("@/shared/ui/fluted-glass-background", () => ({
   FlutedGlassBackground: () => null,

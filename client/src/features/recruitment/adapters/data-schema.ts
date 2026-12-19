@@ -24,6 +24,8 @@ const education = z
 export const candidatePatch = z
   .object({
     name: text,
+    firstName: text,
+    lastName: z.string().trim(),
     phone: z.string(),
     year: z.string(),
     location,
@@ -31,10 +33,16 @@ export const candidatePatch = z
   })
   .partial()
   .strict()
-  .refine((value) => Object.keys(value).length > 0);
+  .refine((value) => Object.keys(value).length > 0)
+  .refine(({ firstName, lastName, name }) =>
+    (firstName === undefined && lastName === undefined) ||
+    (firstName !== undefined && lastName !== undefined && name === `${firstName} ${lastName}`.trimEnd()),
+  );
 
 export const postingIdSchema = z.string().uuid();
-const question = z
+export const postingPathSchema = z.string().max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const postingKeySchema = z.union([postingIdSchema, postingPathSchema]);
+export const question = z
   .object({ id: text, prompt: text, required: z.boolean() })
   .strict();
 const instant = z.string().datetime({ offset: true });
@@ -67,14 +75,20 @@ const applicationUrl = z
   )
   .transform((value) => new URL(value).href);
 
+const postingQuestions = z.array(question).max(20).refine(
+  (items) => new Set(items.map((q) => q.id)).size === items.length,
+  { message: "Question IDs must be unique." },
+);
 export const newPosting = z.object({
   title: text,
   summary: text,
   description: text,
   departmentId: z.string().uuid(),
   closesAt: instant,
-  applicationUrl,
-}).strict();
+  applicationUrl: applicationUrl.nullable(),
+  resumeRequired: z.boolean().optional(),
+  questions: postingQuestions.optional(),
+}).strict().refine((p) => !p.applicationUrl || (!p.questions?.length && !p.resumeRequired));
 
 export const postingPatch = z
   .object({
@@ -86,12 +100,8 @@ export const postingPatch = z
     opensAt: instant,
     closesAt: instant,
     applicationUrl,
-    questions: z
-      .array(question)
-      .refine(
-        (items) => new Set(items.map((q) => q.id)).size === items.length,
-        { message: "Question IDs must be unique." },
-      ),
+    resumeRequired: z.boolean(),
+    questions: postingQuestions,
   })
   .partial()
   .strict()
