@@ -14,8 +14,9 @@ so published edits and flag changes are observed after a reload without a
 rebuild. Flag Off never opens a Payload connection.
 
 A missing, invalid or unavailable record raises an error by default. Home
-allows bundled content during local development. Academics allows it locally
-and in Preview. The server logs the page and reason for each fallback.
+allows bundled content during local development. Academics and footer social
+links allow it locally and in Preview. The server logs the content key and
+reason for each fallback.
 Provider failures still fail the availability flag closed.
 
 ```ts

@@ -55,14 +55,31 @@ it("treats an empty published list as an editorial choice", async () => {
   await expect(readSiteSocialLinks()).resolves.toEqual([]);
 });
 
-it("rejects unpublished settings", async () => {
-  mockFindGlobal.mockResolvedValue({ _status: "draft", socialLinks: defaultSocialLinks });
-  await expect(readSiteSocialLinks()).rejects.toThrow("site-settings failed: missing");
-});
-
-it("rejects links that cannot be used as external HTTP(S) destinations", async () => {
-  mockFindGlobal.mockResolvedValue({
-    _status: "published", socialLinks: [{ label: "Bad destination", url: "javascript:alert(1)" }],
+describe("bundled fallback with CMS access enabled in Preview", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
   });
-  await expect(readSiteSocialLinks()).rejects.toThrow("site-settings failed: invalid-content");
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("uses the bundled links when settings are unpublished", async () => {
+    mockFindGlobal.mockResolvedValue({
+      _status: "draft", socialLinks: [{ label: "Draft link", url: "https://example.com/draft" }],
+    });
+    await expect(readSiteSocialLinks()).resolves.toEqual(defaultSocialLinks);
+  });
+
+  it("uses the bundled links when a published link has an invalid destination", async () => {
+    mockFindGlobal.mockResolvedValue({
+      _status: "published", socialLinks: [{ label: "Bad destination", url: "javascript:alert(1)" }],
+    });
+    await expect(readSiteSocialLinks()).resolves.toEqual(defaultSocialLinks);
+  });
+
+  it("uses the bundled links when Payload is unavailable", async () => {
+    mockFindGlobal.mockRejectedValue(new Error("Payload database unavailable"));
+    await expect(readSiteSocialLinks()).resolves.toEqual(defaultSocialLinks);
+  });
 });

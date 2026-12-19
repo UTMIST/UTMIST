@@ -34,5 +34,6 @@ export function readSiteSocialLinks() {
     definition: { key: siteSettingsKey, schema: socialLinksSchema },
     fallback: defaultSocialLinks,
     reader: payloadSiteSettingsReader,
+    fallbackOnError: "always",
   });
 }
