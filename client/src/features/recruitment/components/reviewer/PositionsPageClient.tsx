@@ -493,7 +493,7 @@ export function PositionsWorkspace({
 
             return (
               <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions">
+                <ReviewerTableGroup title={groupHeadings[group]} count={rowsByGroup[group]?.length ?? 0} itemName="positions">
                   <thead>
                     <tr>
                       <th scope="col">Position</th>
