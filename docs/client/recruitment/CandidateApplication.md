@@ -39,6 +39,7 @@ to change the subject or copy. Keep the first line as `Subject: …`, followed b
 blank line. The `{{…}}` placeholders fill in submitted values. Use Markdown
 `**bold**` for bold text in the HTML email. The HTML version also renders HTTPS
 Markdown links and preserves line breaks. A plain-text copy accompanies it.
+The `![UTMIST](cid:utmist-logo)` line places the embedded UTMIST logo in the HTML signature.
 
 The submission includes name, account email, optional phone, year, school,
 field of study and expected graduation year as displayed on the form.

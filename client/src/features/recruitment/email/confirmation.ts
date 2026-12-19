@@ -9,7 +9,10 @@ import { claimApplicationConfirmation, markApplicationConfirmationSent } from "@
 import { confirmationSnapshot } from "@/features/recruitment/adapters/application-data";
 import { normalizedYear } from "@/features/recruitment/components/candidate/candidate-form-utils";
 
-const templateFile = join(process.cwd(), "src/features/recruitment/email/application-confirmation.md");
+const emailDirectory = join(process.cwd(), "src/features/recruitment/email");
+const logoFile = "utmist-signature.png";
+const logoId = "utmist-logo";
+const logoLine = `![UTMIST](cid:${logoId})`;
 const address = z.string().email();
 const submissionDate = new Intl.DateTimeFormat("en-CA", {
   dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto",
@@ -46,6 +49,9 @@ function renderHtml(body: string, valueFor: (key: string) => string) {
 
   const lines = body.split("\n");
   return lines.flatMap((line, index) => {
+    if (line === logoLine) {
+      return [`<img src="cid:${logoId}" alt="UTMIST" width="206" height="63" style="display:block">`];
+    }
     if (headingUnderline.test(line) && lines[index - 1]?.trim()) return [];
     const html = renderLine(line);
     return line.trim() && headingUnderline.test(lines[index + 1] ?? "")
@@ -76,7 +82,7 @@ async function renderConfirmation(snapshot: z.infer<typeof confirmationSnapshot>
     answers: answersText || "This posting had no questions.",
   };
 
-  const template = await readFile(templateFile, "utf8");
+  const template = await readFile(join(emailDirectory, "application-confirmation.md"), "utf8");
   const [subjectLine, ...body] = template.trim().split(/\r?\n/);
   if (!subjectLine.startsWith("Subject: ")) throw new Error("Missing confirmation email subject");
   function valueFor(key: string) {
@@ -87,10 +93,18 @@ async function renderConfirmation(snapshot: z.infer<typeof confirmationSnapshot>
     return text.replace(/{{\s*([A-Za-z]+)\s*}}/g, (_, key: string) => valueFor(key));
   }
   const bodyTemplate = body.join("\n").trim();
+  const textTemplate = body.filter((line) => line !== logoLine).join("\n").trim();
+  const attachments = body.includes(logoLine) ? [{
+    filename: logoFile,
+    content: await readFile(join(emailDirectory, logoFile), "base64"),
+    content_type: "image/png",
+    content_id: logoId,
+  }] : undefined;
   return {
     subject: renderText(subjectLine.slice("Subject: ".length)).replace(/\s+/g, " ").trim(),
-    text: renderText(bodyTemplate.replace(/\*\*([^\n]+?)\*\*/g, "$1")),
+    text: renderText(textTemplate.replace(/\*\*([^\n]+?)\*\*/g, "$1")),
     html: renderHtml(bodyTemplate, valueFor),
+    attachments,
   };
 }
 

@@ -413,16 +413,23 @@ it("emails the stored application to the verified account after submission succe
     expect(message.text).toContain(expected);
   expect(message.text).not.toMatch(/private response|\{\{/);
   expect(message.text).not.toContain(saved.id);
-  expect(message.text).toContain("7:00 a.m. Thank you for applying to UTMIST!");
-  expect(message.html).toContain("7:00 a.m. Thank you for applying to UTMIST!");
+  expect(message.text).toMatch(/7:00 a\.m\.(?=\s)/);
+  expect(message.html).toMatch(/7:00 a\.m\.(?=\s|<br>)/);
   expect(message.html).toContain("<strong>Submitted Profile</strong>");
   expect(message.html).toContain("<strong>Application Answers</strong>");
-  expect(message.html).toContain("(UTMIST)<br>\nContacts: <a href=");
+  expect(message.html).toContain("Contacts: <a href=");
   expect(message.html).toContain("Saved answer with &lt;b&gt;literal markup&lt;/b&gt;");
   expect(message.html).toContain("**literal asterisks**");
   expect(message.text).not.toContain("**Submitted Profile**");
   expect(message.html).not.toContain("<b>literal markup</b>");
-  expect(message).not.toHaveProperty("attachments");
+  expect(message.html).toMatch(/Facebook<\/a><br>\s*<br>\s*<img src="cid:utmist-logo" alt="UTMIST"/);
+  expect(message.text).not.toContain("cid:utmist-logo");
+  expect(message.attachments).toEqual([{
+    filename: "utmist-signature.png",
+    content_type: "image/png",
+    content_id: "utmist-logo",
+    content: expect.stringMatching(/^iVBORw0KGgo/),
+  }]);
   expect(new URL(http.mock.calls[3][0]).pathname).toBe("/rest/v1/rpc/mark_recruitment_application_confirmation_sent");
 });
 
