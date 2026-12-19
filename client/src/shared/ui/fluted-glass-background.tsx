@@ -99,13 +99,14 @@ export function FlutedGlassBackground({
         data-paused={paused}
         aria-hidden="true"
       >
-        <picture>
+        <picture className="absolute inset-0">
           <source media="(max-width: 767px)" srcSet={fallbackMobileSrc} />
           <Image
             src={fallbackSrc}
             alt=""
             fill
-            priority={priority}
+            loading={priority ? "eager" : undefined}
+            fetchPriority={priority ? "high" : undefined}
             sizes="100vw"
             className="fluted-glass-fallback object-cover"
           />
