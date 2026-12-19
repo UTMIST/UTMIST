@@ -2,9 +2,17 @@
 
 `FlutedGlassBackground`, exported from `@/shared/ui`, is the shared animated
 backdrop used by [PublicSiteHero](PublicSiteHero.md), the redesigned footer, and
-the redesigned navbar on pages without a hero. It owns the WebGL canvas, the existing
-`/home-redesign/hero-background.webp` fallback, renderer
-lifecycle, reduced-motion behavior and the optional pause control.
+the redesigned navbar on pages without a hero. It owns the WebGL canvas, the
+static WebP fallback, renderer lifecycle, reduced-motion behavior and the
+optional pause control.
+
+The fallback shows until the canvas is ready, and stays when WebGL is
+unavailable or the context is lost. `fallbackSrc` and `fallbackMobileSrc` pick
+the desktop and below-768px images, defaulting to
+`/redesign/backgrounds/fluted-background.webp` and its `-mobile` variant. The
+footer and navbar pass the `footer-background` pair. With `priority`, the
+fallback loads eagerly at high fetch priority instead of through a preload link,
+so phones download only the mobile image.
 
 The renderer lives under `shared/lib` and draws the same fixed fluted-glass ribs,
 three ambient light bands, grain and pointer response for every surface. Its
@@ -24,7 +32,9 @@ GPU resources, observers and document listeners are released on unmount or
 when an accent change recreates the renderer.
 
 `geometryScale="viewport"` makes a short surface render as a crop of the
-viewport-height hero coordinate system. Both hero variants, the footer, and the
+viewport-height hero coordinate system. The height is measured in `svh`, so
+mobile browser toolbars do not resize the ribs, and is scaled to 0.7 below
+768px. Both hero variants, the footer, and the
 redesigned navbar use this mode to keep the glass ribs at the same
 width and make pointer movement
 displace the light by the same distance. Standalone backgrounds default to

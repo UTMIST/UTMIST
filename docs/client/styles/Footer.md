@@ -8,8 +8,9 @@
 - The rendered hero's `data-hero-theme` selects `--footer-accent`. The SVG
   filter uses the blue backdrop's light intensity to tint both the canvas and
   its fallback as pages change.
-- The header's existing WebP is the common no-WebGL/context-loss fallback.
-  The footer displays it at 80% brightness for tagline contrast.
+- The no-WebGL/context-loss fallback is the footer's own
+  `/redesign/backgrounds/footer-background.webp`, with a `-mobile` variant
+  below 768px. It is shown without a brightness filter.
 - Dark surface with white text and Instrument Sans
 
 ### Content (`.footer-content`)
