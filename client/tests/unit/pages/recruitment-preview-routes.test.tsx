@@ -1,4 +1,3 @@
-import { render, screen } from "@testing-library/react";
 import { DatabasePositions } from "@/features/recruitment/components/reviewer/DatabasePositions";
 import ApplicantProfilePage from "@/features/recruitment/pages/applicant-profile";
 import PositionsPage from "@/features/recruitment/pages/positions";
@@ -90,25 +89,19 @@ it("binds the Positions workspace to the verified account", async () => {
   jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
   jest.mocked(getPositionsAccess).mockResolvedValue({ status: "granted", userId: "staff" });
   const page = await PositionsPage();
-  expect(page.type).toBe(DatabasePositions);
-  expect(page.key).toBe("staff");
+  expect(page?.type).toBe(DatabasePositions);
+  expect(page?.key).toBe("staff");
+  expect(page?.props).toMatchObject({ userId: "staff" });
   expect(requireAdmin).not.toHaveBeenCalled();
 });
 
 it.each(["unlinked", "inactive", "denied", "unavailable", "profile"] as const)(
-  "keeps a signed-in visitor on Positions for %s without exposing a workspace",
+  "renders no Positions content for %s",
   async (status) => {
     jest.mocked(isRecruitmentPreviewEnabled).mockResolvedValue(true);
     jest.mocked(getPositionsAccess).mockResolvedValue({ status });
     jest.mocked(requireAdmin).mockRejectedValue(new Error("redirected to /auth"));
-    const page = await PositionsPage();
-    expect(page.type).not.toBe(DatabasePositions);
+    await expect(PositionsPage()).resolves.toBeNull();
     expect(requireAdmin).not.toHaveBeenCalled();
-    render(page);
-    expect(screen.getByRole("button", { name: /check access again/i })).toBeInTheDocument();
-    if (status === "unlinked")
-      expect(screen.getByRole("link", { name: /profile/i })).toHaveAttribute("href", "/profile");
-    if (status === "unavailable") expect(screen.getByRole("heading")).toHaveTextContent(/unavailable/i);
-    if (status === "denied") expect(screen.getByRole("heading")).toHaveTextContent(/department access/i);
   },
 );

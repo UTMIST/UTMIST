@@ -50,15 +50,18 @@ live write endpoint in this flow.
 
 `/applicants/positions` opens `DatabasePositions`. A current department
 Recruitment role is required. Signed-out visitors
-go to `/auth`. During the check, the page shows a loading message. Signed-in
-visitors who cannot enter see guidance for linking Misty, inactive membership,
-missing department grants, a website profile mismatch or an unavailable
-permission service. **Check access again** repeats the server check. A failed
-lookup never loads staff data or grants permission.
+go to `/auth`. While access is being checked, the Positions content shows only
+a loading message. A signed-in visitor without verified access sees the public
+site navigation and footer. The footer stays at the bottom of the viewport
+when the page content is short.
 
-The Applications and Positions links share a layout so
-the active pill can slide between them during navigation. Applicant detail uses
-the Back to applicants link. Both list views share the sidebar, summary cards,
+Once the browser account matches the server-authorized account, the Positions
+navigation, sidebar, and summary cards appear while the data loads. Counts use
+dashes and controls remain disabled until the load completes. The positions
+API checks the account and grants again. A denial removes the workspace.
+
+The Applications and Positions links share a navigation component. Applicant
+detail uses the **Back to applicants** link. Both list views share the sidebar, summary cards,
 and heading spacing through `ReviewerWorkspace`. On desktop the filter sidebar
 starts directly below the site navbar. Misty overlaps the bottom corner of the
 final summary card on desktop and is hidden in the mobile layout.
@@ -75,10 +78,11 @@ status. Use **Edit** on a position to update its title, summary, description,
 and existing external link or UTMIST questions and résumé requirement. Questions
 lock as soon as an application arrives. Drafts are excluded.
 
-Open postings closing within 30 days are grouped under **Scheduled to Close**.
-The status switch slides as its posting moves to the matching group and
-retains keyboard focus when the row stays visible. With reduced motion
-enabled the switch and group update immediately.
+Positions are split into **Open** and **Closed** tabs. The Open tab includes
+postings scheduled to open and groups postings due within 30 days under
+**Scheduled to Close**. Select **Close position** or **Reopen position** to
+move the posting to the other tab after the server confirms the change. The
+selected tab stays in place. Extend an expired due date before reopening.
 
 The **New Position** form uses the shared input and pill button styles. Its fields
 stack on mobile, and the title and department sit side by side on wider

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { Input, NativeSelect, PillButton, Textarea } from "@/shared/ui";
@@ -23,8 +23,10 @@ import {
 } from "./ReviewerWorkspace";
 import { ReviewerTableGroup, ReviewerTableLink } from "./ReviewerTableGroup";
 import { formatDisplayDate } from "../candidate/candidate-form-utils";
-const groups = ["Open", "Scheduled to close", "Scheduled to open", "Closed"] as const;
-type PositionGroup = (typeof groups)[number];
+const openGroups = ["Open", "Scheduled to close", "Scheduled to open"] as const;
+const positionTabs = ["Open", "Closed"] as const;
+type PositionTab = (typeof positionTabs)[number];
+type PositionGroup = (typeof openGroups)[number] | "Closed";
 const groupHeadings: Record<PositionGroup, string> = {
   Open: "Open",
   "Scheduled to close": "Scheduled to Close",
@@ -85,6 +87,7 @@ interface CreatePosition {
 }
 
 interface WorkspaceProps {
+  loading?: boolean;
   now: number;
   departments: readonly DepartmentSummary[];
   positions: readonly PositionRow[];
@@ -94,10 +97,14 @@ interface WorkspaceProps {
 }
 
 export function PositionsWorkspace({
-  now, departments, positions, editableDepartmentIds, onCreate, onChange,
+  loading = false, now, departments, positions, editableDepartmentIds, onCreate, onChange,
 }: WorkspaceProps) {
   const minimumDate = new Date(now).toISOString().slice(0, 10);
   const groupFor = (row: PositionRow) => positionGroup(row.posting, now);
+  const tabsId = useId();
+  const tabList = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<PositionTab>("Open");
+  const [statusNotice, setStatusNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
@@ -105,10 +112,7 @@ export function PositionsWorkspace({
   const [showCreate, setShowCreate] = useState(false);
   const [editBaseline, setEditBaseline] = useState<{ posting: Position; details: PostingDetails }>();
   const [error, setError] = useState("");
-  const [lastToggle, setLastToggle] = useState<{ id: PostingId; wasOpen: boolean }>();
   const reduceMotion = useReducedMotion();
-  const focusTarget = useRef<PostingId | null>(null);
-  const switches = useRef(new Map<PostingId, HTMLButtonElement>());
   const editTrigger = useRef<HTMLButtonElement>(null);
   const editTitle = useRef<HTMLInputElement>(null);
   const editableDepartments = departments.filter(({ id }) => editableDepartmentIds.includes(id));
@@ -120,14 +124,19 @@ export function PositionsWorkspace({
   const filtered = positions.filter(({ posting, applicantCount }) =>
     (!filters.department || posting.department.id === filters.department) &&
     (!filters.position || posting.id === filters.position) &&
-    (!filters.groups.length || filters.groups.includes(groupFor({ posting, applicantCount }))) &&
+    (!filters.groups.length || groupFor({ posting, applicantCount }) === "Closed" ||
+      filters.groups.includes(groupFor({ posting, applicantCount }))) &&
     (!filters.applicants.length || (applicantCount !== null && filters.applicants.includes(applicantCount > 0))) &&
     (!filters.window || (Date.parse(posting.closesAt) > now && Date.parse(posting.closesAt) - now <= Number(filters.window) * day)),
   ).sort((left, right) => {
     const difference = Date.parse(left.posting.closesAt) - Date.parse(right.posting.closesAt);
     return closingFirst ? difference : -difference;
   });
-  const scheduled = filtered.filter((position) => groupFor(position) === "Scheduled to close").length;
+  const rowsByGroup = Object.groupBy(filtered, groupFor);
+  const closedCount = rowsByGroup.Closed?.length ?? 0;
+  const tabCounts = { Open: filtered.length - closedCount, Closed: closedCount };
+  const visibleGroups = activeTab === "Open" ? openGroups : ["Closed"] as const;
+  const scheduled = rowsByGroup["Scheduled to close"]?.length ?? 0;
   const total = filtered.reduce((count, position) => count + (position.applicantCount ?? 0), 0);
 
   function clearFilters() {
@@ -158,12 +167,6 @@ export function PositionsWorkspace({
   }
 
   useLayoutEffect(() => {
-    if (focusTarget.current === null) return;
-    switches.current.get(focusTarget.current)?.focus({ preventScroll: true });
-    focusTarget.current = null;
-  }, [positions, saving]);
-
-  useLayoutEffect(() => {
     if (editingId) {
       editTitle.current?.focus();
     } else {
@@ -172,11 +175,36 @@ export function PositionsWorkspace({
     }
   }, [editingId]);
 
-  function togglePosting(posting: Position, open: boolean, control: HTMLButtonElement) {
-    const status = open ? PostingStatus.Closed : PostingStatus.Open;
+  function selectTab(tab: PositionTab) {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    setStatusNotice("");
+    editTrigger.current = null;
+    setEditBaseline(undefined);
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, tab: PositionTab) {
+    const otherTab = tab === "Open" ? "Closed" : "Open";
+    const next = event.key === "Home" ? "Open" : event.key === "End" ? "Closed"
+      : event.key === "ArrowLeft" || event.key === "ArrowRight" ? otherTab : undefined;
+    if (!next) return;
+    event.preventDefault();
+    selectTab(next);
+    tabList.current?.querySelector<HTMLButtonElement>(`[data-position-tab="${next}"]`)?.focus();
+  }
+
+  function changePostingStatus(posting: Position, destination: PositionTab, control: HTMLButtonElement) {
+    const status = destination === "Open" ? PostingStatus.Open : PostingStatus.Closed;
+    setStatusNotice("");
     void updatePositions(posting.department.id, () => onChange(posting.id, { status }), () => {
-      setLastToggle({ id: posting.id, wasOpen: open });
-      if (document.activeElement === control) focusTarget.current = posting.id;
+      if (editingId === posting.id) {
+        editTrigger.current = null;
+        setEditBaseline(undefined);
+      }
+      setStatusNotice(`${posting.title} moved to ${destination}.`);
+      if (document.activeElement === control || document.activeElement === document.body) {
+        tabList.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+      }
     });
   }
 
@@ -198,6 +226,8 @@ export function PositionsWorkspace({
       closesAt: closeTimestamp(String(fields.get("closesAt"))),
     }), () => {
       setShowCreate(false);
+      setActiveTab("Open");
+      setStatusNotice("");
       clearFilters();
     });
   }
@@ -246,9 +276,10 @@ export function PositionsWorkspace({
         { label: "Total applicants", value: filtered.some((row) => row.applicantCount === null) ? "—" : total },
         { label: "Open positions", value: filtered.filter((position) => ["Open", "Scheduled to close"].includes(groupFor(position))).length },
         { label: "Scheduled to close", value: scheduled },
-      ]}
+      ].map(({ label, value }) => ({ label, value: loading ? "—" : value }))}
       sidebar={
         <ReviewerFilters
+          disabled={loading}
           onApply={() => setFilters(draft)}
           onReset={clearFilters}
         >
@@ -272,16 +303,18 @@ export function PositionsWorkspace({
               </NativeSelect>
             </label>
           </div>
-          <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
-            <h3 id="position-status-filter">Application Status</h3>
-            {groups.map((group) => (
-              <label key={group} className="flex items-center gap-2.5 leading-[22px]">
-                <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
-                  onChange={() => setDraft({ ...draft, groups: toggle(draft.groups, group) })} />
-                {group}
-              </label>
-            ))}
-          </div>
+          {activeTab === "Open" && (
+            <div role="group" aria-labelledby="position-status-filter" className={borderedGroup}>
+              <h3 id="position-status-filter">Open Position Status</h3>
+              {openGroups.map((group) => (
+                <label key={group} className="flex items-center gap-2.5 leading-[22px]">
+                  <input type="checkbox" className="size-[18px] accent-[var(--recruitment-blue)]" checked={draft.groups.includes(group)}
+                    onChange={() => setDraft({ ...draft, groups: toggle(draft.groups, group) })} />
+                  {group}
+                </label>
+              ))}
+            </div>
+          )}
           <div role="group" aria-labelledby="position-applicant-filter" className={borderedGroup}>
             <h3 id="position-applicant-filter">Applicants</h3>
             {[true, false].map((hasApplicants) => (
@@ -317,7 +350,7 @@ export function PositionsWorkspace({
             onClick={() => { setError(""); editTrigger.current = null; setEditBaseline(undefined); setShowCreate(!showCreate); }}>
             {showCreate ? "Cancel new position" : "New position"}
           </PillButton>
-          <NativeSelect aria-label="Sort by close date" value={closingFirst ? "soonest" : "latest"}
+          <NativeSelect aria-label="Sort by close date" disabled={loading} value={closingFirst ? "soonest" : "latest"}
             className="bg-[var(--recruitment-surface)] ps-5 text-sm font-medium"
             onChange={(event) => setClosingFirst(event.target.value === "soonest")}>
             <option value="soonest">Closing soonest</option>
@@ -326,11 +359,32 @@ export function PositionsWorkspace({
         </>
       }
     >
+      <div ref={tabList} role="tablist" aria-label="Position status" className="flex gap-7 border-b border-[var(--recruitment-rule)]">
+        {positionTabs.map((tab) => (
+          <button
+            key={tab}
+            id={`${tabsId}-${tab}`}
+            data-position-tab={tab}
+            type="button"
+            role="tab"
+            disabled={loading}
+            aria-selected={tab === activeTab}
+            aria-controls={`${tabsId}-panel`}
+            tabIndex={tab === activeTab ? 0 : -1}
+            onClick={() => selectTab(tab)}
+            onKeyDown={(event) => handleTabKey(event, tab)}
+            className="ui-focus -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground aria-selected:border-secondary aria-selected:text-secondary"
+          >
+            {tab}<span className="tabular-nums">{loading ? "—" : tabCounts[tab]}</span>
+          </button>
+        ))}
+      </div>
       {positions.some((row) => row.applicantCount === null) && (
         <p className="text-sm text-muted-foreground">Applicant counts and filters are available only for departments you can review.</p>
       )}
       {saving && <p role="status">Saving position…</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+      <p aria-live="polite" className="sr-only">{statusNotice}</p>
       <div id="new-position" hidden={!canCreate || !showCreate}>
         {canCreate && showCreate && (
           <form
@@ -416,119 +470,107 @@ export function PositionsWorkspace({
           </div>
         </form>
       )}
-      {!filtered.length && <p role="status" className="ui-section-copy">No positions match your filters.</p>}
-      <LayoutGroup>
-        {groups.map((group) => {
-          const rows = filtered.filter((position) => groupFor(position) === group);
-          if (!rows.length) return null;
+      <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeTab}`} tabIndex={0} className="ui-focus space-y-7">
+        {loading
+          ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Loading positions…</p>
+          : !tabCounts[activeTab] && <p role="status" className="ui-section-copy">No {activeTab.toLowerCase()} positions match your filters.</p>}
+        <LayoutGroup>
+          {visibleGroups.map((group) => {
+            const rows = rowsByGroup[group];
+            if (!rows?.length) return null;
 
-          return (
-            <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
-              <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions" className="min-w-[40rem]">
-                <thead>
-                  <tr>
-                    <th scope="col">Position</th>
-                    <th scope="col">Applicants</th>
-                    <th scope="col">Applications Open</th>
-                    <th scope="col">Close Date (UTC)</th>
-                    <th scope="col">Posting</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ posting, applicantCount, details }) => {
-                    const open = group === "Open" || group === "Scheduled to close";
-                    const readOnly = !canEdit(posting.department.id);
-                    const expired = Date.parse(posting.closesAt) <= now;
-                    const statusLocked = readOnly || group === "Scheduled to open" || expired;
-                    const icon = group === "Closed" ? "position-calendar-closed" :
-                      group === "Scheduled to close" ? "position-calendar-scheduled" : "position-calendar";
-                    const justMoved = lastToggle?.id === posting.id && lastToggle.wasOpen !== open;
-                    return (
-                      <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
-                        layoutId={reduceMotion ? undefined : posting.id}
-                        transition={{ layout: slide }}>
-                        <td>
-                          <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
-                          <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
-                        </td>
-                        <td className="leading-5 text-secondary tabular-nums">
-                          {applicantCount && posting.applicationPath ? (
-                            <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
-                              aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
-                          ) : applicantCount ?? "—"}
-                        </td>
-                        <td>
-                          <button type="button" role="switch" disabled={statusLocked} aria-busy={saving || undefined} aria-checked={open} aria-label={"Applications open for " + posting.title}
-                            ref={(element) => {
-                              if (element) switches.current.set(posting.id, element);
-                              else switches.current.delete(posting.id);
-                            }}
-                            onClick={(event) => togglePosting(posting, open, event.currentTarget)}
-                            className="ui-focus group flex min-h-9 cursor-pointer items-center gap-2 rounded-full text-sm disabled:cursor-default disabled:opacity-50">
-                            <motion.span
-                              aria-hidden="true"
-                              initial={justMoved && !reduceMotion ? { backgroundColor: open ? "var(--recruitment-rule)" : "var(--secondary)" } : false}
-                              animate={{ backgroundColor: open ? "var(--secondary)" : "var(--recruitment-rule)" }}
-                              transition={reduceMotion ? { duration: 0 } : slide}
-                              className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full group-hover:brightness-95"
-                            >
-                              <motion.span
-                                initial={justMoved && !reduceMotion ? { x: open ? 0 : 20 } : false}
-                                animate={{ x: open ? 20 : 0 }}
-                                transition={reduceMotion ? { duration: 0 } : slide}
-                                className="absolute left-0.5 size-5 rounded-full bg-white shadow-sm"
-                              />
-                            </motion.span>
-                            {open ? "Open" : "Closed"}
-                          </button>
-                        </td>
-                        <td>
-                          <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--accent)] px-3 align-middle">
-                            <Image src={"/recruitment/" + icon + ".svg"} width={16} height={16} alt="" />
-                            <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
-                              value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
-                              onChange={(event) => {
-                                if (!event.target.value || !event.target.validity.valid) return;
-                                const closesAt = closeTimestamp(event.target.value);
-                                // Extending an expired deadline must not silently reopen the job.
-                                const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
-                                void updatePositions(posting.department.id, () => onChange(posting.id, patch));
-                              }}
-                              className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
-                          </div>
-                        </td>
-                        <td>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
-                            {!readOnly && details && (
-                              <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
-                                aria-expanded={editingId === posting.id}
-                                aria-controls={editingId === posting.id ? "edit-position" : undefined}
-                                onClick={(event) => {
-                                  if (editingId === posting.id) {
-                                    closeEditor();
-                                    return;
-                                  }
-                                  editTrigger.current = event.currentTarget;
-                                  setError("");
-                                  setShowCreate(false);
-                                  setEditBaseline({ posting, details });
-                                }}>
-                                Edit
-                              </PillButton>
-                            )}
-                            {!open && (readOnly || !details) && "—"}
-                          </div>
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
-                </tbody>
-              </ReviewerTableGroup>
-            </motion.div>
-          );
-        })}
-      </LayoutGroup>
+            return (
+              <motion.div key={group} layout={reduceMotion ? false : "position"} transition={{ layout: slide }}>
+                <ReviewerTableGroup title={groupHeadings[group]} count={rows.length} itemName="positions" className="min-w-[40rem]">
+                  <thead>
+                    <tr>
+                      <th scope="col">Position</th>
+                      <th scope="col">Applicants</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Close Date (UTC)</th>
+                      <th scope="col">Posting</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ posting, applicantCount, details }) => {
+                      const open = group === "Open" || group === "Scheduled to close";
+                      const readOnly = !canEdit(posting.department.id);
+                      const expired = Date.parse(posting.closesAt) <= now;
+                      const statusLocked = readOnly || group === "Scheduled to open" || expired;
+                      const destination = group === "Closed" ? "Open" : "Closed";
+                      const statusAction = destination === "Open" ? "Reopen position" : "Close position";
+                      const icon = group === "Closed" ? "position-calendar-closed" :
+                        group === "Scheduled to close" ? "position-calendar-scheduled" : "position-calendar";
+                      return (
+                        <motion.tr key={posting.id} layout={reduceMotion ? false : "position"}
+                          layoutId={reduceMotion ? undefined : posting.id}
+                          transition={{ layout: slide }}>
+                          <td>
+                            <p className="font-medium leading-6 wrap-anywhere">{posting.title}</p>
+                            <p className="text-sm leading-5 text-muted-foreground">{posting.department.name} · Posted {formatDisplayDate(posting.opensAt)}</p>
+                          </td>
+                          <td className="leading-5 text-secondary tabular-nums">
+                            {applicantCount && posting.applicationPath ? (
+                              <Link className="ui-focus underline" href={"/applicants?posting=" + encodeURIComponent(posting.applicationPath)}
+                                aria-label={"View applicants for " + posting.title}>{applicantCount}</Link>
+                            ) : applicantCount ?? "—"}
+                          </td>
+                          <td>
+                            <PillButton compact icon={null} type="button" disabled={statusLocked || saving}
+                              aria-label={`${statusAction}: ${posting.title}`}
+                              title={expired && !readOnly ? "Extend the due date before reopening" : undefined}
+                              onClick={(event) => changePostingStatus(posting, destination, event.currentTarget)}>
+                              {statusAction}
+                            </PillButton>
+                          </td>
+                          <td>
+                            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--accent)] px-3 align-middle">
+                              <Image src={"/recruitment/" + icon + ".svg"} width={16} height={16} alt="" />
+                              <input type="date" disabled={readOnly || saving} aria-label={"Close date for " + posting.title}
+                                value={new Date(posting.closesAt).toISOString().slice(0, 10)} min={minimumDate}
+                                onChange={(event) => {
+                                  if (!event.target.value || !event.target.validity.valid) return;
+                                  const closesAt = closeTimestamp(event.target.value);
+                                  // Extending an expired deadline must not silently reopen the job.
+                                  const patch: Changes = expired ? { closesAt, status: PostingStatus.Closed } : { closesAt };
+                                  void updatePositions(posting.department.id, () => onChange(posting.id, patch));
+                                }}
+                                className="ui-focus min-w-28 bg-transparent py-2 text-sm" />
+                            </div>
+                          </td>
+                          <td>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {open && posting.applicationPath && <ReviewerTableLink href={"/apply/" + posting.applicationPath} label={"View posting for " + posting.title} />}
+                              {!readOnly && details && (
+                                <PillButton compact type="button" disabled={saving} aria-label={"Edit posting for " + posting.title}
+                                  aria-expanded={editingId === posting.id}
+                                  aria-controls={editingId === posting.id ? "edit-position" : undefined}
+                                  onClick={(event) => {
+                                    if (editingId === posting.id) {
+                                      closeEditor();
+                                      return;
+                                    }
+                                    editTrigger.current = event.currentTarget;
+                                    setError("");
+                                    setShowCreate(false);
+                                    setEditBaseline({ posting, details });
+                                  }}>
+                                  Edit
+                                </PillButton>
+                              )}
+                              {!open && (readOnly || !details) && "—"}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      );
+                    })}
+                  </tbody>
+                </ReviewerTableGroup>
+              </motion.div>
+            );
+          })}
+        </LayoutGroup>
+      </div>
     </ReviewerWorkspace>
   );
 }

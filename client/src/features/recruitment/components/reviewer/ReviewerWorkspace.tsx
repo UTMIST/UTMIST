@@ -82,11 +82,13 @@ export function ReviewerFilters({
   onReset,
   children,
   reviewerScope,
+  disabled = false,
 }: {
   onApply: () => void;
   onReset: () => void;
   children: ReactNode;
   reviewerScope?: ReactNode;
+  disabled?: boolean;
 }) {
   const headingId = useId();
   return (
@@ -97,15 +99,15 @@ export function ReviewerFilters({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="reviewer-card-heading">Filter By</h2>
-        <button type="button" onClick={onReset} className="ui-focus text-sm font-medium text-secondary hover:underline">
+        <button type="button" onClick={onReset} disabled={disabled} className="ui-focus text-sm font-medium text-secondary hover:underline disabled:opacity-50">
           Clear all
         </button>
       </div>
 
-      {children}
+      {disabled ? <fieldset disabled className="contents">{children}</fieldset> : children}
 
       <div className={reviewerFilterGroup}>
-        <PillButton compact type="submit" className="w-full justify-between">
+        <PillButton compact type="submit" disabled={disabled} className="w-full justify-between">
           Apply filters
         </PillButton>
       </div>

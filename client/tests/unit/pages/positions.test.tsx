@@ -43,14 +43,11 @@ it("hydrates permitted rows without adding a sample reviewer or enabling edits",
   expect(screen.queryByText("Platform Developer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Close date for Workshop Developer")).toBe(deadline);
   expect(screen.getByRole("button", { name: "New position" })).toBeDisabled();
-  expect(screen.getByRole("switch", { name: "Applications open for Workshop Developer" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Close position: Workshop Developer" })).toBeDisabled();
 });
 
 it("filters scoped positions and links to the role without a query string", () => {
   render(workspace());
-  const nav = screen.getByRole("navigation", { name: "Reviewer workspace" });
-  expect(within(nav).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/applicants");
-  expect(within(nav).getByRole("link", { name: "Positions" })).toHaveAttribute("aria-current", "page");
   const filters = screen.getByRole("form", { name: "Filter By" });
   fireEvent.click(within(filters).getByLabelText("Scheduled to close"));
   fireEvent.click(within(filters).getByRole("button", { name: "Apply filters" }));
