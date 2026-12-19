@@ -18,16 +18,17 @@ import {
   getReviewerStageActions,
 } from "./reviewer-utils";
 
+// Submission times are stored in UTC and shown in the reviewer's local zone.
+// The table only renders after the client-side load, so this never runs during SSR.
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "2-digit",
   year: "numeric",
-  timeZone: "UTC",
 });
 const time = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZoneName: "short",
 });
 // Only the database view has a resume route; fixture rows stay plain text, as in ReviewerDetailPanel.
 const resumePill = "whitespace-nowrap min-[1180px]:inline-block min-[1180px]:min-w-24 min-[1180px]:rounded-full min-[1180px]:border min-[1180px]:border-[var(--recruitment-border)] min-[1180px]:px-3 min-[1180px]:py-1.5";
@@ -143,7 +144,7 @@ export function ReviewerTable({ stage, rows, ...controls }: TableProps) {
                 <time dateTime={application.submittedAt}>
                   {date.format(submitted)}{" "}
                   <span className="inline-block text-sm text-muted-foreground min-[1180px]:block">
-                    {time.format(submitted)} UTC
+                    {time.format(submitted)}
                   </span>
                 </time>
               </td>
